@@ -5,6 +5,9 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 ## Getroffene Entscheidungen
 | Datum | Entscheidung | Begründung / Quelle |
 |---|---|---|
+| 18.12.2026 | Platinenanalyse nach `docs/PLATINENANALYSE.md`: Vorher-/Nachher-Referenz an festem Widerstand mit denselben Batterien (Öffnen erst nach Lieferung der Widerstände); Fotos in `fotos/` (gitignored, Veröffentlichung entscheidet Besitzer); Oszilloskop nur im Batteriebetrieb ohne USB | Beratung beratungen/2026-12-18_platinenanalyse-fotoplan (Zustimmung aller drei, ChatGPT mit umgesetzten Auflagen) |
+| 18.12.2026 | „24-Bit-Delta-Sigma nötig“ (TECHNIK-UEBERGABE §6) ist unbelegte Hypothese: 62,5/35 µV = 1,79, zweifache Verstärkung würde rechnerisch reichen | ChatGPT, nachgerechnet von Claude |
+| 18.12.2026 | `ki-team/frage.sh`: Antwortpfade absolut (relative gingen in der gelöschten Kopie verloren) | eigener Fund |
 | 18.12.2026 | Verbindungstest auf dem Mac bestanden: ChatGPT (codex 0.179.0), Antigravity (agy 1.6.0, Starter-Kontingent), Claude (2.1.341) antworten automatisch und lesen das Repository | Protokoll beim Besitzer, beratungen/_verbindungstest_20261218-002859 |
 | 17.12.2026 | KI-Team: Claude (lokale Claude-Code-Sitzung auf dem Mac) koordiniert; ChatGPT über `codex exec`, Antigravity über `agy -p`; Wissensbasis = dieses Repository | offizielle Headless-Modi, keine API-Kosten, keine Weitergabe von Zugangsdaten (ki-team/README.md) |
 | 17.12.2026 | Erst Platinenanalyse des Originals (zerstörungsfrei öffnen, Fotos), theoretische Prüfschleifen pausiert, keine Hardwareentscheidungen bis dahin | Besitzer |
@@ -27,10 +30,12 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 | Nur ±20 % Variation der Schaltabstände | reicht bei Störung mit Zyklusfrequenz nicht (≈ 45 % Fehlalarme) |
 | Keysight 34465A für den Start | unnötig teuer; Handmultimeter (z. B. UT61E+) reicht zunächst |
 | Kopie fremder Schaltungen/Firmware | rechtlich und als Projektziel ausgeschlossen; eigenständige Entwicklung |
+| Widerstand mit parallelem Kondensator als Test DC/Puls | nicht eindeutig, außerhalb „nur Widerstandslasten“ (ChatGPT Runde 2) |
+| Vorher-Referenz nur am offenen Eingang | Rohwert vermutlich am Anschlag, nicht vergleichbar |
 | API-Schlüssel für die KI-Koordination | verursacht Kosten pro Aufruf; Abo-Anmeldungen reichen |
 
 ## Offene Fragen
-- Was zeigt die Platine: Messprinzip (DC/Puls, Brücke?), Referenz, Filter, ADC und Auflösung?
+- Was zeigt die Platine: Messprinzip (DC/Puls, Brücke?), Referenz, Filter, ADC und Auflösung? → Checkliste `docs/PLATINENANALYSE.md`, Fotos ausstehend.
 - TA-Formel am Gerät bestätigen.
 - Statistik: Frequenzdurchlauf periodischer Störungen und Monte-Carlo-Kalibrierung des driftkorrigierten SE (pausiert bis nach der Platinenanalyse).
 - Fall 63 (Browser im Hintergrund) mit echtem Gerät beobachten.

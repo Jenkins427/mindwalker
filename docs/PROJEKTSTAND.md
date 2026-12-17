@@ -6,6 +6,7 @@ Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.
 
 ## 0. Aktuelle Vorgehensweise (17.12.2026)
 - Der Besitzer öffnet das Original **zerstörungsfrei** und fotografiert beide Platinenseiten sowie alle ICs (lesbare Aufdrucke, Lineal als Maßstab).
+- **Anleitung und Checkliste: `docs/PLATINENANALYSE.md`** (Beratung 18.12.2026). Öffnen erst nach Lieferung der Widerstände (Vorher-/Nachher-Referenz).
 - Ziel: tatsächliche Bauteile, analoges Messprinzip, Spannungsreferenz, Filterung und mögliche ADC-Auflösung bestimmen; danach gemeinsam bewerten, welche Annahmen bestätigt oder widerlegt sind und welche externen Messungen noch nötig sind.
 - **Weitere theoretische Prüfschleifen pausiert. Keine Hardwareentscheidungen bis zur Platinenanalyse.** Ziel bleibt die eigenständige Entwicklung des Nachbaus.
 - Zusammenarbeit der KIs wird automatisiert: Claude koordiniert lokal auf dem Mac, ChatGPT über `codex exec`, Antigravity über `agy -p` (`ki-team/README.md`, `ki-team/ABLAUF.md`). Entscheidungen und verworfene Ansätze: `docs/ENTSCHEIDUNGEN.md`.

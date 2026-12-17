@@ -8,7 +8,9 @@
 set -u
 WER="${1:?Experte fehlt}"; PROMPT="${2:?Prompt-Datei fehlt}"; OUT="${3:?Antwort-Datei fehlt}"; SECS="${4:-900}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-mkdir -p "$(dirname "$OUT")"; ERR="$OUT.stderr"; : > "$OUT"; : > "$ERR"
+mkdir -p "$(dirname "$OUT")"
+# absolute Pfade: das Skript wechselt unten in die isolierte Kopie (relative Pfade gingen dort verloren)
+OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"; ERR="$OUT.stderr"; : > "$OUT"; : > "$ERR"
 status(){ echo "$1" > "$OUT.status"; echo "[$WER] $1"; }
 case "$WER" in chatgpt) BIN=codex;; antigravity) BIN=agy;; claude) BIN=claude;; *) echo "unbekannt: $WER"; exit 2;; esac
 command -v "$BIN" >/dev/null 2>&1 || { status nicht-installiert; exit 3; }

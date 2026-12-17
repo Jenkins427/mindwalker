@@ -1,0 +1,243 @@
+Reading additional input from stdin. Close stdin to start the turn.
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.179.0
+--------
+workdir: /private/var/folders/7l/5w4vqkv548dcjvfy0w5p8bsm0000gn/T/kiteam.Fo3TjL/repo
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: none
+reasoning summaries: none
+session id: 01a2865d-d881-7691-9779-b5a05ff9a0f0
+--------
+user
+Du bist unabhängiger technischer Experte im KI-Team (Rolle: Elektronik, Messtechnik, Gegenprüfung). Lies AGENTS.md, dann NUR: beratungen/2026-12-18_platinenanalyse-fotoplan/auftrag.md, docs/TECHNIK-UEBERGABE.md (Abschnitte 1, 5, 6, 7), docs/MESSUNG.md (Abschnitte 3.0, 3.1, 3.6). Keine weiteren Dateien, kein Code, keine Tests – das Kontingent ist knapp.
+Arbeite eigenständig, stimme nicht aus Höflichkeit zu, kennzeichne Annahmen und Unsicherheiten. Du hast nur Lesezugriff; ändere keine Dateien.
+AUFGABE: Der Besitzer öffnet das Messgerät zerstörungsfrei und fotografiert die Platine (Smartphone, Lineal). Beantworte die vier Fragen aus auftrag.md mit Schwerpunkt auf (a) welche Bauteile/Schaltungsdetails auf Fotos das Messprinzip, die Referenz, den ADC und die Elektrodenbeschaltung eindeutig verraten und welche Fehlschlüsse aus Fotos typisch sind, (b) welche unserer Annahmen (16-Bit-Rohwert, ratiometrisch, 24-Bit-Delta-Sigma nötig, DC-Messung, 5 k/12,5 k, 64 Hz) Fotos bestätigen/widerlegen können, (c) welche externen Messungen danach unverzichtbar sind. Zur Foto-Anleitung nur das, was ein Laie typischerweise falsch macht.
+ANTWORTFORMAT (höchstens 600 Wörter, Stichpunkte): 1) Ergebnis in 3–5 Sätzen 2) Begründung mit überprüfbaren Argumenten 3) Risiken/offene Punkte 4) Empfehlung für den nächsten praktischen Schritt
+codex
+Ich lese nur die freigegebenen Texte und trenne anschließend Fotobelege von Aussagen, die Messungen erfordern.
+exec
+/bin/zsh -lc "cat AGENTS.md; cat beratungen/2026-12-18_platinenanalyse-fotoplan/auftrag.md; grep -n '"'^##'"' docs/TECHNIK-UEBERGABE.md docs/MESSUNG.md" in /private/var/folders/7l/5w4vqkv548dcjvfy0w5p8bsm0000gn/T/kiteam.Fo3TjL/repo
+ succeeded in 0ms:
+# Anweisungen für unabhängige Experten (ChatGPT/Codex, Google Antigravity)
+
+Du bist unabhängiger technischer Experte im KI-Team dieses Projekts. Claude ist Projektleiter und befragt dich über die Kommandozeile.
+
+- Lies zuerst `docs/PROJEKTSTAND.md` und `docs/ENTSCHEIDUNGEN.md`, dann die im Auftrag genannten Dateien.
+- Arbeite eigenständig. Stimme nicht aus Höflichkeit zu. Widersprich, wenn du einen Fehler findest, und begründe es überprüfbar (Rechnung, Test, Datenblatt, Quelle).
+- Du arbeitest in einer **isolierten Kopie** mit Lesezugriff: **keine Dateien ändern, nichts committen, nichts veröffentlichen.** Eigene Testskripte nur in einem temporären Ordner.
+- Kennzeichne Annahmen und Unsicherheiten. Halte dich an das verlangte Antwortformat. Kurz und präzise.
+- Schwerpunkte (Äußerungen zu anderen Gebieten sind erwünscht): ChatGPT/Codex – Gegenprüfung, Mathematik, Statistik, Elektronik, Architektur, Alternativen. Antigravity – praktische Tests, Codeprüfung, Fehlersuche, unabhängige Validierung.
+- Projektregeln mindwalker: nur künstliche Widerstandslasten, Rohdaten unverändert, keine fremden Schaltungen/Firmware kopieren, keine Hardwareentscheidung vor Auswertung der Platinenanalyse und der Messdaten.
+# Auftrag: Foto- und Analyseplan für die Platine des mindwalker 2A
+
+Datum: 18.12.2026 · App-Version 2026-12-17-r6 · Leitung: Claude
+
+## Frage
+Der Besitzer öffnet das Original (mindwalker 2A, SN 0064, FW 1.20) zerstörungsfrei und fotografiert die Platine. Das Team soll vorher festlegen:
+1. **Foto-Anleitung**: welche Aufnahmen, Licht, Schärfe, Maßstab; wie das Gerät zerstörungsfrei geöffnet wird und was dabei **nicht** getan werden darf.
+2. **Checkliste**, was auf der Platine identifiziert werden soll: Messprinzip, Referenz, Filter, ADC, Mikrocontroller, Versorgung, Elektrodenbeschaltung.
+3. Welche **bisherigen Annahmen** die Fotos bestätigen oder widerlegen können (und welche nicht).
+4. Welche **externen Messungen** danach voraussichtlich noch nötig sind.
+
+## Kontext und Dateien
+- `docs/PROJEKTSTAND.md` (Abschnitt 0 und 3), `docs/ENTSCHEIDUNGEN.md`
+- `docs/TECHNIK-UEBERGABE.md` (Abschnitte 1, 5, 6, 7 – Gerätedaten, Annahmen, offene Messungen)
+- `docs/MESSUNG.md` (Abschnitt 3.0, 3.1, 3.6 – geplante Messrunde, Oszilloskop)
+- Claudes Entwurf: `beratungen/2026-12-18_platinenanalyse-fotoplan/claude_runde1.md` (erst in Runde 2 vorgelegt)
+
+## Randbedingungen
+- **Keine Hardwareentscheidungen** in dieser Beratung.
+- Zerstörungsfrei: nichts löten, nichts entfernen, keine Trimmer verstellen, keine Firmware auslesen.
+- Keine fremden Schaltungen/Firmware kopieren: Ziel ist das Verständnis von Messprinzip und Kenngrößen, **kein** vollständiger Schaltplan zum Nachbau.
+- Messungen nur mit künstlichen Widerstandslasten.
+- Ausrüstung des Besitzers: Smartphone-Kamera, Lineal, Haushaltswerkzeug; Multimeter und Präzisionswiderstände bestellt/freigegeben; kein Oszilloskop.
+
+## Antwortformat
+1) Ergebnis in 3–5 Sätzen 2) Begründung mit überprüfbaren Argumenten 3) Risiken/offene Punkte 4) Empfehlung für den nächsten praktischen Schritt.
+Dazu konkret: Ergänzungen oder Einwände zu den vier Punkten oben (Stichpunkte, keine langen Texte).
+docs/TECHNIK-UEBERGABE.md:16:## 1. Das Gerät
+docs/TECHNIK-UEBERGABE.md:34:## 2. Serielle Verbindung [Code] [Gemessen]
+docs/TECHNIK-UEBERGABE.md:40:### Befehle PC → Meter [Code]
+docs/TECHNIK-UEBERGABE.md:54:### Datenstrom Meter → PC [Code] [Gemessen]
+docs/TECHNIK-UEBERGABE.md:78:## 3. Formeln der Original-Software [Code]
+docs/TECHNIK-UEBERGABE.md:80:### 3.1 Nadelausschlag
+docs/TECHNIK-UEBERGABE.md:103:### 3.2 Tonarm (wird NICHT vom Gerät geschickt, sondern aus dem Rohwert berechnet)
+docs/TECHNIK-UEBERGABE.md:114:### 3.3 Sonstiges in der Software
+docs/TECHNIK-UEBERGABE.md:121:## 4. Wer macht was?
+docs/TECHNIK-UEBERGABE.md:137:## 5. Gemessene Eigenschaften des Originals [Gemessen]
+docs/TECHNIK-UEBERGABE.md:150:## 6. Abgeleitete Anforderungen an den Nachbau [Abgeleitet]
+docs/TECHNIK-UEBERGABE.md:164:## 7. Noch zu messen am Original [Offen]
+docs/TECHNIK-UEBERGABE.md:179:## 8. Bestehende Software (für die Integration)
+docs/MESSUNG.md:15:## 1. Einkaufsliste
+docs/MESSUNG.md:19:### 1.1 Präzisionswiderstände – Metallschicht, bedrahtet (0207), 0,1 %, möglichst ≤ 25 ppm/K
+docs/MESSUNG.md:49:### 1.2 Kleine Sprungwiderstände
+docs/MESSUNG.md:53:### 1.3 Multimeter
+docs/MESSUNG.md:63:### 1.4 Verbindungsmaterial und Zubehör
+docs/MESSUNG.md:79:### 1.5 Gesamtkosten (Richtwerte)
+docs/MESSUNG.md:90:## 2. Aufbau
+docs/MESSUNG.md:109:## 3. Ablauf mit dem Mess-Assistenten
+docs/MESSUNG.md:111:### 3.0 Reihenfolge der ersten Messrunde (Gegenprüfung Nr. 4)
+docs/MESSUNG.md:130:### 3.1 Kennlinie (Messung 1 + 2)
+docs/MESSUNG.md:138:### 3.2 Empfindlichkeitsreihe (Messung 13)
+docs/MESSUNG.md:141:### 3.3 Sprünge / lokale Auflösung (Messung 4)
+docs/MESSUNG.md:153:### 3.4 Messraten-Test
+docs/MESSUNG.md:156:### 3.5 Empfindlichkeitsknopf (Messung 8)
+docs/MESSUNG.md:159:### 3.6 Spätere Oszilloskopmessung
+docs/MESSUNG.md:162:### 3.7 Export
+docs/MESSUNG.md:167:## 4. Kennlinienmodelle für die spätere Auswertung
+docs/MESSUNG.md:182:## 5. Was die App speichert
+
+exec
+/bin/zsh -lc "sed -n '16,33p;137,178p' docs/TECHNIK-UEBERGABE.md; sed -n '111,137p;159,161p' docs/MESSUNG.md" in /private/var/folders/7l/5w4vqkv548dcjvfy0w5p8bsm0000gn/T/kiteam.Fo3TjL/repo
+ succeeded in 0ms:
+## 1. Das Gerät
+
+| Merkmal | Wert | Quelle |
+|---|---|---|
+| Modell | mindwalker **2A**, Seriennummer 0064 | [Gemessen] Versionsantwort `V,MW2A0064,1.0,1.20` |
+| Firmware | 1.20 (Hardware-/Protokollfeld „1.0“) | [Gemessen] |
+| USB-Chip | FTDI FT232R, VID 0x0403 (1027), PID 0x6001 (24577) | [Gemessen] |
+| Dosenanschluss | 6,3-mm-Klinke, 2-polig | [Handbuch] |
+| Weitere Buchse | 3,5 mm, 3-polig (Fußschalter / manuelle Nadeljustage) | [Handbuch] |
+| Stromversorgung | 2 × AA, 500 bis 1000 h | [Handbuch] |
+| Empfindlichkeit | Drehknopf, Anzeige 1 bis 40 | [Handbuch] |
+| Körperbewegungs-Erkennung | 3 Stufen (b1 bis b3), im Gerät | [Handbuch] |
+| Auto-SET | im Gerät; „bewusste Verzögerung auf der rechten Seite“; abschaltbar | [Handbuch] |
+| TA-Zähler (BD) | im Gerät; zählt nur bei TA-Änderung ≥ 0,1 Teilstrich; wird durch Körperbewegung gesperrt | [Handbuch] |
+| LEDs | grün = SET, blau = Körperbewegung / SET mit gesperrtem Zähler, rot = Batterie/Abschalten | [Handbuch] |
+
+---
+
+## 5. Gemessene Eigenschaften des Originals [Gemessen]
+
+| Eigenschaft | Wert |
+|---|---|
+| Datenrate | **ca. 64 Zeilen/s** (Abstand ≈ 15,6 ms). Das alte mw3A-Handbuch nennt 50/s, gilt nicht für dieses Gerät. |
+| USB-Bündelung | FTDI schickt Pakete im ≈ 16-ms-Takt (1 bis 2 Zeilen je Paket) |
+| Rauschen in Ruhe | Rohwert schwankt um **±1 bis 3 Stufen** |
+| Empfindlichkeitsfeld | ändert sich beim Drehen des Knopfs; bei Knopf „1.0“ = `00` |
+| BD-Feld | stimmt mit der Gerätanzeige überein (0,3 bzw. 0,9) |
+| Fehlerhafte Zeilen | 0 von 1390 |
+
+---
+
+## 6. Abgeleitete Anforderungen an den Nachbau [Abgeleitet]
+
+- **Auflösung:** 1 TA ≈ 10 900 Rohwertstufen (dTA/Stufe ≈ 9,17·10⁻⁵).
+- Mit dem Industriestandard **TA 2,0 = 5 000 Ω, TA 3,0 = 12 500 Ω** (Theta-Meter-Tester, ±1 %; für dieses Gerät noch nicht bestätigt) entspricht zwischen TA 2 und 3 **eine Stufe im Mittel ≈ 0,69 Ω**. Sichtbare TA-Anzeige: 0,05 = ca. 545 Stufen.
+- SET liegt bei −2503, die Skala reicht von −10500 bis +10500. **Der Weg ist asymmetrisch:** von SET nach links 7 997 Einheiten, nach rechts („Fall“) 13 003 Einheiten. *(Korrigiert nach Gegenprüfung; vorher fälschlich ±10500 ab SET angesetzt.)*
+- **Bei Empfindlichkeit 40** (trunc(65535/2)/757 = 43,285 Einheiten pro Stufe): **≈ 185 Stufen nach links, ≈ 301 Stufen nach rechts** bis zum Skalenrand – mit dem Mittelwert 0,69 Ω/Stufe ≈ 127 Ω bzw. 207 Ω (**nur Illustration**, keine bestätigte lokale Auflösung).
+- Bei Empfindlichkeit 1,0 (1,082 Einheiten pro Stufe): ≈ 7 393 Stufen nach links, ≈ 12 020 nach rechts.
+- Die 0,69 Ω/Stufe sind nur ein **Mittelwert zwischen TA 2 und 3**; ob die Kennlinie Rohwert↔Widerstand linear ist, ist offen (Messung 1).
+- Daraus: **Rauschen ≤ 1 bis 2 Stufen bei 64 Hz** → **ratiometrische Messung mit 24-Bit-Delta-Sigma-Wandler** (z. B. ADS1220), rauscharme, temperaturstabile Referenz. Ein 16-Bit-Wandler ist mit der naheliegenden Spannungsteiler-Schaltung zu grob (ADS1115: 62,5 µV/Schritt bei ±2,048 V gegenüber ≈ 35 µV je Original-Stufe); entscheidend ist das effektive Rauschen der Gesamtschaltung.
+- **Wichtig für die Eichung:** Original und Nachbau werden an **denselben** Widerständen vermessen. Die absolute Toleranz der Widerstände hebt sich dabei für die Gleichwertigkeit auf; es kommt auf ihre **Stabilität** an, nicht auf 0,01 % Absolutgenauigkeit.
+- **Galvanische Trennung** bzw. reiner Batteriebetrieb mit Funkübertragung.
+
+---
+
+## 7. Noch zu messen am Original [Offen]
+
+1. **TA-Kennlinie Rohwert ↔ Widerstand** mit 0,1-%-Präzisionswiderständen, z. B. 1 k, 2,5 k, 5 k, 7,5 k, 10 k, 12,5 k, 15 k, 20 k, 30 k, 50 k, 100 k, offen, kurz.
+2. **Messspannung** an der Dosenbuchse (Leerlauf) und **Messstrom** (Kurzschluss und bei 5 k / 12,5 k) – Gleichspannung oder Wechselspannung?
+3. **Rauschen und Drift** je Widerstand über 5 Minuten.
+4. **Sprungantwort:** schneller Wechsel zwischen zwei Widerständen (z. B. 12,5 k ↔ 12,4 k) – Verzögerung, Glättung, Überschwingen.
+5. **Körperbewegungs-Erkennung:** bei welcher Änderungsgeschwindigkeit setzt Bit 1, je Stufe b1 bis b3.
+6. **Auto-SET-Regeln:** Schwellen links/rechts, Verzögerung rechts.
+7. **BD-Zähler-Regeln:** Schwelle, Sperre durch Körperbewegung, Verhalten bei Auto-SET.
+8. **Empfindlichkeitsknopf:** Zuordnung Knopfstellung → Index.
+
+Für Punkt 1, 3, 4 und die Messrate gibt es den **Mess-Assistenten** in der Web-App (Knopf „Mess-Assistent“). Einkaufsliste und Ablauf: `docs/MESSUNG.md`.
+
+---
+
+### 3.0 Reihenfolge der ersten Messrunde (Gegenprüfung Nr. 4)
+| Schritt | Inhalt |
+|---|---|
+| A | 10 min aufwärmen. Kurze Testmessung bei 10 kΩ, JSON + CSV exportieren, Browser neu laden und prüfen, dass die Messung wieder da ist. |
+| B | **Messraten-Test** vorziehen: 10 min bei 12,5 kΩ (12,4 k + 100 Ω), ohne Multimeter. |
+| C | Erste Charakterisierung der Quelle, **absteigend**: offen · 100 k · 49,9 k · 24,9 k · 12,5 k · 10 k · 5 k (4,99 k + 10 Ω) · 2,49 k · 1 k · 499 Ω – je **mit und ohne** Multimeter. |
+| D | Vollständige Kennlinie auf- und absteigend; alle 5–6 Messpunkte **denselben physischen 12,5-kΩ-Referenzwiderstand** (gleiche ID) wiederholen. |
+| E | Empfindlichkeitsreihe 1/2/5/10/20/40/1 (Rohwerte ohne DMM, Spannung ergänzend mit DMM). |
+| F | **Sprünge mit Negativkontrollen** (Gegenprüfung Nr. 5), geführter Ablauf mit Variation **und Zufallspause** (Standard): F1 Negativkontrolle bei 3 s · F2 100 Ω bei 3 s · F3 Negativkontrolle bei 4 s · F4 100 Ω bei 4 s · F5 10 Ω bei 3 s · F6 10 Ω bei 4 s · F7 1 Ω bei 3 s · F8 1 Ω bei 4 s · F9 1 Ω bei 5 s. Die 100-Ω-Reihe zusätzlich bei Empfindlichkeit 40 wiederholen. **Negativkontrolle:** Widerstandslast unverändert, alle Signale laufen lassen, Reedkontakt **nicht** betätigen; erwartet „keine statistisch auffällige Änderung“. Kleine Sprünge erst bewerten, wenn Sprunghöhe und Vorzeichen bei beiden Intervallen reproduzierbar sind. |
+| G | 30 min Drift bei 12,5 kΩ, später an einem anderen Tag wiederholen. |
+
+Alle Versuche nur mit künstlichen Widerstandslasten. Oszilloskopmessung vor der endgültigen Festlegung der Analogschaltung.
+
+Für die erste Runde: nur **ein** Browser-Tab, Browser im **Vordergrund**, während der Messreihe keine fremden Sitzungen importieren, **nach jeder Phase** JSON und beide CSV exportieren. Fall 63 (Browser im Hintergrund) separat testen. Priorität der Auswertung: zuerst B, C und D (Zeilenrate, Grundrauschen, Leerlauf- und Lastspannungen, Quellenmodell, Widerstandskennlinie), danach Sprungantwort und Rauschanalyse.
+
+> **Stand 17.12.2026 (r6):** Der Besitzer öffnet zuerst das Original zerstörungsfrei und fotografiert die Platine (siehe PROJEKTSTAND.md, Abschnitt 0). Die Messrunde A–G bleibt freigegeben; bis zur Platinenanalyse fallen keine Hardwareentscheidungen.
+
+Web-App in Chrome → „Mit Meter verbinden“ → **„Mess-Assistent“**. Meter mit frischen Batterien einschalten, **10 Minuten** warmlaufen lassen, oben unter **„Messbedingungen“** Batteriespannung, Temperatur, Aufwärmzeit, Auto-SET-Zustand, Körperbewegungs-Stufe und Multimeter-Modell eintragen.
+
+### 3.1 Kennlinie (Messung 1 + 2)
+1. **Offen**: Last „offen“ wählen (kein Nennwert), Multimeter „ja“, Bereich DC V (Leerlaufspannung kann > 220 mV sein), Spannung eintragen → aufnehmen. Danach „↻ ohne DMM“ → aufnehmen.
+2. Für jeden Widerstand der erweiterten Stufe 1 (aufsteigend, danach absteigend wiederholen):
+   Last „Widerstand“, ID, Nenn- und gemessenen Wert, TA-Anzeige am Gerät; Multimeter „ja“, **Messbereich fest** (möglichst DC mV), Eingangswiderstand prüfen, Spannung eintragen → aufnehmen; dann „↻ ohne DMM“ (übernimmt ID, Bereich, Eingangswiderstand und Zeiten; Spannung/TA neu ablesen) → aufnehmen.
+3. **Kurzschluss** (Last „Kurzschluss“) erst ganz am Schluss und nur, wenn die Auswertung der vorherigen Punkte das freigibt.
+
+Voreinstellung: 10 s Einschwingzeit, 30 s Messdauer (≈ 1 900 Werte). **Rauschen und Drift**: 12,4 k + 100 Ω mit 1 800 s (30 min) Messdauer.
+
+### 3.6 Spätere Oszilloskopmessung
+Vor der endgültigen Festlegung der Analogschaltung: Signalform, Polarität, Pulsfrequenz/-breite, Spitzenamplitude und Restwelligkeit an der Dosenbuchse (offen und bei 12,5 kΩ). Eine stabile DC-Anzeige des Multimeters beweist keine kontinuierliche Gleichspannung. Oszilloskop für den Anfang nicht kaufen.
+
+
+codex
+## 1) Ergebnis
+
+- Fotos können die Analogarchitektur erheblich eingrenzen und bei lesbaren Bauteilbezeichnungen den verwendeten ADC eindeutig identifizieren.
+- Die Schlussfolgerung „24-Bit-Delta-Sigma ist erforderlich“ in `TECHNIK-UEBERGABE.md`, Abschnitt 6, ist technisch bislang nicht ausreichend begründet.
+- Weder kontinuierliche Gleichstrommessung noch ratiometrische Arbeitsweise, Widerstandskalibrierung oder tatsächliche ADC-Abtastrate sind allein durch Bauteilidentifikation bewiesen.
+- Die geplante Messrunde A–G bleibt erforderlich.
+
+## 2) Begründung mit überprüfbaren Argumenten
+
+**Checkliste zur Platinenanalyse**
+
+| Bereich | Entscheidende Fotobefunde |
+|---|---|
+| Messprinzip | Leiterbahnen von beiden Kontakten der 6,3-mm-Buchse verfolgen. Festwiderstand zur Versorgung spricht für Spannungsteiler, OPV mit Rückkopplung über Messwiderstand für geregelte Stromquelle. Vier Widerstandsarme mit Differenzabgriff sprechen für Brücke. |
+| Referenz | Referenz-IC, Präzisionswiderstände und Verbindungen zu ADC-REF± identifizieren. Ratiometrie ist belastbar belegt, wenn Erregung und ADC-Referenz nachweislich proportional derselben Quelle folgen. |
+| ADC | Vollständiger Aufdruck, Herstellerlogo, Pinzahl, Gehäuse, Pin-1-Markierung, Referenz- und Signalleitungen. Anschließend Datenblattabgleich. Auch integrierten MCU-ADC berücksichtigen. |
+| Filter | RC-Glieder vor ADC und in OPV-Rückkopplungen, aktive Filter, Kondensatoren zwischen beiden Eingängen. Bei bekanntem einfachem RC-Glied gilt \(f_c=1/(2\pi RC)\). |
+| Elektroden | Serienwiderstände beider Leitungen, Schutzdioden, Analogschalter, Transistoren, mögliche Polaritätsumkehr, Verbindung zur Schaltungsmasse, Schaltkontakte der Buchse. |
+| Steuerung | MCU-Typ, Quarz, Verbindung des Empfindlichkeitsknopfs zur MCU oder Analogstufe, digitale Potentiometer. |
+| Versorgung | Batteriepfad, Spannungsregler, Ladungspumpe, Spulen, USB-Versorgung, mögliche Isolation und Masseverbindungen. FT232R allein belegt keine galvanische Trennung. |
+
+**Gegenprüfung der Annahmen**
+
+- **16-Bit-Rohwert:** Übertragungsbreite und ADC-Auflösung sind unabhängig. Ein 24-Bit-ADC kann skalierte 16-Bit-Werte liefern, ein kleinerer ADC durch Mittelung zusätzliche nutzbare Auflösung erreichen.
+- **Ratiometrisch:** Gemeinsame Versorgung allein genügt als Nachweis nicht. Entscheidend ist das Verhältnis \(U_\mathrm{Signal}/U_\mathrm{Ref}\).
+- **24 Bit erforderlich:** 62,5 µV gegenüber angenommenen 35 µV/Stufe ergeben Faktor 1,79. Bereits zweifache Analogverstärkung ergäbe rechnerisch 31,25 µV/eingangsbezogenem Schritt, sofern Aussteuerbereich und Rauschen passen. Das widerlegt die allgemeine Notwendigkeit aus diesem Vergleich.
+- **DC:** Analogschalter können auf Umpolung oder gepulste Erregung hinweisen. Auch eine MCU kann die Erregung direkt schalten.
+- **5 kΩ / 12,5 kΩ:** Gleichlautende Widerstandswerte auf der Platine wären kein Kalibriernachweis.
+- **64 Hz:** Gemessen sind Ausgaberaten. Quarzfrequenz und ADC-Datenblatt erlauben Plausibilitätsprüfung, keine Bestimmung der programmierten Abtastrate.
+
+## 3) Risiken/offene Punkte
+
+- Verdeckte Leiterbahnen, Innenlagen, mehrdeutige SMD-Kürzel und unbeschriftete Keramikkondensatoren begrenzen die Aussagekraft.
+- Ein separater Präzisionsreferenz-IC widerlegt Ratiometrie keineswegs.
+- Fehlender externer ADC lässt auch zeitbasierte Widerstandsmessung mittels RC-Ladezeit offen.
+- Lokale Auflösung, effektive Bitzahl, Digitalfilter und Messstrom bleiben experimentell zu bestimmen.
+
+## 4) Empfehlung für den nächsten praktischen Schritt
+
+- **Öffnen:** USB, Kabel und Batterien entfernen. Schraubenpositionen dokumentieren. Gehäusehälften langsam trennen, auf kurze Leitungen achten. Bei Widerstand stoppen. Keine Knöpfe abziehen, Trimmer drehen, Platine aushebeln oder Bauteile entfernen.
+- **Fotos:** Beide zugänglichen Seiten vollständig senkrecht aufnehmen, Lineal daneben auf gleicher Höhe. Zusätzlich überlappende Nahaufnahmen aller ICs und Buchsenanschlüsse. Diffuses Licht, wechselndes Streiflicht für Aufdrucke, kein Digitalzoom. Originaldateien vor dem Schließen vergrößert kontrollieren.
+- **Danach:** B–D priorisieren. Lastspannung und \(I_\mathrm{Last}=U/R\) auswerten, Multimeterbelastung berücksichtigen, TA-Anker überprüfen. Kurzschluss ausschließlich nach Freigabe.
+- **Anschließend:** Empfindlichkeit, Sprungantwort mit Negativkontrollen und Langzeitdrift messen.
+- **Unverzichtbar vor Hardwarefestlegung:** Geliehenes Oszilloskop mit geeigneter differentieller Messung, offen und bei 12,5 kΩ, ergänzend 5 kΩ. Polarität, Pulse, Spitzenwerte und Restwelligkeit erfassen. Ausschließlich künstliche Widerstandslasten.
+tokens used
+9.532
+
+[Hinweis: Der Experte hat in seiner isolierten Kopie Dateien verändert (verworfen):]
+ M ki-team/frage.sh
+?? .DS_Store
+?? beratungen/.DS_Store
+?? beratungen/2026-12-18_platinenanalyse-fotoplan/
+?? beratungen/_verbindungstest_20261218-002859/
