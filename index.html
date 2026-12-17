@@ -43,6 +43,10 @@
     #recPanel button { min-width:40px; }
   }
   input, select { font-size:16px; }
+  .vbox { display:none; position:absolute; right:8px; top:24%; touch-action:none; width:26%; max-width:340px; min-width:120px; aspect-ratio:4/3; object-fit:cover;
+    background:#000; border:2px solid #fff; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.4); cursor:pointer; z-index:2; }
+  .vbox.big { width:60%; max-width:none; }
+  #selfView { transform:scaleX(-1); }
 </style>
 </head>
 <body>
@@ -74,7 +78,10 @@
 </header>
 
 <main>
-  <div id="meterWrap"><canvas id="meter"></canvas></div>
+  <div id="meterWrap"><canvas id="meter"></canvas>
+    <video id="selfView" class="vbox" muted playsinline autoplay title="Deine Kamera (wird gesendet)"></video>
+    <video id="remoteVideo" class="vbox" playsinline autoplay title="Antippen: größer/kleiner"></video>
+  </div>
   <div id="graphWrap"><canvas id="graph"></canvas></div>
   <div id="recPanel">
     <div id="progress"><div id="progressFill"></div></div>
@@ -110,6 +117,7 @@
   <div id="shareStart">
     <p>Zuschauer (dein iPhone, ein Supervisor) sehen Nadel, Tonarm, BD-Zähler und Graph live. Jede Sitzung bekommt einen neuen Code, und du musst jeden Zuschauer freigeben.</p>
     <label><input type="checkbox" id="shareAudio"> Ton (Mikrofon) mitsenden</label>
+    <label><input type="checkbox" id="shareCam"> Kamera (Video) mitsenden</label>
     <p style="font-size:12px;color:#444">Sicherheit: Vor dem Zulassen den <b>Prüfcode</b> vergleichen – der Zuschauer sieht auf seinem Gerät dieselbe 4-stellige Zahl (z. B. am Telefon nachfragen). Stimmt sie, ist niemand dazwischen.</p>
     <div style="text-align:right;margin-top:12px"><button id="btnShareCancel">Abbrechen</button> <button id="btnShareGo" class="on">Teilen starten</button></div>
   </div>
@@ -125,8 +133,9 @@
     <p id="shareHow" style="font-size:12px;color:#333"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button id="btnShareCopy">Code/Link kopieren</button>
       <label style="margin:0;align-self:center"><input type="checkbox" id="shareAudio2"> Ton mitsenden</label>
+      <label style="margin:0;align-self:center"><input type="checkbox" id="shareCam2"> Kamera mitsenden</label>
       <label style="margin:0;align-self:center"><input type="checkbox" id="shareLock"> Keine weiteren Zuschauer annehmen</label></div>
-    <p id="shareMic" style="display:none;margin:4px 0;color:#b91c1c;font-weight:600">🎤 Mikrofon wird an die zugelassenen Zuschauer gesendet</p>
+    <p id="shareMic" style="display:none;margin:4px 0;color:#b91c1c;font-weight:600"></p>
     <h4 style="margin:12px 0 4px">Zuschauer</h4>
     <div id="viewerList" style="min-height:40px"><i style="color:#666">Noch niemand verbunden.</i></div>
     <div style="display:flex;justify-content:space-between;margin-top:12px"><button id="btnShareStop">Teilen beenden</button><button id="btnShareClose">Fenster schließen (Teilen läuft weiter)</button></div>
@@ -141,7 +150,7 @@
   <p id="watchState" style="font-size:13px;color:#333;min-height:1.4em"></p>
   <div style="text-align:right"><button id="btnWatchCancel">Abbrechen</button> <button id="btnWatchGo" class="on">Verbinden</button></div>
 </dialog>
-<button id="btnAudioOn" style="display:none;position:fixed;right:14px;bottom:70px;z-index:9;font-size:16px;padding:10px 14px" class="on">🔊 Ton aktivieren</button>
+<button id="btnAudioOn" style="display:none;position:fixed;right:14px;bottom:70px;z-index:9;font-size:16px;padding:10px 14px" class="on">🔊 Ton/Video aktivieren</button>
 
 <dialog id="dlgSettings">
   <h3 style="margin-top:0">Einstellungen</h3>
@@ -905,7 +914,7 @@ async function startSharing(){
   live.role = "sender"; live.code = newCode(); live.viewers.clear(); live.seq = 0;
   $("shareStart").style.display = "none"; $("shareRun").style.display = "block";
   $("shareCode").textContent = fmtCode(live.code); $("shareState").textContent = "Verbinde mit Vermittlungsdienst…";
-  $("shareAudio2").checked = $("shareAudio").checked;
+  $("shareAudio2").checked = $("shareAudio").checked; $("shareCam2").checked = $("shareCam").checked;
   const link = shareLink();
   $("shareHow").innerHTML = link
     ? "Zuschauer öffnen diesen Link oder scannen den QR-Code und geben den Code ein:<br><b>" + esc(link) + "</b>"
@@ -931,7 +940,7 @@ async function startSharing(){
     conn.on("error", () => {});
     conn.on("data", () => {});   // viewers only receive
   });
-  if ($("shareAudio").checked) setShareAudio(true);
+  if ($("shareAudio").checked || $("shareCam").checked) updateShareMedia();
   if (link) loadQr().then(() => { const q = $("shareQr"); q.innerHTML = ""; q.style.display = "block"; new QRCode(q, { text:link, width:140, height:140 }); }).catch(()=>{});
 }
 function renderViewers(){
@@ -970,17 +979,30 @@ function callViewer(id){
   if (v.call) try { v.call.close(); } catch(_){}
   v.call = live.peer.call(id, live.audioStream);
 }
-async function setShareAudio(on){
-  if (on && !live.audioStream){
-    try { live.audioStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); }
-    catch(e){ $("shareAudio2").checked = $("shareAudio").checked = false; $("shareState").textContent = "Mikrofon nicht verfügbar: " + e.message; return; }
-    for (const [id, v] of live.viewers) if (v.approved) callViewer(id);
-    $("shareMic").style.display = "block";
-  } else if (!on && live.audioStream){
-    for (const v of live.viewers.values()) if (v.call){ try { v.call.close(); } catch(_){} v.call = null; }
-    live.audioStream.getTracks().forEach(t => t.stop()); live.audioStream = null;
+// microphone and/or camera for the approved viewers (one stream, encrypted like the data)
+let mediaBusy = Promise.resolve();
+function updateShareMedia(){ mediaBusy = mediaBusy.then(doUpdateShareMedia, doUpdateShareMedia); return mediaBusy; }
+async function doUpdateShareMedia(){
+  const wantA = live.role === "sender" && $("shareAudio2").checked, wantV = live.role === "sender" && $("shareCam2").checked;
+  for (const v of live.viewers.values()) if (v.call){ try { v.call.close(); } catch(_){} v.call = null; }
+  if (live.audioStream){ live.audioStream.getTracks().forEach(t => t.stop()); live.audioStream = null; }
+  if (wantA || wantV){
+    try {
+      live.audioStream = await navigator.mediaDevices.getUserMedia({
+        audio: wantA ? { echoCancellation:true, noiseSuppression:true, autoGainControl:true } : false,
+        video: wantV ? { width:{ ideal:640 }, height:{ ideal:480 }, frameRate:{ ideal:24, max:30 }, facingMode:"user" } : false });
+    } catch(e){
+      $("shareAudio2").checked = $("shareAudio").checked = $("shareCam2").checked = $("shareCam").checked = false;
+      $("shareState").textContent = (wantV ? "Kamera/Mikrofon" : "Mikrofon") + " nicht verfügbar: " + e.message;
+    }
+    if (live.audioStream) for (const [id, v] of live.viewers) if (v.approved) callViewer(id);
   }
-  if (!on) $("shareMic").style.display = "none";
+  const sv = $("selfView");
+  if (live.audioStream && wantV){ sv.srcObject = live.audioStream; sv.style.display = "block"; sv.play().catch(()=>{}); }
+  else { sv.srcObject = null; sv.style.display = "none"; }
+  const what = [live.audioStream && wantA ? "🎤 Mikrofon" : "", live.audioStream && wantV ? "📷 Kamera" : ""].filter(Boolean).join(" und ");
+  $("shareMic").textContent = what ? what + " wird an die zugelassenen Zuschauer gesendet" : "";
+  $("shareMic").style.display = what ? "block" : "none";
 }
 // display settings that viewers follow (dial, scale, clock, needle colour, graph)
 function displayCfg(){ return { k:"cfg", dial:S.dialType, scale:S.scaleType, clock:S.clockType, color:S.needleColor, gsecs:S.graphSecs, ginv:S.graphInvert }; }
@@ -997,9 +1019,8 @@ function liveBroadcast(r){
 }
 function stopSharing(){
   for (const id of [...live.viewers.keys()]) kickViewer(id);
-  setShareAudio(false);
   if (live.peer) try { live.peer.destroy(); } catch(_){}
-  live.peer = null; live.role = null; live.code = ""; $("shareLock").checked = false;
+  live.peer = null; live.role = null; updateShareMedia(); live.code = ""; $("shareLock").checked = false;
   $("btnShare").classList.remove("on"); $("btnShare").textContent = "Live teilen";
   $("shareStart").style.display = "block"; $("shareRun").style.display = "none"; $("shareQr").style.display = "none";
   if ($("dlgShare").open) $("dlgShare").close();
@@ -1023,7 +1044,7 @@ async function startWatching(code, name){
   stopWatching(true);
   live.role = "viewer"; live.lastSeq = -1;
   // a user gesture is happening now: prepare audio playback (needed on iPhone)
-  live.audioEl = live.audioEl || Object.assign(document.createElement("audio"), { autoplay:true, playsInline:true });
+  live.audioEl = $("remoteVideo");
   live.peer = new Peer(undefined, { config:ICE, debug:0 });
   live.peer.on("error", e => { $("watchState").textContent = e.type === "peer-unavailable" ? "Keine Sitzung mit diesem Code gefunden. Läuft „Live teilen“ beim Sender?" : "Fehler: " + (e.type || e.message); });
   live.peer.on("open", () => {
@@ -1036,7 +1057,12 @@ async function startWatching(code, name){
   });
   live.peer.on("call", call => {
     call.answer();
-    call.on("stream", s => { live.audioEl.srcObject = s; live.audioEl.play().catch(() => { $("btnAudioOn").style.display = "block"; }); });
+    call.on("stream", s => {
+      const el = live.audioEl; el.srcObject = s;
+      el.style.display = s.getVideoTracks().length ? "block" : "none";
+      el.play().catch(() => { $("btnAudioOn").style.display = "block"; });
+    });
+    call.on("close", () => { if (live.audioEl.srcObject){ live.audioEl.srcObject = null; live.audioEl.style.display = "none"; } });
   });
 }
 function onLiveData(m){
@@ -1078,7 +1104,7 @@ function stopWatching(silent){
   restoreOwnCfg();
   if (live.conn) try { live.conn.close(); } catch(_){}
   if (live.peer && live.role === "viewer") try { live.peer.destroy(); } catch(_){}
-  if (live.audioEl) live.audioEl.srcObject = null;
+  if (live.audioEl){ live.audioEl.srcObject = null; live.audioEl.style.display = "none"; }
   live.conn = null; if (live.role === "viewer") live.peer = null;
   live.role = null; $("btnWatch").classList.remove("on"); $("btnAudioOn").style.display = "none";
   if (st.mode === "remote"){ st.mode = "idle"; }
@@ -1091,7 +1117,28 @@ $("btnShareGo").onclick = () => { if (st.mode !== "live" && st.mode !== "demo" &
 $("btnShareCancel").onclick = () => $("dlgShare").close();
 $("btnShareStop").onclick = stopSharing;
 $("btnShareClose").onclick = () => $("dlgShare").close();
-$("shareAudio2").onchange = e => setShareAudio(e.target.checked);
+$("shareAudio2").onchange = () => updateShareMedia();
+$("shareCam2").onchange = () => updateShareMedia();
+// video boxes: drag to move (position remembered), short tap = bigger/smaller
+for (const id of ["selfView","remoteVideo"]){
+  const el = $(id), key = "mwVideoPos-" + id;
+  const place = p => { el.style.left = p.x * 100 + "%"; el.style.top = p.y * 100 + "%"; el.style.right = "auto"; el.style.bottom = "auto"; };
+  try { const p = JSON.parse(localStorage.getItem(key) || "null"); if (p) place(p); } catch(_){}
+  let start = null;
+  el.addEventListener("pointerdown", e => { const r = el.getBoundingClientRect(); start = { x:e.clientX, y:e.clientY, dx:e.clientX - r.left, dy:e.clientY - r.top, moved:false }; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+  el.addEventListener("pointermove", e => {
+    if (!start) return;
+    if (Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) > 6) start.moved = true;
+    if (!start.moved) return;
+    const box = $("meterWrap").getBoundingClientRect(), r = el.getBoundingClientRect();
+    const x = Math.max(0, Math.min(box.width - r.width, e.clientX - box.left - start.dx)) / box.width;
+    const y = Math.max(0, Math.min(box.height - r.height, e.clientY - box.top - start.dy)) / box.height;
+    place({ x, y }); start.pos = { x, y };
+  });
+  el.addEventListener("pointerup", () => { if (!start) return;
+    if (!start.moved) el.classList.toggle("big"); else if (start.pos) try { localStorage.setItem(key, JSON.stringify(start.pos)); } catch(_){}
+    start = null; });
+}
 $("btnShareCopy").onclick = async () => { const t = (shareLink() ? shareLink() + "\n" : "") + "Code: " + fmtCode(live.code);
   try { await navigator.clipboard.writeText(t); $("btnShareCopy").textContent = "Kopiert ✓"; setTimeout(() => $("btnShareCopy").textContent = "Code/Link kopieren", 1500); } catch(_){} };
 $("btnWatch").onclick = () => { if (live.role === "viewer"){ stopWatching(); return; }

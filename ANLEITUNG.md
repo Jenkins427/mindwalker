@@ -30,7 +30,19 @@
 2. Zuschauer: QR-Code scannen **oder** den Link öffnen → **„Zuschauen“** → Code und Namen eingeben → **Verbinden**.
 3. Am Mac: **„Zulassen“** klicken. Jeder Zuschauer muss freigegeben werden; „Trennen“ wirft ihn raus, „Teilen beenden“ beendet alles. Jede Sitzung hat einen neuen Code.
 - Daten und Ton gehen direkt und verschlüsselt von Gerät zu Gerät; ein kostenloser Vermittlungsdienst (PeerJS) stellt nur die Verbindung her.
-- iPhone: Ton evtl. per „🔊 Ton aktivieren“ freischalten. Tipp: Teilen → „Zum Home-Bildschirm“.
+- iPhone: Ton/Video evtl. per „🔊 Ton/Video aktivieren“ freischalten. Tipp: Teilen → „Zum Home-Bildschirm“.
+
+## Kamera
+Beim Teilen „Kamera mitsenden“ anhaken (auch während der Sitzung zu- und abschaltbar). Du siehst dein eigenes Bild klein im Zifferblatt, der Zuschauer sieht es ebenso. Bildfenster mit dem Finger/der Maus verschieben, kurz antippen = größer/kleiner.
+
+## Sicherheit
+- Jede Sitzung hat einen neuen Zufallscode; niemand kommt ohne deine Freigabe („Zulassen“) rein.
+- **Prüfcode:** Vor dem Zulassen die 4-stellige Zahl beim Zuschauer erfragen. Ist sie gleich, ist die Verbindung direkt und niemand sitzt dazwischen.
+- „Keine weiteren Zuschauer annehmen“ sperrt die Sitzung, sobald alle drin sind.
+- Mikrofon und Kamera laufen nur, solange sie angehakt sind; eine rote Zeile zeigt an, dass gesendet wird.
+- Ton, Bild und Nadeldaten gehen verschlüsselt direkt von Gerät zu Gerät; Aufnahmen bleiben nur auf deinem Rechner.
+- Zuschauer können am Sender nichts steuern.
+- Dein GitHub-Konto mit Zwei-Faktor-Anmeldung schützen – wer es übernimmt, könnte die Seite verändern.
 
 ## Wenn es nicht klappt
 - **Gerät erscheint nicht:** anderes Kabel/USB-Port probieren, ohne Hub.
