@@ -1,0 +1,42 @@
+# mindwalker Analog – Anleitung
+
+**Link:** https://jenkins427.github.io/mindwalker/
+
+## Am Mac (mit dem Meter)
+1. Meter per USB anschließen und einschalten.
+2. Den Link in **Google Chrome** öffnen (Safari kann keine USB-Geräte ansprechen).
+3. **„Mit Meter verbinden“** → Gerät auswählen (z. B. „FT232R USB UART“) → **Verbinden**.
+4. Unten steht „Input OK“, die Nadel läuft.
+
+## Anzeige
+- **Zifferblatt:** Traditionell (AutoSet) – Nadel wird beim Verlassen der Skala automatisch auf SET gesetzt (wie am Meter). Traditionell (Fortlaufend) – kein automatisches SET, eine zweite blasse Nadel kommt von der anderen Seite. Rund (1 oder 2 Nadeln).
+- **Skala:** einfach (wie auf dem mw2A-Zifferblatt) oder traditionell (Kästchen).
+- **Tonarm** oben links (wird wie im Original aus dem Nadelwert berechnet), **Empfindlichkeit** unten links, **BD-Zähler** unten rechts (blass = am Meter ausgeschaltet).
+- **LED:** grün = SET, blau = Körperbewegung.
+- **Einstellungen:** Graph-Zeitfenster, Nadelfarbe, Nadel-Bewegung (Standard: direkt ohne Verzögerung; „flüssiger“ nur als Test), Graph invertieren.
+
+## Tasten
+| Taste | Funktion |
+|---|---|
+| Leertaste oder Klick aufs Zifferblatt | SET |
+| ↑ / ↓ | Empfindlichkeit (wird vom Meter-Knopf überschrieben) |
+| R / S / P | Aufnahme / Stopp / Play-Pause |
+
+## Aufnahme
+● startet (mit Ton, wenn „Ton aufnehmen“ an ist), ■ stoppt, 💾 speichert als `.mwjson` (Nadel, Tonarm, BD und Ton in einer Datei). 📂 öffnet eine Aufnahme, ▶ spielt sie ab, « » springen 10 s, Klick auf den Balken springt an die Stelle.
+
+## Live teilen (iPhone, Supervisor)
+1. Am Mac: **„Live teilen“** → optional „Ton mitsenden“ → **„Teilen starten“**. Es erscheinen Code und QR-Code.
+2. Zuschauer: QR-Code scannen **oder** den Link öffnen → **„Zuschauen“** → Code und Namen eingeben → **Verbinden**.
+3. Am Mac: **„Zulassen“** klicken. Jeder Zuschauer muss freigegeben werden; „Trennen“ wirft ihn raus, „Teilen beenden“ beendet alles. Jede Sitzung hat einen neuen Code.
+- Daten und Ton gehen direkt und verschlüsselt von Gerät zu Gerät; ein kostenloser Vermittlungsdienst (PeerJS) stellt nur die Verbindung her.
+- iPhone: Ton evtl. per „🔊 Ton aktivieren“ freischalten. Tipp: Teilen → „Zum Home-Bildschirm“.
+
+## Wenn es nicht klappt
+- **Gerät erscheint nicht:** anderes Kabel/USB-Port probieren, ohne Hub.
+- **„Keine Daten vom Meter“:** Meter aus/an, „Trennen“ und neu verbinden.
+- **Diagnose:** Knopf „Diagnose“ zeigt die Rohdaten; „Alles kopieren“ und an den Entwickler schicken.
+
+## Noch nicht enthalten
+- Alte Windows-Aufnahmen (`.mwd` + `.wav`) öffnen.
+- Firmware-Updates des Meters.
