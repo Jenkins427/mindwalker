@@ -15,12 +15,21 @@
 - **LED:** grün = SET, blau = Körperbewegung.
 - **Einstellungen:** Graph-Zeitfenster, Nadelfarbe, Nadel-Bewegung (Standard: direkt ohne Verzögerung; „flüssiger“ nur als Test), Graph invertieren.
 
+## Ansicht und Vollbild (wie bei Zoom/Meet)
+- **Ansicht: Standard** – Nadel und Graph, Video als kleines Fenster (verschiebbar, antippen = größer).
+- **Ansicht: Nebeneinander** – links Nadel und Graph, rechts das Video; die Trennlinie lässt sich ziehen. Auf dem Handy hochkant: Video oben, Nadel unten.
+- **Ansicht: Video groß** – Video füllt den Bildschirm, Nadel und Graph als Fenster unten links.
+- **Ansicht: Nur Anzeige** – ohne Video.
+- **Graph** blendet den Graph ein/aus. **⛶ Vollbild** (oder Taste F) – Bedienleisten verschwinden, ☰ oben rechts blendet sie wieder ein, Esc beendet.
+- Die Ansicht gilt nur für das eigene Gerät; Zifferblatt, Skala usw. übernimmt der Zuschauer vom Sender.
+
 ## Tasten
 | Taste | Funktion |
 |---|---|
 | Leertaste oder Klick aufs Zifferblatt | SET |
 | ↑ / ↓ | Empfindlichkeit (wird vom Meter-Knopf überschrieben) |
 | R / S / P | Aufnahme / Stopp / Play-Pause |
+| F | Vollbild |
 
 ## Aufnahme
 ● startet (mit Ton, wenn „Ton aufnehmen“ an ist), ■ stoppt, 💾 speichert als `.mwjson` (Nadel, Tonarm, BD und Ton in einer Datei). 📂 öffnet eine Aufnahme, ▶ spielt sie ab, « » springen 10 s, Klick auf den Balken springt an die Stelle.

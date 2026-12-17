@@ -20,6 +20,27 @@
   button.on, button.on:hover:not(:disabled) { background:var(--accent); color:#fff; border-color:var(--accent); }
   #status { margin-left:auto; color:var(--muted); font-size:12px; }
   main { flex:1; display:flex; flex-direction:column; min-height:0; }
+  #content { flex:1; display:flex; min-height:0; position:relative; background:#1b1b1b; overflow:hidden; }
+  #stage { flex:1; display:flex; flex-direction:column; min-width:0; min-height:0; }
+  #splitter, #videoPane { display:none; }
+  #videoPane { position:relative; background:#111; align-items:center; justify-content:center; min-width:0; min-height:0; overflow:hidden; }
+  #videoPane .vbox { position:static; width:100%; height:100%; max-width:none; min-width:0; aspect-ratio:auto; object-fit:contain; border:0; border-radius:0; box-shadow:none; cursor:default; }
+  #noVideo { color:#aaa; text-align:center; font-size:15px; padding:20px; }
+  #splitter { flex:0 0 8px; background:#333; cursor:col-resize; touch-action:none; }
+  #splitter:hover { background:var(--accent); }
+  /* side by side: meter left, video right */
+  body.lay-side #videoPane { display:flex; flex:0 0 var(--split, 40%); }
+  body.lay-side #splitter { display:block; }
+  /* big video with the meter as a window (bottom left) */
+  body.lay-video #videoPane { display:flex; flex:1; }
+  body.lay-video #stage { position:absolute; left:12px; bottom:12px; width:min(42%, 560px); height:min(52%, 420px); z-index:3;
+    border:2px solid #fff; border-radius:8px; overflow:hidden; box-shadow:0 4px 18px rgba(0,0,0,.5); }
+  body.lay-video #meterWrap, body.lay-video #graphWrap { min-height:0; }
+  body.nograph #graphWrap { display:none; }
+  /* full screen / kiosk: hide the bars, keep a small button to show them */
+  #btnChrome { display:none; position:fixed; top:8px; right:8px; z-index:20; opacity:.75; font-size:16px; padding:6px 10px; }
+  body.kiosk #btnChrome { display:block; }
+  body.kiosk:not(.showbars) header, body.kiosk:not(.showbars) #recPanel, body.kiosk:not(.showbars) #help { display:none; }
   #meterWrap { flex:3; min-height:280px; position:relative; background:var(--teal); overflow:hidden; }
   #meter { width:100%; height:100%; display:block; cursor:pointer; }
   #graphWrap { flex:1; min-height:90px; background:#eef2b8; overflow:hidden; }
@@ -40,9 +61,16 @@
     header select, header button { font-size:14px; padding:6px 8px; }
     #status { width:100%; margin:0; }
     #meterWrap { min-height:220px; } #graphWrap { min-height:70px; }
+    body.lay-video #stage { width:calc(100% - 24px); height:45%; }
     #recPanel button { min-width:40px; }
   }
   input, select { font-size:16px; }
+  @media (orientation:portrait) and (max-width:900px){
+    #content { flex-direction:column-reverse; }
+    body.lay-side #videoPane { flex:0 0 var(--splitv, 35%); }
+    #splitter { cursor:row-resize; flex-basis:8px; }
+    #meterWrap { min-height:150px; } #graphWrap { min-height:50px; }
+  }
   .vbox { display:none; position:absolute; right:8px; top:24%; touch-action:none; width:26%; max-width:340px; min-width:120px; aspect-ratio:4/3; object-fit:cover;
     background:#000; border:2px solid #fff; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.4); cursor:pointer; z-index:2; }
   .vbox.big { width:60%; max-width:none; }
@@ -70,6 +98,14 @@
     <option value="d24">Uhr: digital 24h</option>
     <option value="off">Uhr: aus</option>
   </select>
+  <select id="layout" title="Ansicht">
+    <option value="standard">Ansicht: Standard</option>
+    <option value="side">Ansicht: Nebeneinander</option>
+    <option value="video">Ansicht: Video groß</option>
+    <option value="meter">Ansicht: Nur Anzeige</option>
+  </select>
+  <button id="btnGraph" title="Graph ein-/ausblenden">Graph</button>
+  <button id="btnFull" title="Vollbild (Esc beendet)">⛶ Vollbild</button>
   <button id="btnSettings">Einstellungen</button>
   <button id="btnShare">Live teilen</button>
   <button id="btnWatch">Zuschauen</button>
@@ -78,11 +114,17 @@
 </header>
 
 <main>
+ <div id="content">
+  <div id="stage">
   <div id="meterWrap"><canvas id="meter"></canvas>
     <video id="selfView" class="vbox" muted playsinline autoplay title="Deine Kamera (wird gesendet)"></video>
     <video id="remoteVideo" class="vbox" playsinline autoplay title="Antippen: größer/kleiner"></video>
   </div>
   <div id="graphWrap"><canvas id="graph"></canvas></div>
+  </div>
+  <div id="splitter" title="Ziehen: Aufteilung ändern"></div>
+  <div id="videoPane"><div id="noVideo">Kein Video<br><small>Kamera beim Sender unter „Live teilen“ zuschalten</small></div></div>
+ </div>
   <div id="recPanel">
     <div id="progress"><div id="progressFill"></div></div>
     <span class="time" id="timeLbl">00:00</span>
@@ -150,6 +192,7 @@
   <p id="watchState" style="font-size:13px;color:#333;min-height:1.4em"></p>
   <div style="text-align:right"><button id="btnWatchCancel">Abbrechen</button> <button id="btnWatchGo" class="on">Verbinden</button></div>
 </dialog>
+<button id="btnChrome" title="Bedienleisten ein-/ausblenden">☰</button>
 <button id="btnAudioOn" style="display:none;position:fixed;right:14px;bottom:70px;z-index:9;font-size:16px;padding:10px 14px" class="on">🔊 Ton/Video aktivieren</button>
 
 <dialog id="dlgSettings">
@@ -852,6 +895,7 @@ document.addEventListener("keydown", e => {
   if (e.key === " "){ e.preventDefault(); doSet(); }
   else if (e.key === "ArrowUp"){ e.preventDefault(); st.sens = Math.min(63, st.sens+1); }
   else if (e.key === "ArrowDown"){ e.preventDefault(); st.sens = Math.max(0, st.sens-1); }
+  else if (k === "f") $("btnFull").click();
   else if (k === "r") startRecording();
   else if (k === "s") stopRecording();
   else if (k === "p") togglePlay();
@@ -1119,13 +1163,63 @@ $("btnShareStop").onclick = stopSharing;
 $("btnShareClose").onclick = () => $("dlgShare").close();
 $("shareAudio2").onchange = () => updateShareMedia();
 $("shareCam2").onchange = () => updateShareMedia();
+// ---------- layout (like Zoom/Meet): standard, side by side, big video, meter only; full screen ----------
+if (!S.layout) S.layout = "standard";
+if (S.showGraph === undefined) S.showGraph = true;
+function videoActive(){ return ["selfView","remoteVideo"].some(id => $(id).srcObject && $(id).style.display !== "none"); }
+function applyLayout(){
+  for (const l of ["standard","side","video","meter"]) document.body.classList.toggle("lay-" + l, S.layout === l);
+  document.body.classList.toggle("nograph", !S.showGraph);
+  $("btnGraph").classList.toggle("on", S.showGraph);
+  document.body.style.setProperty("--split", (S.split || 40) + "%");
+  document.body.style.setProperty("--splitv", (S.splitv || 35) + "%");
+  const target = (S.layout === "side" || S.layout === "video") ? $("videoPane") : $("meterWrap");
+  for (const id of ["selfView","remoteVideo"]){
+    const el = $(id);
+    if (el.parentElement !== target){ target.appendChild(el); if (el.srcObject) el.play().catch(()=>{}); }
+    el.style.visibility = S.layout === "meter" ? "hidden" : "";
+  }
+  $("noVideo").style.display = videoActive() ? "none" : "block";
+  $("layout").value = S.layout;
+}
+$("layout").onchange = e => { S.layout = e.target.value; saveSettings(); applyLayout(); };
+$("btnGraph").onclick = () => { S.showGraph = !S.showGraph; saveSettings(); applyLayout(); };
+setInterval(() => { $("noVideo").style.display = videoActive() ? "none" : "block"; }, 500);
+// splitter: drag to change the size of the video area
+{
+  let drag = false;
+  $("splitter").addEventListener("pointerdown", e => { drag = true; $("splitter").setPointerCapture(e.pointerId); e.preventDefault(); });
+  $("splitter").addEventListener("pointermove", e => {
+    if (!drag) return;
+    const r = $("content").getBoundingClientRect();
+    const vertical = getComputedStyle($("content")).flexDirection.startsWith("column");
+    if (vertical){ S.splitv = Math.round(Math.max(15, Math.min(80, (e.clientY - r.top) / r.height * 100))); }
+    else { S.split = Math.round(Math.max(15, Math.min(80, (r.right - e.clientX) / r.width * 100))); }
+    applyLayout();
+  });
+  $("splitter").addEventListener("pointerup", () => { if (drag){ drag = false; saveSettings(); } });
+}
+// full screen: real full screen where the browser allows it (Mac, iPad), otherwise just hide the bars (iPhone)
+function setKiosk(on){ document.body.classList.toggle("kiosk", on); document.body.classList.remove("showbars"); $("btnFull").classList.toggle("on", on); }
+$("btnFull").onclick = async () => {
+  const el = document.documentElement, fs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fs){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  if (document.body.classList.contains("kiosk")){ setKiosk(false); return; }
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req){ try { await req.call(el); return; } catch(_){} }
+  setKiosk(true);
+};
+for (const ev of ["fullscreenchange","webkitfullscreenchange"]) document.addEventListener(ev, () => setKiosk(!!(document.fullscreenElement || document.webkitFullscreenElement)));
+$("btnChrome").onclick = () => document.body.classList.toggle("showbars");
+applyLayout();
+
 // video boxes: drag to move (position remembered), short tap = bigger/smaller
 for (const id of ["selfView","remoteVideo"]){
   const el = $(id), key = "mwVideoPos-" + id;
   const place = p => { el.style.left = p.x * 100 + "%"; el.style.top = p.y * 100 + "%"; el.style.right = "auto"; el.style.bottom = "auto"; };
   try { const p = JSON.parse(localStorage.getItem(key) || "null"); if (p) place(p); } catch(_){}
   let start = null;
-  el.addEventListener("pointerdown", e => { const r = el.getBoundingClientRect(); start = { x:e.clientX, y:e.clientY, dx:e.clientX - r.left, dy:e.clientY - r.top, moved:false }; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+  el.addEventListener("pointerdown", e => { if (el.parentElement !== $("meterWrap")) return; const r = el.getBoundingClientRect(); start = { x:e.clientX, y:e.clientY, dx:e.clientX - r.left, dy:e.clientY - r.top, moved:false }; el.setPointerCapture(e.pointerId); e.preventDefault(); });
   el.addEventListener("pointermove", e => {
     if (!start) return;
     if (Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) > 6) start.moved = true;
