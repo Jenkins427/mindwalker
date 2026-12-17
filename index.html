@@ -272,6 +272,7 @@
       <label class="sg">Ruhephase am Anfang/Ende (s)<input id="sPlat" inputmode="decimal" value="15"></label>
       <label class="sg">Signalton<select id="sBeep"><option value="1">ja</option><option value="0">nein</option></select></label>
       <label class="sg">Schaltabstände zufällig variieren (±20 %)<select id="sJitter"><option value="1">ja (empfohlen)</option><option value="0">nein (fester Takt)</option></select></label>
+      <label class="sg">Zufallspause vor jedem Zyklus (0–2 × Abstand)<select id="sRest"><option value="1">ja (empfohlen)</option><option value="0">nein</option></select></label>
       <label class="sf">Messdauer (s)<input id="sDur" inputmode="decimal" value="150"></label>
       <label class="sf">Erwartete Anzahl Sprünge<input id="sExp" inputmode="numeric" value="40"></label>
       <label style="grid-column:1/-1">Bemerkung<input id="sNote"></label>
@@ -1388,7 +1389,7 @@ window.addEventListener("beforeunload", () => { if (live.role === "sender") stop
 // test resistors. Every meter line is stored exactly as received (corrupt lines escaped),
 // no smoothing, no conversion. Statistics and step analyses only read these raw values.
 // ====================================================================
-const APP_VERSION = "2026-12-17-r5";
+const APP_VERSION = "2026-12-17-r6";
 const MEAS_FORMAT = "mindwalker-measurement", MEAS_VERSION = 3;
 const SAMPLE_FIELDS = ["rx_index","t_ms","line","type","raw","ss_field","flags","bd_field"];
 const meas = { session:null, cap:null, queue:Promise.resolve(), errors:[], lastDmm:null, lockRelease:null };
@@ -1429,9 +1430,13 @@ function measDb(){
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
 // all writes go through one queue, so a partial save can never land after the final save
+// only the tab holding the lock may write (shared IndexedDB); checked centrally for EVERY write
+const measCanWrite = () => !!meas.lockRelease;
+const READ_ONLY_MSG = "Mess-Assistent ist in einem anderen Tab geöffnet – hier nur Ansicht, keine Änderungen";
 function measEnqueue(fn){ const p = meas.queue.then(fn, fn); meas.queue = p.catch(() => {}); return p; }
 let measTxHook = null;                                       // test hook: simulate write failures
 function measTx(stores, fn){
+  if (!measCanWrite()) return Promise.reject(new Error("keine Schreibberechtigung – " + READ_ONLY_MSG));
   return measDb().then(db => new Promise((res, rej) => {
     if (measTxHook){ const e = measTxHook(stores); if (e){ rej(e); return; } }
     const tx = db.transaction(stores, "readwrite");
@@ -1442,22 +1447,28 @@ function measTx(stores, fn){
 }
 function renderSaveState(text){
   const el = $("measSaveState"); if (!el) return;
+  if (!measCanWrite() && $("dlgMeas").open){ el.textContent = "🔒 " + READ_ONLY_MSG; el.style.color = "#b91c1c"; return; }
   if (meas.errors.length){ el.textContent = "⚠ " + meas.errors.at(-1) + " – bitte „Alles als JSON“ exportieren"; el.style.color = "#b91c1c"; }
   else { el.textContent = text || "Gespeichert ✓"; el.style.color = "#166534"; }
 }
 function metaOf(session){ const { points, ...meta } = session; return meta; }
-// final save: point(s) + session meta + deletion of the matching partial in ONE transaction
-function measCommit(points, partialCapId){
+// in-memory helper fields start with "_" and are never stored or exported
+const stripPriv = p => Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith("_")));
+const partialKey = c => c.snapshot.sessionId + ":" + c.capId;
+// final save: point(s) + session meta + deletion of exactly the partials that belong to these points, in ONE transaction
+// (partials are keyed sessionId:capId, so a partial of another capture can never be deleted here)
+function measCommit(points, partialKeyOfPoints){
+  for (const p of points) if (partialKeyOfPoints) p._partialKey = partialKeyOfPoints;
   return measEnqueue(async () => {
     const unsaved = meas.session.points.filter(p => p._unsaved && !points.includes(p));
-    const all = [...points, ...unsaved];
+    const all = [...points, ...unsaved], keys = [...new Set(all.map(p => p._partialKey).filter(Boolean))];
     try {
       await measTx(["meta","points","partial"], tx => {
-        for (const p of all){ const { _unsaved, ...clean } = p; tx.objectStore("points").put(clean, p.id); }
+        for (const p of all) tx.objectStore("points").put(stripPriv(p), p.id);
         tx.objectStore("meta").put(metaOf(meas.session), "session");
-        if (partialCapId) tx.objectStore("partial").delete("current");
+        for (const k of keys) tx.objectStore("partial").delete(k);
       });
-      for (const p of all) delete p._unsaved;
+      for (const p of all){ delete p._unsaved; delete p._partialKey; }
       meas.errors = []; renderSaveState("Gespeichert ✓ (" + all.map(p => "#" + p.id).join(", ") + ")");
       return true;
     } catch(e){
@@ -1471,7 +1482,7 @@ function measSaveMetaOnly(){ return measEnqueue(async () => { try { await measTx
 function measReplaceAll(session){
   return measEnqueue(async () => {
     try {
-      await measTx(["meta","points"], tx => { const ps = tx.objectStore("points"); ps.clear(); for (const p of session.points){ const { _unsaved, ...c } = p; ps.put(c, p.id); } tx.objectStore("meta").put(metaOf(session), "session"); });
+      await measTx(["meta","points"], tx => { const ps = tx.objectStore("points"); ps.clear(); for (const p of session.points) ps.put(stripPriv(p), p.id); tx.objectStore("meta").put(metaOf(session), "session"); });
       meas.errors = []; renderSaveState("Gespeichert ✓"); return true;
     } catch(e){ meas.errors.push("Sitzung nicht gespeichert: " + e.message); renderSaveState(); return false; }
   });
@@ -1489,12 +1500,14 @@ async function measLoadAll(){
 function measSavePartial(c){
   return measEnqueue(async () => {
     if (meas.cap !== c) return;                               // capture already finished: never write an old partial
-    try { await measTx(["partial"], tx => tx.objectStore("partial").put({ sessionId:c.snapshot.sessionId, capId:c.capId, savedAt:new Date().toISOString(), cap:measCapSnapshot(c) }, "current"));
+    try { await measTx(["partial"], tx => tx.objectStore("partial").put({ sessionId:c.snapshot.sessionId, capId:c.capId, savedAt:new Date().toISOString(), cap:measCapSnapshot(c) }, partialKey(c)));
           if (!meas.errors.length) renderSaveState("Zwischengespeichert ✓ (" + c.samples.length + " Werte)"); }
     catch(e){ meas.errors.push("Zwischenspeichern fehlgeschlagen: " + e.message); renderSaveState(); }
   });
 }
-async function measGetPartial(){ try { const db = await measDb(); return await new Promise(res => { const q = db.transaction("partial").objectStore("partial").get("current"); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(_){ return null; } }
+// all partials with their keys (r5 and older used the single key "current")
+async function measGetPartials(){ try { const db = await measDb(); return await new Promise(res => { const out = [], q = db.transaction("partial").objectStore("partial").openCursor();
+  q.onsuccess = () => { const cur = q.result; if (!cur){ res(out); return; } out.push({ key:cur.key, value:cur.value }); cur.continue(); }; q.onerror = () => res(out); }); } catch(_){ return []; } }
 function measCapSnapshot(c){ const { timer, ...rest } = c; return JSON.parse(JSON.stringify(rest)); }
 
 // ---------- capture ----------
@@ -1530,7 +1543,7 @@ setInterval(() => {
 function measStart(kind, opts){
   if (st.mode !== "live"){ measMsg("Bitte zuerst „Mit Meter verbinden“. Der Mess-Assistent arbeitet nur mit dem echten Gerät."); return false; }
   if (meas.cap){ measMsg("Es läuft bereits eine Messung."); return false; }
-  if (!meas.lockRelease){ measMsg("Der Mess-Assistent ist in einem anderen Tab geöffnet. Dort schließen und hier neu öffnen."); return false; }
+  if (!measCanWrite()){ measMsg("Der Mess-Assistent ist in einem anderen Tab geöffnet. Dort schließen und hier neu öffnen."); return false; }
   if (!measCheckDevice()) return false;
   const now = performance.now(), settle = (opts.settleS || 0) * 1000;
   // immutable snapshot of everything that describes this measurement, taken at the start
@@ -1542,7 +1555,7 @@ function measStart(kind, opts){
   return true;
 }
 function measButtons(running){
-  ["btnMeasPoint","btnStepStart","btnRateStart","btnMeasImport","btnMeasNew"].forEach(id => $(id).disabled = running);
+  ["btnMeasPoint","btnStepStart","btnRateStart","btnMeasImport","btnMeasNew"].forEach(id => $(id).disabled = running || !measCanWrite());
   ["btnMeasAbort","btnStepStop","btnRateStop"].forEach(id => $(id).disabled = !running);
 }
 function measMsg(t){ for (const id of ["mState","sState","rState"]) $(id).textContent = t; }
@@ -1551,35 +1564,43 @@ async function measFinish(reason){
   const c = meas.cap; if (!c) return; meas.cap = null;
   guidedStop(); measButtons(false);
   if (c.gapOpen !== null) c.gaps.push({ type:"valid-data", from_ms:c.gapOpen, to_ms:+(performance.now() - c.t0).toFixed(3), open:true });
-  if (reason === "aborted-discarded"){ measMsg("Abgebrochen, nichts gespeichert."); measEnqueue(() => measTx(["partial"], tx => tx.objectStore("partial").delete("current")).catch(() => {})); return; }
+  if (reason === "aborted-discarded"){ measMsg("Abgebrochen, nichts gespeichert."); const k = partialKey(c); measEnqueue(() => measTx(["partial"], tx => tx.objectStore("partial").delete(k)).catch(() => {})); return; }
   const point = measBuildPoint(c, reason, {});
   meas.session.points.push(point); measRender();
-  const ok = await measCommit([point], c.capId);
+  const ok = await measCommit([point], partialKey(c));
   const s = point.stats, q = point.quality;
   measMsg((ok ? "" : "NICHT GESPEICHERT – JSON exportieren! ") + (point.incomplete ? "Unvollständig (" + reason + "): " : "Fertig: ") + `${s.n} gültige Werte, ${point.errors.length} Fehlzeilen, Mittel ${f2(s.mean)} · Std ${f2(s.std)} · ${f2(s.rateHz)} Zeilen/s` + (q.usable ? "" : " · NICHT VERWENDBAR: " + q.warnings.join("; ")));
   measRender();
   if (point.kind === "step") showStepResult(point);
 }
+// differentiated quality: raw values, completeness, timing, step and calibration use are judged separately;
+// "usable" is the flag that matters for the kind of measurement (curve -> calibration, step -> step, rate -> timing)
 function measQuality(c, point){
-  const n = c.samples.length, inv = c.errors.length, tot = n + inv, warnings = [];
+  const n = (c.samples || []).length, inv = (c.errors || []).length, tot = n + inv, warnings = [];
   const expected = point.durationSetS ? Math.round(point.durationSetS * 60) : null;   // conservative: 60 lines/s
   if (!n) warnings.push("keine gültigen Messwerte");
   else if (n < 2) warnings.push("weniger als 2 gültige Messwerte");
   if (tot && inv / tot > 0.02) warnings.push(`${(100*inv/tot).toFixed(1)} % Fehlzeilen`);
   if (expected && !point.incomplete && n < 0.5 * expected) warnings.push(`nur ${n} von ca. ${expected} erwarteten Werten`);
-  if (c.gaps.length) warnings.push(`${c.gaps.length} Datenlücke(n) > 1 s`);
-  if (point.kind === "step" && point.guided){
-    const pl = c.marks.filter(m => m.kind === "planned").length;
-    if (pl < (point.expectedSteps ?? 0)) warnings.push(`nur ${pl} von ${point.expectedSteps} Schaltsignalen ausgegeben`);
-  }
+  if ((c.gaps || []).length) warnings.push(`${c.gaps.length} Datenlücke(n) > 1 s`);
+  const marks = c.marks || [], pl = marks.filter(m => m.kind === "planned").length, man = marks.filter(m => m.kind === "manual").length;
+  if (point.kind === "step" && point.guided && pl < (point.expectedSteps ?? 0)) warnings.push(`nur ${pl} von ${point.expectedSteps} Schaltsignalen ausgegeben`);
+  if (point.kind === "step" && !point.guided && man < 2) warnings.push("weniger als 2 Marker");
   if (point.incomplete) warnings.push("Messung unvollständig (" + point.completionReason + ")");
-  const usable = n >= 2 && (tot ? inv / tot <= 0.02 : false) && !(expected && n < 0.5 * expected && !point.incomplete);
-  return { validSamples:n, invalidLines:inv, validFraction: tot ? n / tot : null, usable, warnings };
+  if (point.incomplete === null || point.incomplete === undefined) warnings.push("Abschlussstatus unbekannt (migriert)");
+  const rawUsable = n >= 2 && tot > 0 && inv / tot <= 0.02;
+  const complete = point.incomplete === false && !(expected && n < 0.5 * expected);
+  const noGaps = !(c.gaps || []).length;
+  const timingUsable = rawUsable && complete && noGaps;
+  const stepUsable = point.kind === "step" ? rawUsable && complete && noGaps && (point.guided ? pl >= 2 && pl >= (point.expectedSteps ?? 0) : man >= 2) : null;
+  const calibrationUsable = point.kind === "curve" ? rawUsable && complete && noGaps : null;
+  const usable = point.kind === "step" ? stepUsable : point.kind === "curve" ? calibrationUsable : timingUsable;
+  return { validSamples:n, invalidLines:inv, validFraction: tot ? n / tot : null, rawUsable, complete, timingUsable, stepUsable, calibrationUsable, usable, warnings };
 }
 function measBuildPoint(c, reason, extra){
   const sn = c.snapshot, flagsBd = c.samples.filter(x => x[6] & 8).length;
   const lastT = c.samples.length ? c.samples.at(-1)[1] : 0;
-  const point = { id:(meas.session.points.at(-1)?.id || 0) + 1, sessionId:sn.sessionId, appVersion:sn.appVersion, kind:c.kind,
+  const point = { id:meas.session.points.reduce((m, p) => Math.max(m, p.id), 0) + 1, capId:c.capId, sessionId:sn.sessionId, appVersion:sn.appVersion, kind:c.kind,
     started:sn.startedIso, ended: extra.recoveredAt ? (c.lastValidWallIso || sn.startedIso) : new Date().toISOString(), ...(extra.recoveredAt ? { recoveredAt:extra.recoveredAt } : {}),
     completionReason:reason, incomplete:!["completed","stopped-manually"].includes(reason),
     device:sn.device, ...sn.env, ...sn.meta,
@@ -1719,6 +1740,11 @@ function stepEvents(s, p){
   if (conflicts) warnings.push(`${conflicts} Marker widersprechen der abwechselnden Reihenfolge – Richtung aus den Daten übernommen`);
   return { source:"manual", events, warnings };
 }
+const nwLags = N => Math.min(Math.max(1, N - 2), Math.max(1, Math.floor(4 * Math.pow(N / 100, 2/9)) + 1));
+function neweyWestSE(D, L){ const N = D.length; if (N < 2) return 0; const m = mean(D);
+  let s0 = 0; for (const x of D) s0 += (x - m) ** 2; s0 /= N;
+  let lr = s0; for (let l = 1; l <= L; l++){ let g = 0; for (let k = l; k < N; k++) g += (D[k] - m) * (D[k-l] - m); g /= N; lr += 2 * (1 - l / (L + 1)) * g; }
+  return lr > 0 ? Math.sqrt(lr / N) * Math.sqrt(N / (N - 1)) : 0; }
 // synchronous analysis at known switching times. Main method: paired cycles with disjoint plateaus
 // (no value used twice). Diagnostics: drift-corrected pairs and the earlier symmetric estimate.
 function measStepSync(s, p){
@@ -1727,13 +1753,15 @@ function measStepSync(s, p){
   if (ev.events.length < 2){ warnings.push("keine Schaltzeitpunkte"); return out; }
   const evs = ev.events, iv = p.intervalS ? p.intervalS * 1000 : median(evs.slice(1).map((e, k) => e.t - evs[k].t));
   if (p.jitter === false && p.guided) warnings.push("fester Schalttakt: eine periodische Störung im Takt der Schaltvorgänge wäre nicht von einem Sprung unterscheidbar – Negativkontrolle beachten");
+  if (p.guided && p.restRandom !== true) warnings.push("ohne Zufallspause je Zyklus: eine periodische Störung mit der Periode eines Zyklus (2 × Abstand) kann einen Sprung vortäuschen (Simulation bis ca. 45 % Fehlalarme) – Negativkontrolle und zweites Intervall beachten");
   const t = s.map(x => x[1]), raw = s.map(x => x[4]), win = winOf(t, raw);
   const noise = Math.max(0.5, robustSigma(win(0, evs[0].t)) ?? 0.5);
   // plateau after each event; rejected when too short or not stable (operator too late, bounce, drift)
   const plateau = (e, next) => { const end = Math.min(0.9 * iv, (next ? next.t - e.t : iv) - 0.1 * iv);
-    const v = win(e.t + 0.4 * iv, e.t + end); if (v.length < 10) return { ok:false, why:"Fenster unvollständig" };
+    const i0 = lowerBound(t, e.t + 0.4 * iv), i1 = lowerBound(t, e.t + end), v = raw.slice(i0, i1); if (v.length < 10) return { ok:false, why:"Fenster unvollständig" };
+    let ts = 0; for (let k = i0; k < i1; k++) ts += t[k];                  // actual mean time of the samples used (for drift interpolation)
     const h = v.length >> 1, d = Math.abs(mean(v.slice(h)) - mean(v.slice(0, h))), lim = 5 * noise * Math.sqrt(2 / h) + 0.5;
-    return d > lim ? { ok:false, why:"Plateau nicht stabil (Bediener zu spät/Prellen?)", mean:mean(v), n:v.length } : { ok:true, mean:mean(v), n:v.length }; };
+    return d > lim ? { ok:false, why:"Plateau nicht stabil (Bediener zu spät/Prellen?)", mean:mean(v), n:v.length } : { ok:true, mean:mean(v), n:v.length, tm:ts / v.length }; };
   const P = evs.map((e, k) => ({ ...e, pl:plateau(e, evs[k+1]) }));
   out.validEvents = P.filter(x => x.pl.ok).length;
   const cycles = [], rejected = [];
@@ -1741,7 +1769,9 @@ function measStepSync(s, p){
     if (P[k].action !== "close" || P[k+1].action !== "open") continue;
     const A = P[k], B = P[k+1], A2 = P[k+2] && P[k+2].action === "close" ? P[k+2] : null;
     if (!A.pl.ok || !B.pl.ok){ rejected.push({ t:A.t, why:(!A.pl.ok ? A.pl.why : B.pl.why) }); continue; }
-    cycles.push({ t:A.t, closed:A.pl.mean, open:B.pl.mean, D:B.pl.mean - A.pl.mean, Dcorr: A2 && A2.pl.ok ? B.pl.mean - (A.pl.mean + A2.pl.mean) / 2 : null });
+    // drift-corrected: closed level interpolated linearly to the open plateau's mean time (exact for linear drift, also with varied intervals)
+    const w = A2 && A2.pl.ok && A2.pl.tm > A.pl.tm ? (B.pl.tm - A.pl.tm) / (A2.pl.tm - A.pl.tm) : null;
+    cycles.push({ k, t:A.t, closed:A.pl.mean, open:B.pl.mean, D:B.pl.mean - A.pl.mean, w, Dcorr: w !== null ? B.pl.mean - ((1 - w) * A.pl.mean + w * A2.pl.mean) : null });
     k++;
   }
   const D = cycles.map(c => c.D), N = D.length;
@@ -1750,10 +1780,7 @@ function measStepSync(s, p){
   if (N < 3){ warnings.push("weniger als 3 gültige Zyklen"); return out; }
   const m = mean(D), sd = sdev(D), seNaive = sd / Math.sqrt(N), df = N - 1;
   // correlation-robust SE (Newey–West, Bartlett weights); the larger of both is used, so correlated cycles cannot make it too small
-  const L = Math.min(N - 2, Math.max(1, Math.floor(4 * Math.pow(N / 100, 2/9)) + 1));
-  let s0 = 0; for (const x of D) s0 += (x - m) ** 2; s0 /= N;
-  let lr = s0; for (let l = 1; l <= L; l++){ let g = 0; for (let k = l; k < N; k++) g += (D[k] - m) * (D[k-l] - m); g /= N; lr += 2 * (1 - l / (L + 1)) * g; }
-  const seNW = lr > 0 ? Math.sqrt(lr / N) * Math.sqrt(N / (N - 1)) : 0, se = Math.max(seNaive, seNW);
+  const L = nwLags(N), seNW = neweyWestSE(D, L), se = Math.max(seNaive, seNW);
   Object.assign(out, { stepMagnitudeSENaive:seNaive, stepMagnitudeSENeweyWest:seNW, neweyWestLags:L });
   if (!(se > 0)){ warnings.push("Standardfehler 0 – nicht auswertbar"); return out; }
   const tv = m / se, pv = tTwoSidedP(tv, df), tq = tQuantile975(df);
@@ -1761,8 +1788,18 @@ function measStepSync(s, p){
   Object.assign(out, { stepMagnitude:m, stepMagnitudeSE:se, df, tValue:tv, pValue:pv, confidenceInterval95:[m - tq * se, m + tq * se],
     effectiveStepOhm:eff, contactResistanceKnown:rkKnown, rawStepsPerOhm: eff ? Math.abs(m) / eff : null, ohmPerRawStep: eff && m ? eff / Math.abs(m) : null });
   // drift-corrected diagnostic: open plateau against the mean of the surrounding closed plateaus (removes linear drift)
-  const Dc = cycles.map(c => c.Dcorr).filter(x => x !== null);
-  if (Dc.length >= 3){ const mc = mean(Dc), sec = sdev(Dc) / Math.sqrt(Dc.length); out.driftCorrected = { n:Dc.length, stepMagnitude:mc, stepMagnitudeSE:sec, tValue: sec > 0 ? mc / sec : null, pValue: sec > 0 ? tTwoSidedP(mc / sec, Dc.length - 1) : null }; }
+  // Adjacent corrected differences share one closed plateau (A_i+1), so they are correlated (rho = 1/6 for w = 0.5).
+  // SE = max(naive, structural covariance with the actual weights, Newey–West); plateau means assumed of equal variance.
+  const Cc = cycles.filter(c => c.Dcorr !== null), Dc = Cc.map(c => c.Dcorr), nC = Dc.length;
+  if (nC >= 3){
+    const mc = mean(Dc), s2 = sdev(Dc) ** 2, seN = Math.sqrt(s2 / nC);
+    let vsum = 0, csum = 0;
+    Cc.forEach((c, i) => { vsum += 1 + (1 - c.w) ** 2 + c.w ** 2; const nx = Cc[i+1]; if (nx && nx.k === c.k + 2) csum += c.w * (1 - nx.w); });
+    const seStruct = vsum > 0 ? Math.sqrt(s2 * (nC / vsum) * (vsum + 2 * csum)) / nC : 0, seNWc = neweyWestSE(Dc, nwLags(nC));
+    const sec = Math.max(seN, seStruct, seNWc);
+    out.driftCorrected = { n:nC, stepMagnitude:mc, stepMagnitudeSE:sec, seNaive:seN, seStructural:seStruct, seNeweyWest:seNWc, sharedPlateauPairs:Cc.filter((c, i) => Cc[i+1] && Cc[i+1].k === c.k + 2).length,
+      tValue: sec > 0 ? mc / sec : null, pValue: sec > 0 ? tTwoSidedP(mc / sec, nC - 1) : null,
+      note:"Diagnose: offenes Plateau gegen das zeitlich interpolierte geschlossene Niveau; benachbarte Werte teilen ein Plateau (korreliert), SE berücksichtigt das" }; }
   // earlier symmetric estimate (r4) kept as diagnostic only – its SE underestimates the true error
   const dEv = P.filter(x => x.pl.ok).map(x => { const bv = win(x.t - 0.4 * iv, x.t); return bv.length > 5 ? { a:x.action, d:x.pl.mean - mean(bv) } : null; }).filter(Boolean);
   const dcl = dEv.filter(x => x.a === "close").map(x => x.d), dop = dEv.filter(x => x.a === "open").map(x => x.d);
@@ -1790,11 +1827,15 @@ function measRateAnalysis(s, gaps){
 let guided = null, audioCtx = null;
 function beep(freq){ if ($("sBeep").value !== "1") return; try { audioCtx ||= new AudioContext(); const o = audioCtx.createOscillator(), g = audioCtx.createGain();
   o.frequency.value = freq; g.gain.value = 0.15; o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.12); } catch(_){} }
-// event times: fixed interval or randomly varied (±20 %) so that a periodic disturbance cannot lock to the switching rhythm
-function makeSchedule(cycles, intervalS, platS, jitter){
+// event times: fixed interval or randomly varied (±20 %); optionally a random pause of 0–2 × interval before every
+// cycle (except the first). The pause makes the phase of each cycle relative to a periodic disturbance random, also at
+// the cycle frequency 1/(2·interval), where the ±20 % variation alone is not enough (simulation r6: 46 % -> < 2 % false alarms).
+function makeSchedule(cycles, intervalS, platS, jitter, rest){
   const at = []; let t = platS;
-  const r = new Uint32Array(2 * cycles); crypto.getRandomValues(r);
-  for (let k = 0; k < 2 * cycles; k++){ at.push(+t.toFixed(3)); t += intervalS * (jitter ? 0.8 + 0.4 * (r[k] / 4294967296) : 1); }
+  const r = new Uint32Array(4 * cycles); crypto.getRandomValues(r); const u = k => r[k] / 4294967296;
+  for (let k = 0; k < 2 * cycles; k++){
+    if (rest && k > 0 && k % 2 === 0) t += 2 * intervalS * u(2 * cycles + k);
+    at.push(+t.toFixed(3)); t += intervalS * (jitter ? 0.8 + 0.4 * u(k) : 1); }
   return { at, durS: +(at[at.length - 1] + intervalS + platS).toFixed(3) };
 }
 function guidedStart(schedule){
@@ -1823,8 +1864,8 @@ function stepInfo(){
   const g = $("sMode").value === "guided";
   document.querySelectorAll("#pane-step .sg").forEach(e => e.style.display = g ? "" : "none");
   document.querySelectorAll("#pane-step .sf").forEach(e => e.style.display = g ? "none" : "");
-  const cyc = Math.max(1, Math.round(num($("sCycles").value) ?? 20)), iv = num($("sInt").value) ?? 3, pl = num($("sPlat").value) ?? 15;
-  $("sInfo").textContent = g ? `Gesamtdauer ca. ${(2*pl + 2*cyc*iv).toFixed(0)} s: ${pl} s Ruhe, ${2*cyc} Schaltvorgänge im Abstand von ${iv} s (bei Variation 0,8–1,2 × ${iv} s), ${pl} s Ruhe. Erwartet: ${2*cyc} Sprünge. Negativkontrolle: denselben Ablauf starten und den Reedkontakt NICHT betätigen.`
+  const cyc = Math.max(1, Math.round(num($("sCycles").value) ?? 20)), iv = num($("sInt").value) ?? 3, pl = num($("sPlat").value) ?? 15, rest = $("sRest").value === "1";
+  $("sInfo").textContent = g ? `Gesamtdauer ca. ${(2*pl + 2*cyc*iv + (rest ? (cyc - 1) * iv : 0)).toFixed(0)} s: ${pl} s Ruhe, ${2*cyc} Schaltvorgänge im Abstand von ${iv} s (bei Variation 0,8–1,2 × ${iv} s${rest ? `, vor jedem Zyklus zusätzlich 0–${2*iv} s Pause (offen)` : ""}), ${pl} s Ruhe. Erwartet: ${2*cyc} Sprünge. Negativkontrolle: denselben Ablauf starten und den Reedkontakt NICHT betätigen.`
     : "Freier Ablauf: Marker (M) bei jedem Schaltvorgang setzen, abwechselnd schließen/öffnen, beginnend mit schließen. Fehlende oder doppelte Marker werden erkannt und gemeldet.";
 }
 
@@ -1853,9 +1894,9 @@ function measRender(){
       <td style="text-align:left">${esc(p.kind === "curve" ? (p.loadType === "resistor" ? p.nominal + " Ω" : p.loadType) + (p.resistorId ? " [" + p.resistorId + "]" : "") : p.kind === "step" ? (p.baseNominal ?? "?") + " Ω + " + (p.stepNominal ?? "?") + " Ω" : (p.resistor ?? "") + " Ω")}</td><td><button data-del="${p.id}">✕</button></td></tr>`).join("");
   const d = meas.session.device || {};
   $("mSessionInfo").textContent = `Sitzung ${meas.session.sessionId} vom ${meas.session.created.slice(0,19).replace("T"," ")} · Gerät: ${d.versionRaw || "unbekannt"} (Modell ${d.model || "?"}, Seriennr. ${d.serial || "?"}) · App ${APP_VERSION} · ${P.length} Messungen · ${P.reduce((a,p) => a + p.samples.length, 0)} Einzelwerte`;
-  for (const b of document.querySelectorAll("#dlgMeas [data-del]")) b.onclick = () => {
-    if (meas.cap) return; if (!confirm("Messung #" + b.dataset.del + " löschen?")) return;
-    const id = +b.dataset.del; meas.session.points = meas.session.points.filter(p => p.id !== id); measDeletePoint(id); measRender(); };
+  for (const b of document.querySelectorAll("#dlgMeas [data-del]")){ b.disabled = !measCanWrite(); b.onclick = () => {
+    if (meas.cap || !measCanWrite()) return; if (!confirm("Messung #" + b.dataset.del + " löschen?")) return;
+    const id = +b.dataset.del; meas.session.points = meas.session.points.filter(p => p.id !== id); measDeletePoint(id); measRender(); }; }
   for (const b of document.querySelectorAll("#dlgMeas [data-redo]")) b.onclick = () => measRedo(+b.dataset.redo);
   const r = P.filter(p => p.kind === "rate").at(-1);
   $("rResult").innerHTML = r && r.rateAnalysis ? `<p><b>Messrate: ${f2(r.rateAnalysis.rateHz,3)} Zeilen/s</b> (${r.rateAnalysis.lines} Zeilen in ${f2(r.rateAnalysis.durationS,1)} s, Fehlzeilen ${r.errors.length}, Ankunftslücken > 100 ms: ${r.rateAnalysis.longGapsOver100ms}, Datenlücken > 1 s: ${r.rateAnalysis.gapsOver1s}, Abschluss: ${esc(r.completionReason)}, verwendbar: ${r.quality?.usable ? "ja" : "nein"}).<br><small>${esc(r.rateAnalysis.note)}</small></p>` : "";
@@ -1864,7 +1905,7 @@ function measRender(){
 function showStepResult(p){
   const a = p.stepAuto || {}, y = p.stepSync || {};
   $("sResult").innerHTML = `<p><b>Synchron, paarweise</b> (${esc(y.source || "–")}, ${y.validCycles ?? 0} gültige Zyklen): Sprung ${f2(y.stepMagnitude,3)} ± ${f2(y.stepMagnitudeSE,3)} Stufen, 95 %-KI ${y.confidenceInterval95 ? f2(y.confidenceInterval95[0],2) + " … " + f2(y.confidenceInterval95[1],2) : "–"}, p = ${y.pValue != null ? y.pValue.toExponential(2) : "–"} → <b>${esc(y.verdict || "nicht auswertbar")}</b>${y.ohmPerRawStep ? ` · ${f2(y.ohmPerRawStep,3)} Ω/Stufe` : ""}.
-    ${y.driftCorrected ? `<br>Driftkorrigiert: ${f2(y.driftCorrected.stepMagnitude,3)} ± ${f2(y.driftCorrected.stepMagnitudeSE,3)}.` : ""}
+    ${y.driftCorrected ? `<br>Driftkorrigiert (Diagnose): ${f2(y.driftCorrected.stepMagnitude,3)} ± ${f2(y.driftCorrected.stepMagnitudeSE,3)}, p = ${y.driftCorrected.pValue != null ? y.driftCorrected.pValue.toExponential(2) : "–"}.` : ""}
     <br><b>Automatisch</b> (nur größere Sprünge): ${a.detected ?? 0} von ${a.expectedSteps ?? "?"} erkannt, ${a.suitable ?? 0} geeignet, Δ ${f2(a.meanDeltaDown)} / ${f2(a.meanDeltaUp)} Stufen, Anstieg Median ${f2(a.medianRiseSamples,1)} Werte.
     <br><small>${esc([...(y.warnings || []), ...(a.warnings || [])].join(" · "))}</small></p>`;
 }
@@ -1931,19 +1972,42 @@ function validateAndPrepare(d){
       }
       return q; });
   }
+  const v3 = migratedFrom === null, isDate = x => typeof x === "string" && Number.isFinite(Date.parse(x));
+  const REASONS = ["completed","stopped-manually","aborted-saved","connection-lost","no-valid-data","recovered"];
+  if (v3 && !isDate(s.created)) errs.push("Sitzung: created fehlt oder ist kein Datum");
+  else if (s.created !== undefined && s.created !== null && !isDate(s.created)) errs.push("Sitzung: created ist kein Datum");
   const ids = new Set();
   for (const [k, p] of s.points.entries()){
     const at = `Messung ${k + 1}`;
+    if (!p || typeof p !== "object"){ errs.push(`${at}: kein Objekt`); continue; }
+    if (v3) for (const a of ["samples","errors","marks","gaps"]) if (!Array.isArray(p[a])) errs.push(`${at}: ${a} fehlt`);
+    if (v3 ? !isDate(p.started) : (p.started != null && !isDate(p.started))) errs.push(`${at}: started fehlt oder ist kein Datum`);
+    if (p.ended != null && !isDate(p.ended)) errs.push(`${at}: ended ist kein Datum`);
+    if (v3){
+      if (!REASONS.includes(p.completionReason)) errs.push(`${at}: unbekannter Abschluss ${p.completionReason}`);
+      else if (p.incomplete !== !["completed","stopped-manually"].includes(p.completionReason)) errs.push(`${at}: unvollstaendig passt nicht zum Abschluss`);
+    }
+    // resistances and instrument parameters: numbers in a plausible range or empty
+    const numOk = (key, cond) => { const x = p[key]; if (x === null || x === undefined) return; if (typeof x !== "number" || !Number.isFinite(x) || !cond(x)) errs.push(`${at}: ${key} ungültig (${x})`); };
+    for (const key of ["measured","dmmInputOhm","baseNominal","baseReal","stepNominal","stepReal","resistor","effectiveStepOhm"]) numOk(key, x => p.loadType === "short" && key === "measured" ? x === 0 : x > 0);
+    numOk("contactResistanceOhm", x => x >= 0); numOk("voltage", () => true); numOk("durationSetS", x => x > 0); numOk("settleS", x => x >= 0);
+    if (p.kind === "step" && !((p.stepReal ?? p.stepNominal) > 0)) errs.push(`${at}: Sprungwiderstand fehlt`);
+    if (p.kind === "curve" && p.loadType === "short" && p.nominal !== 0 && p.nominal != null) errs.push(`${at}: Kurzschluss mit Nennwert ≠ 0`);
+    if (p.kind === "curve" && p.loadType === "open" && p.nominal != null) errs.push(`${at}: offener Eingang mit Nennwert`);
+    const tMax = v3 && p.durationSetS > 0 ? p.durationSetS * 1000 + 1 : Infinity;
     if (!Number.isInteger(p.id) || p.id < 1) errs.push(`${at}: ungültige id`);
     else if (ids.has(p.id)) errs.push(`${at}: doppelte id ${p.id}`); else ids.add(p.id);
     if (!KINDS.includes(p.kind)) errs.push(`${at}: unbekannte Art ${p.kind}`);
     for (const a of ["samples","errors","marks","gaps"]) if (!Array.isArray(p[a] ?? [])) errs.push(`${at}: ${a} ist kein Array`);
-    let prevT = -Infinity;
+    let prevT = -Infinity, prevRx = -Infinity; const rxs = new Set();
     (p.samples || []).forEach((x, i) => {
       if (!Array.isArray(x) || x.length !== 8){ errs.push(`${at}, Wert ${i}: Struktur`); return; }
       const [rx, t, line, ty, raw, ss, fl, bd] = x;
       if (!(rx === null || Number.isInteger(rx))) errs.push(`${at}, Wert ${i}: rx_index`);
-      if (!Number.isFinite(t) || t < prevT) errs.push(`${at}, Wert ${i}: Zeit`); prevT = t;
+      else if (rx !== null){ if (rx <= prevRx) errs.push(`${at}, Wert ${i}: rx_index nicht aufsteigend`); prevRx = rx; rxs.add(rx); }
+      if (v3 && rx === null) errs.push(`${at}, Wert ${i}: rx_index fehlt`);
+      if (!Number.isFinite(t) || t < 0 || t < prevT || t > tMax) errs.push(`${at}, Wert ${i}: Zeit`); prevT = t;
+      if (v3 && (typeof line !== "string" || line === "")) errs.push(`${at}, Wert ${i}: Originalzeile fehlt`);
       if (!["P","O"].includes(ty)) errs.push(`${at}, Wert ${i}: Typ`);
       const rng = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi;
       if (!rng(raw, 65535) || !rng(ss, 255) || !rng(fl, 15) || !rng(bd, 65535)) errs.push(`${at}, Wert ${i}: Wertebereich`);
@@ -1953,6 +2017,18 @@ function validateAndPrepare(d){
       }
       if (errs.length > 20) throw new Error(errs.slice(0, 20).join("\n") + "\n…");
     });
+    (Array.isArray(p.errors) ? p.errors : []).forEach((e, i) => {
+      if (!Array.isArray(e) || e.length !== 3 || !(e[0] === null || Number.isInteger(e[0])) || !Number.isFinite(e[1]) || e[1] < 0 || e[1] > tMax || typeof e[2] !== "string"){ errs.push(`${at}, Fehlzeile ${i}: Struktur`); return; }
+      if (e[0] !== null && rxs.has(e[0])) errs.push(`${at}, Fehlzeile ${i}: rx_index doppelt vergeben`);
+    });
+    (Array.isArray(p.marks) ? p.marks : []).forEach((m, i) => {
+      if (!m || typeof m !== "object" || !Number.isFinite(m.t_ms) || m.t_ms < 0 || !["planned","manual"].includes(m.kind)) errs.push(`${at}, Marker ${i}: ungültig`);
+      else if (m.kind === "planned" && !["close","open"].includes(m.action)) errs.push(`${at}, Marker ${i}: Aktion fehlt`);
+      else if (m.signal_ms != null && !(Number.isFinite(m.signal_ms) && m.signal_ms >= 0)) errs.push(`${at}, Marker ${i}: signal_ms`);
+    });
+    (Array.isArray(p.gaps) ? p.gaps : []).forEach((g, i) => {
+      if (!g || typeof g !== "object" || !Number.isFinite(g.from_ms) || !Number.isFinite(g.to_ms) || g.from_ms < 0 || g.to_ms < g.from_ms) errs.push(`${at}, Lücke ${i}: ungültig`);
+    });
     if (["resistor","open","short"].includes(p.loadType) === false && p.kind === "curve") errs.push(`${at}: loadType`);
     if (p.kind === "curve" && p.loadType === "resistor" && !(p.nominal > 0)) errs.push(`${at}: Nennwiderstand muss > 0 sein`);
     if (p.sessionId && s.sessionId && p.sessionId !== s.sessionId) errs.push(`${at}: gehört zu anderer Sitzung`);
@@ -1960,32 +2036,35 @@ function validateAndPrepare(d){
   if (errs.length) throw new Error(errs.slice(0, 20).join("\n"));
   // statistics, quality and analyses are recomputed from the raw values; the file's values are kept for comparison
   for (const p of s.points){
+    for (const a of ["samples","errors","marks","gaps"]) p[a] ??= [];
     p.importedStats = p.stats ?? null;
+    p.importedQuality = p.quality ?? null;                    // kept for comparison; the current quality is always recomputed
     p.stats = measStats(p.samples);
-    if (!p.quality){ const n = p.samples.length, inv = p.errors.length; p.quality = { validSamples:n, invalidLines:inv, validFraction: n + inv ? n / (n + inv) : null, usable: n >= 2 && p.incomplete === false, warnings: p.incomplete === null ? ["Abschlussstatus unbekannt (migriert)"] : [] }; }
+    p.quality = measQuality(p, p);
     measAnalyse(p);
   }
   s.version = MEAS_VERSION; if (migratedFrom) s.migratedFrom = migratedFrom;
   return s;
 }
-function cleanSession(sess){ return { ...metaOf(sess), points:sess.points.map(p => { const { _unsaved, ...c } = p; return c; }) }; }
+function cleanSession(sess){ return { ...metaOf(sess), points:sess.points.map(stripPriv) }; }
 
 // ---------- export ----------
 function measDownload(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 const csvCell = v => { if (v === null || v === undefined) return ""; const s = String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const csvNum = (v, d) => v === null || v === undefined || v === "" || (typeof v === "number" && !Number.isFinite(v)) ? "" : (d !== undefined && typeof v === "number" ? v.toFixed(d) : String(v)).replace(".", ",");
 function measStamp(){ const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+const b01 = v => v === null || v === undefined ? "" : v ? 1 : 0;
 function measSummaryCsv(){
-  const cols = ["sitzung","app_version","id","art","start","ende","wiederhergestellt","abschluss","unvollstaendig","verwendbar","qualitaet_warnungen","geraet_version","geraet_modell","geraet_seriennr",
+  const cols = ["sitzung","app_version","id","art","start","ende","wiederhergestellt","abschluss","unvollstaendig","verwendbar","roh_verwendbar","vollstaendig","zeit_verwendbar","sprung_verwendbar","kalibrier_verwendbar","qualitaet_warnungen","geraet_version","geraet_modell","geraet_seriennr",
     "last","widerstand_id","nenn_ohm","gemessen_ohm","dmm_angeschlossen","dmm_modell","dmm_bereich","dmm_eingangswiderstand_ohm","spannung_v","ta_geraet","empf_geraet","ta_berechnet_aus_mittel",
     "batterie_v","temperatur_c","aufwaermzeit_min","autoset","koerperbewegung_stufe","bd_aktiv",
     "einschwingzeit_s","messdauer_soll_s","messdauer_ist_s","anzahl","fehlzeilen","anteil_gueltig","mittel_raw","median_raw","std_raw","min_raw","max_raw","spitze_spitze_raw","drift_raw_pro_min","rate_hz",
     "ss_felder","ss_auffaellig","flag_werte","bd_feld_letzter","o_zeilen","datenluecken_ueber_1s","ankunftsluecken_ueber_100ms",
     "grund_id","grund_ohm","sprung_id","sprung_ohm","kontaktwiderstand_ohm","sprung_effektiv_ohm","sprung_erwartet","sprung_erkannt","sprung_geeignet","delta_ab_auto","delta_auf_auto","std_delta_auto","ohm_pro_stufe_auto","anstieg_median_werte","anstieg_ungueltig","rauschen_std",
-    "sync_quelle","sync_methode","sync_zyklen_gueltig","sync_zyklen_verworfen","sync_delta","sync_se","sync_ki95_unten","sync_ki95_oben","sync_t","sync_p","sync_ergebnis","sync_driftkorr_delta","sync_driftkorr_se","ohm_pro_stufe_sync","zyklus_autokorr_lag1","warnungen","bemerkung"];
+    "sync_quelle","sync_methode","sync_zyklen_gueltig","sync_zyklen_verworfen","sync_delta","sync_se","sync_ki95_unten","sync_ki95_oben","sync_t","sync_p","sync_ergebnis","sync_driftkorr_delta","sync_driftkorr_se","sync_driftkorr_p","zufallspause","ohm_pro_stufe_sync","zyklus_autokorr_lag1","warnungen","bemerkung"];
   const rows = meas.session.points.map(p => { const s = p.stats, a = p.stepAuto || {}, y = p.stepSync || {}, r = p.rateAnalysis || {}, d = p.device || {}, q = p.quality || {};
     const longGaps = r.longGapsOver100ms ?? (() => { let k = 0; for (let i = 1; i < p.samples.length; i++) if (p.samples[i][1] - p.samples[i-1][1] > 100) k++; return k; })();
-    return [meas.session.sessionId, p.appVersion, p.id, p.kind, p.started, p.ended, p.recoveredAt ?? "", p.completionReason, p.incomplete === null || p.incomplete === undefined ? "" : p.incomplete ? 1 : 0, q.usable ? 1 : 0, (q.warnings || []).join(" | "), d.versionRaw, d.model, d.serial,
+    return [meas.session.sessionId, p.appVersion, p.id, p.kind, p.started, p.ended, p.recoveredAt ?? "", p.completionReason, p.incomplete === null || p.incomplete === undefined ? "" : p.incomplete ? 1 : 0, q.usable ? 1 : 0, b01(q.rawUsable), b01(q.complete), b01(q.timingUsable), b01(q.stepUsable), b01(q.calibrationUsable), (q.warnings || []).join(" | "), d.versionRaw, d.model, d.serial,
       p.loadType ?? "", p.resistorId ?? p.baseId ?? "", csvNum(p.nominal ?? p.resistor ?? ""), csvNum(p.measured ?? ""), p.kind === "curve" ? (p.dmm ? 1 : 0) : "", p.dmm ? p.dmmModel ?? "" : "", p.dmm ? p.dmmRange ?? "" : "", p.dmm ? csvNum(p.dmmInputOhm) : "",
       csvNum(p.voltage), csvNum(p.taDevice), csvNum(p.sensDevice ?? ""), csvNum(s.taFromMean),
       csvNum(p.batteryVoltage), csvNum(p.temperatureC), csvNum(p.warmupMinutes), p.autoSetEnabled === null || p.autoSetEnabled === undefined ? "" : p.autoSetEnabled ? 1 : 0, p.movementLevel ?? "", p.bdEnabled === null || p.bdEnabled === undefined ? "" : p.bdEnabled ? 1 : 0,
@@ -1995,7 +2074,7 @@ function measSummaryCsv(){
       a.expectedSteps ?? "", a.detected ?? "", a.suitable ?? "", csvNum(a.meanDeltaDown, 3), csvNum(a.meanDeltaUp, 3), csvNum(a.sdDelta, 3), csvNum(a.ohmPerRawStep, 4), csvNum(a.medianRiseSamples, 2), a.invalidRiseCount ?? "", csvNum(a.noiseStd, 3),
       y.source ?? "", y.method ?? "", y.validCycles ?? "", (y.rejectedCycles || []).length || (p.kind === "step" ? 0 : ""), csvNum(y.stepMagnitude, 4), csvNum(y.stepMagnitudeSE, 4),
       csvNum(y.confidenceInterval95?.[0], 4), csvNum(y.confidenceInterval95?.[1], 4), csvNum(y.tValue, 2), y.pValue != null ? y.pValue.toExponential(3) : "", y.verdict ?? "",
-      csvNum(y.driftCorrected?.stepMagnitude, 4), csvNum(y.driftCorrected?.stepMagnitudeSE, 4), csvNum(y.ohmPerRawStep, 4), csvNum(y.cycleLag1Autocorrelation, 3),
+      csvNum(y.driftCorrected?.stepMagnitude, 4), csvNum(y.driftCorrected?.stepMagnitudeSE, 4), y.driftCorrected?.pValue != null ? y.driftCorrected.pValue.toExponential(3) : "", p.kind === "step" && p.guided ? b01(p.restRandom ?? null) : "", csvNum(y.ohmPerRawStep, 4), csvNum(y.cycleLag1Autocorrelation, 3),
       [...(y.warnings || []), ...(a.warnings || [])].join(" | "), [p.note, p.migrationNote].filter(Boolean).join(" | ")].map(csvCell).join(";"); });
   return "\ufeff" + cols.join(";") + "\n" + rows.join("\n") + "\n";
 }
@@ -2033,35 +2112,49 @@ for (const b of document.querySelectorAll(".mtab")) b.onclick = () => {
 };
 async function measOpen(){
   const locked = await measAcquireLock();
-  if (!meas.session) meas.session = (await measLoadAll()) || measNewSession();
+  // always re-read the stored session (another tab may have changed it while this one had no lock),
+  // unless a capture runs or points are waiting to be saved
+  if (!meas.cap && !(meas.session && meas.session.points.some(p => p._unsaved))){
+    const loaded = await measLoadAll();
+    meas.session = loaded || meas.session || measNewSession();
+  }
   if (!meas.session.device?.versionRaw && st.version) meas.session.device = deviceInfo();
-  measRender(); stepInfo(); loadTypeUi();
-  $("dlgMeas").showModal();
-  if (!locked){ meas.errors.push("Mess-Assistent ist in einem anderen Tab geöffnet – hier nur Ansicht, keine Messungen"); renderSaveState(); return; }
+  measButtons(!!meas.cap); measRender(); stepInfo(); loadTypeUi();
+  $("dlgMeas").showModal(); renderSaveState();
+  if (!locked) return;
+  // refused writes from the read-only phase changed nothing and are obsolete once this tab may write
+  const before = meas.errors.length; meas.errors = meas.errors.filter(e => !e.includes("keine Schreibberechtigung")); if (meas.errors.length !== before) renderSaveState();
   measSaveMetaOnly();
-  const part = await measGetPartial();
-  if (part && part.cap && !meas.cap){
+  if (meas.cap) return;
+  // interrupted captures: every partial has its own key; nothing is deleted without being saved or confirmed
+  for (const { key, value:part } of await measGetPartials()){
+    if (!part || !part.cap) continue;
+    if (meas.session.points.some(p => p.capId && p.capId === part.capId)){        // already saved (or waiting to be saved) as a point
+      if (!meas.session.points.some(p => p.capId === part.capId && p._unsaved)) await measEnqueue(() => measTx(["partial"], tx => tx.objectStore("partial").delete(key)).catch(() => {}));
+      continue; }
     const other = part.sessionId !== meas.session.sessionId;
-    if (confirm(`Eine unterbrochene Aufnahme wurde gefunden (${part.cap.samples.length} Werte, zuletzt gesichert ${part.savedAt.slice(0,19).replace("T"," ")})${other ? "\nACHTUNG: Sie gehört zu einer ANDEREN Sitzung und wird als eigene JSON-Datei gesichert." : ""}.\nÜbernehmen?`)){
-      const recoveredAt = new Date().toISOString();
-      if (other){
-        const sess = { ...measNewSession(), sessionId:part.sessionId, device:part.cap.snapshot.device, recoveredSeparately:true, points:[] };
-        const keep = meas.session; meas.session = sess;
-        const p = measBuildPoint(part.cap, "recovered", { recoveredAt }); sess.points.push(p);
-        measDownload(`mindwalker-messung_${measStamp()}_wiederhergestellt.json`, JSON.stringify(cleanSession(sess)), "application/json");
-        meas.session = keep;
-        await measEnqueue(() => measTx(["partial"], tx => tx.objectStore("partial").delete("current")).catch(() => {}));
-      } else {
-        const p = measBuildPoint(part.cap, "recovered", { recoveredAt }); meas.session.points.push(p);
-        await measCommit([p], part.capId);                       // partial is deleted only together with the saved point
-      }
-      measRender();
+    if (!confirm(`Eine unterbrochene Aufnahme wurde gefunden (${part.cap.samples.length} Werte, zuletzt gesichert ${part.savedAt.slice(0,19).replace("T"," ")})${part.exportedAt ? ", bereits am " + part.exportedAt.slice(0,19).replace("T"," ") + " als Datei angeboten" : ""}${other ? "\nACHTUNG: Sie gehört zu einer ANDEREN Sitzung und wird als eigene JSON-Datei gesichert." : ""}.\nÜbernehmen? (Abbrechen = im Browser behalten, wird beim nächsten Öffnen wieder angeboten)`)) continue;
+    const recoveredAt = new Date().toISOString();
+    if (other){
+      const sess = { ...measNewSession(), sessionId:part.sessionId, device:part.cap.snapshot.device, recoveredSeparately:true, points:[] };
+      const keep = meas.session; meas.session = sess;
+      const p = measBuildPoint(part.cap, "recovered", { recoveredAt }); sess.points.push(p);
+      meas.session = keep;
+      measDownload(`mindwalker-messung_${measStamp()}_wiederhergestellt.json`, JSON.stringify(cleanSession(sess)), "application/json");
+      // a started download is no proof that the file was written: delete only after explicit confirmation
+      if (confirm("Die Datei wurde zum Herunterladen angeboten.\nBitte im Download-Ordner prüfen, ob sie vollständig gespeichert ist.\n\nOK = Sicherung im Browser jetzt löschen\nAbbrechen = Sicherung behalten"))
+        await measEnqueue(() => measTx(["partial"], tx => tx.objectStore("partial").delete(key)).catch(e => { meas.errors.push("Sicherung nicht gelöscht: " + e.message); renderSaveState(); }));
+      else await measEnqueue(() => measTx(["partial"], tx => tx.objectStore("partial").put({ ...part, exportedAt:recoveredAt }, key)).catch(() => {}));
+    } else {
+      const p = measBuildPoint(part.cap, "recovered", { recoveredAt }); meas.session.points.push(p);
+      await measCommit([p], key);                                 // the partial is deleted only together with the saved point
     }
+    measRender();
   }
 }
 $("btnMeas").onclick = measOpen;
 $("btnMeasClose").onclick = () => { $("dlgMeas").close(); };
-$("dlgMeas").addEventListener("close", () => { if (!meas.cap && meas.lockRelease) meas.lockRelease(); });
+$("dlgMeas").addEventListener("close", () => { if (!meas.cap && meas.lockRelease) meas.queue.then(() => { if (!meas.cap && !$("dlgMeas").open && meas.lockRelease) meas.lockRelease(); }); });
 $("mLoad").onchange = loadTypeUi;
 $("mDmmRange").onchange = () => { const r = $("mDmmRange").value; if (/UT61E/i.test($("eDmmModel").value)){ if (r === "DC mV") $("mDmmR").value = "1000000000"; else if (r === "DC V") $("mDmmR").value = "10000000"; } };
 $("btnMeasPoint").onclick = () => {
@@ -2081,7 +2174,7 @@ $("btnMeasPoint").onclick = () => {
 function measAbortAsk(){ if (!meas.cap) return; measFinish(confirm("Messung abbrechen.\n\nBisherige Daten als UNVOLLSTÄNDIGE Messung speichern?\n(OK = speichern, Abbrechen = verwerfen)") ? "aborted-saved" : "aborted-discarded"); }
 $("btnMeasAbort").onclick = measAbortAsk;
 $("btnRateStop").onclick = measAbortAsk;
-$("sMode").onchange = stepInfo; for (const id of ["sCycles","sInt","sPlat"]) $(id).oninput = stepInfo;
+$("sMode").onchange = stepInfo; $("sRest").onchange = stepInfo; for (const id of ["sCycles","sInt","sPlat"]) $(id).oninput = stepInfo;
 $("btnStepStart").onclick = () => {
   const guidedMode = $("sMode").value === "guided";
   const cyc = Math.max(1, Math.round(num($("sCycles").value) ?? 20)), iv = Math.max(1, num($("sInt").value) ?? 3), pl = Math.max(3, num($("sPlat").value) ?? 15);
@@ -2094,8 +2187,8 @@ $("btnStepStart").onclick = () => {
   if (meta.contactResistanceOhm !== null && meta.contactResistanceOhm < 0){ $("sState").textContent = "Kontaktwiderstand muss ≥ 0 Ω sein."; return; }
   for (const k of ["baseNominal","baseReal"]) if (meta[k] !== null && !(meta[k] > 0)){ $("sState").textContent = "Grundwiderstand muss > 0 Ω sein."; return; }
   const { eff, rkKnown } = stepOhms(meta); meta.effectiveStepOhm = rkKnown ? eff : null;
-  const sched = guidedMode ? makeSchedule(cyc, iv, pl, $("sJitter").value === "1") : null;
-  if (sched){ meta.jitter = $("sJitter").value === "1"; meta.scheduleS = sched.at; }
+  const sched = guidedMode ? makeSchedule(cyc, iv, pl, $("sJitter").value === "1", $("sRest").value === "1") : null;
+  if (sched){ meta.jitter = $("sJitter").value === "1"; meta.restRandom = $("sRest").value === "1"; meta.scheduleS = sched.at; }
   const durS = guidedMode ? sched.durS : Math.max(10, num($("sDur").value) ?? 150);
   if (!measStart("step", { settleS:0, durS, meta })) return;
   if (guidedMode){ beep(660); guidedStart(sched.at); $("sState").textContent = "Läuft – den Anweisungen folgen."; }
@@ -2111,9 +2204,10 @@ $("btnRateStart").onclick = () => {
 $("btnExpJson").onclick = () => measDownload(`mindwalker-messung_${measStamp()}.json`, JSON.stringify(cleanSession(meas.session)), "application/json");
 $("btnExpSumCsv").onclick = () => measDownload(`mindwalker-messung_${measStamp()}_zusammenfassung.csv`, measSummaryCsv(), "text/csv");
 $("btnExpRawCsv").onclick = () => measDownload(`mindwalker-messung_${measStamp()}_einzelwerte.csv`, measRawCsv(), "text/csv");
-$("btnMeasImport").onclick = () => { if (meas.cap) return; $("measImportFile").click(); };
+$("btnMeasImport").onclick = () => { if (meas.cap) return; if (!measCanWrite()){ $("mSessionInfo").textContent = READ_ONLY_MSG; return; } $("measImportFile").click(); };
 $("measImportFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f || meas.cap) return;
+  if (!measCanWrite()){ $("mSessionInfo").textContent = READ_ONLY_MSG; return; }
   try {
     const prepared = validateAndPrepare(JSON.parse(await f.text()));        // full check BEFORE anything is replaced
     if (meas.session.points.length && !confirm(`Die aktuelle Sitzung (${meas.session.points.length} Messungen) wird durch die Datei ersetzt.\nVorher exportiert? Fortfahren?`)) return;
@@ -2122,7 +2216,7 @@ $("measImportFile").onchange = async e => {
     $("mSessionInfo").textContent += " · importiert" + (prepared.migratedFrom ? " (aus Version " + prepared.migratedFrom + " umgewandelt; Statistik aus Rohwerten neu berechnet)" : " (Statistik aus Rohwerten neu berechnet)");
   } catch(err){ $("mSessionInfo").textContent = "Datei nicht übernommen: " + err.message; }
 };
-$("btnMeasNew").onclick = async () => { if (meas.cap) return; if (!confirm("Neue Sitzung anlegen? Die aktuelle wird im Browser gelöscht – vorher exportieren!")) return;
+$("btnMeasNew").onclick = async () => { if (meas.cap) return; if (!measCanWrite()){ $("mSessionInfo").textContent = READ_ONLY_MSG; return; } if (!confirm("Neue Sitzung anlegen? Die aktuelle wird im Browser gelöscht – vorher exportieren!")) return;
   const ns = measNewSession(); if (await measReplaceAll(ns)){ meas.session = ns; measRender(); } };
 document.addEventListener("keydown", e => { if ($("dlgMeas").open && e.key.toLowerCase() === "m" && e.target.tagName !== "INPUT" && meas.cap?.kind === "step"){ $("btnStepMark").click(); e.preventDefault(); } });
 window.addEventListener("beforeunload", e => { if (meas.cap){ measSavePartial(meas.cap); e.preventDefault(); e.returnValue = ""; } });

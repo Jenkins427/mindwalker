@@ -1,0 +1,1 @@
+{"format":"mindwalker-measurement","version":1,"created":"2026-12-17T10:00:00Z","device":{"version":"V,MW2A0064,1.0,1.20","model":"2A"},"points":[{"id":1,"kind":"curve","started":"2026-12-17T10:00:00Z","nominal":99999999,"note":"offen","stats":{"n":2},"errors":[[5,"X"]],"marks":[100],"samples":[[0,"P48002880009","P",18432,40,8,9],[16,"P48012880009","P",18433,40,8,9]]}]}

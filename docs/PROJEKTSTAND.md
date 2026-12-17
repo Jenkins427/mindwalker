@@ -1,8 +1,14 @@
 # mindwalker-Projekt – Gesamtstand für die technische Prüfung
 
-Stand: 17.12.2026 · App-Version **2026-12-17-r5** · Commit: siehe Abschnitt 8 (Prüfgrundlage)
+Stand: 17.12.2026 · App-Version **2026-12-17-r6** · Commit: siehe Abschnitt 8 (Prüfgrundlage)
 
 Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.github.io/mindwalker/
+
+## 0. Aktuelle Vorgehensweise (17.12.2026)
+- Der Besitzer öffnet das Original **zerstörungsfrei** und fotografiert beide Platinenseiten sowie alle ICs (lesbare Aufdrucke, Lineal als Maßstab).
+- Ziel: tatsächliche Bauteile, analoges Messprinzip, Spannungsreferenz, Filterung und mögliche ADC-Auflösung bestimmen; danach gemeinsam bewerten, welche Annahmen bestätigt oder widerlegt sind und welche externen Messungen noch nötig sind.
+- **Weitere theoretische Prüfschleifen pausiert. Keine Hardwareentscheidungen bis zur Platinenanalyse.** Ziel bleibt die eigenständige Entwicklung des Nachbaus.
+- Zusammenarbeit der KIs wird automatisiert: Claude koordiniert lokal auf dem Mac, ChatGPT über `codex exec`, Antigravity über `agy -p` (`ki-team/README.md`, `ki-team/ABLAUF.md`). Entscheidungen und verworfene Ansätze: `docs/ENTSCHEIDUNGEN.md`.
 
 ## Zusammenarbeit
 - **Claude** pflegt Quellcode und zentrale Dokumentation auf GitHub.
@@ -16,7 +22,7 @@ Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.
 | [`docs/TECHNIK-UEBERGABE.md`](https://github.com/Jenkins427/mindwalker/blob/main/docs/TECHNIK-UEBERGABE.md) | Protokoll, Formeln, Messdaten, Anforderungen an den Nachbau |
 | [`docs/MESSUNG.md`](https://github.com/Jenkins427/mindwalker/blob/main/docs/MESSUNG.md) | Einkaufsliste, Aufbau, **Reihenfolge der ersten Messrunde**, Messablauf, Kennlinienmodelle |
 | [`index.html`](https://github.com/Jenkins427/mindwalker/blob/main/index.html) | gesamte App inkl. Mess-Assistent |
-| [`tests/meas_suite.js`](https://github.com/Jenkins427/mindwalker/blob/main/tests/meas_suite.js) | Browser-Testreihe (69 Prüfungen, Seed-gesteuert, Exitcode 1 bei Fehler) |
+| [`tests/meas_suite.js`](https://github.com/Jenkins427/mindwalker/blob/main/tests/meas_suite.js) | Browser-Testreihe (87 Prüfungen, Seed-gesteuert, Exitcode 1 bei Fehler) |
 | [`tests/stat_validation.js`](https://github.com/Jenkins427/mindwalker/blob/main/tests/stat_validation.js) | statistische Validierung der Sprungauswertung (10 000 Läufe je Rauschart) |
 | [`tests/realtime_30min.js`](https://github.com/Jenkins427/mindwalker/blob/main/tests/realtime_30min.js) | 30-Minuten-Echtzeit-Dauertest |
 | [`docs/UEBERGABE-KI.md`](https://github.com/Jenkins427/mindwalker/blob/main/docs/UEBERGABE-KI.md) | Übergabe an weitere KIs inkl. Prompts |
@@ -106,7 +112,28 @@ JSON v3 (Felder wie v2 plus `quality`, `recoveredAt`, `dataSpanS`, `device.unkno
 
 ---
 
-## 6. Testergebnisse r5 (ausgeführt am 17.12.2026)
+## 5a. ChatGPT-Gegenprüfung Nr. 5 (zu r5) und Umsetzung in r6
+Urteil ChatGPT: Messrunde A–G an künstlichen Lasten freigegeben, Hardwarebestellung freigegeben, nicht auf r6 warten.
+
+| # | Befund | Umsetzung r6 |
+|---|---|---|
+| P1.1 | Periodische Störung bei der Zyklusfrequenz 1/(2I): ChatGPT-Simulation 44 % Fehlalarme (I = 3 s), 43,8 % (I = 4 s) | Von Claude reproduziert (46,1 % / 46,8 %, 1 000 Läufe, App-Funktion `measStepSync`). Ursache: ±20 % Variation randomisiert die Phase je Zyklus zu wenig. **Neu: Zufallspause 0–2·I vor jedem Zyklus** (Standard, abschaltbar); Simulation: f0 1,8 % / 1,4 %, 3·f0 0,9 % / 1,1 %, 1,5·f0 0,9 %, 0,5 Hz 0,5 % / 0,6 %, ohne Störung 0,8 % / 0,4 %. Warnung, wenn ohne Pause gemessen wurde. Vollständiger Frequenzdurchlauf in `stat_validation.js`: **pausiert** (siehe Abschnitt 0). |
+| P1.2 | Driftkorrektur: benachbarte Differenzen teilen ein Plateau (ρ = 1/6), SE naiv; einfacher Mittelwert bei ungleichen Abständen nicht exakt | Zeitgewichtete Interpolation mit den tatsächlichen mittleren Zeitpunkten der Plateau-Werte; SE = max(naiv, strukturelle Kovarianz mit den tatsächlichen Gewichten, Newey-West); als Diagnose gekennzeichnet. Tests 61a–d (reine Drift exakt 0, Drift + Sprung exakt, konstante Plateaus, Überlappung erkannt; Faktor ≈ 1,15 wie von ChatGPT berechnet). |
+| P1.3 | Web Lock nur bei Messstart geprüft | Zentrale Prüfung in **jeder** Schreibtransaktion; Löschen, Import, neue Sitzung und Messknöpfe im zweiten Tab gesperrt; beim Öffnen wird die Sitzung immer neu aus der Datenbank geladen; Sperre wird erst nach abgeschlossenen Schreibvorgängen freigegeben. Tests 55–55d. |
+| P1.4 | Zwischensicherung unter festem Schlüssel `current` | Schlüssel `sessionId:capId`; Abschluss löscht nur die Sicherungen der gespeicherten Punkte (auch nachgeholte); Verwerfen löscht nur die eigene; Wiederherstellung je Sicherung; fremde Sicherung wird erst nach ausdrücklicher Bestätigung gelöscht (sonst `exportedAt` vermerkt). Tests 58a–e. |
+| P1.5 | Import: leere Originalzeilen, Qualität nicht neu berechnet, ID-Kollision, fehlende Prüfungen | v3 verlangt Originalzeile und rx_index; Qualität immer neu (`importedQuality` getrennt); nächste ID = Maximum + 1; Prüfung von Zeiten ≥ 0 und im Messfenster, rx aufsteigend und eindeutig, Fehlzeilen, Marker, Lücken, created/started, Pflicht-Arrays, Widerstands-/Geräteparameter, Abschluss ↔ unvollständig. Tests 60a–c (11 Negativfälle). |
+| P2.1 | Teilmessungen als verwendbar | Neue Flags `rawUsable`, `complete`, `timingUsable`, `stepUsable`, `calibrationUsable`; `usable` = Flag der jeweiligen Messart; in der Zusammenfassungs-CSV. Test 59. |
+| P2.2 | stat_validation: feste Datenlänge, fehlende Kennzahlen, kein Exitcode | **pausiert** (theoretische Prüfschleife); offen in Abschnitt 7. |
+| P3.1 | UEBERGABE-KI: v2, alte offene Fragen | auf v3 und aktuelle Fragen aktualisiert. |
+| Messrunde | Phase F als F1–F9 mit Negativkontrollen bei 3 s und 4 s, 100 Ω zusätzlich bei Empfindlichkeit 40 | MESSUNG.md 3.0 |
+
+## 6. Testergebnisse r6 (ausgeführt am 17.12.2026)
+**Browser-Testreihe** `node tests/meas_suite.js`: **87 von 87 bestanden, 0 Seitenfehler, Exitcode 0** (69 bisherige + 18 neue: 55a–d, 58a–e, 59, 60a–c, 61a–d, 62).
+Fehlversuche auf dem Weg: Lauf 1 Abbruch (Test nutzte die alte Funktion `measGetPartial`); Lauf 2 Abbruch (Test 55 klickte den jetzt korrekt gesperrten Messknopf im zweiten Tab – Test angepasst: Knopf gesperrt **und** erzwungener Klick ohne Wirkung); Lauf 3: 86/87 – nach Sperrenübergabe blieb die Fehlermeldung des zuvor abgewiesenen Löschversuchs stehen → abgewiesene Schreibversuche werden beim Erhalt der Sperre gelöscht (sie haben nichts verändert).
+**Simulation P1.1** (App-Funktion `measStepSync` in Node, 1 000 Läufe je Wert, Seed 42, Rauschen SD 1, Störamplitude 1,5, Zufallsphase): siehe Tabelle in Abschnitt 5a. Der vollständige Validierungslauf `stat_validation.js` wurde für r6 **nicht** erneut ausgeführt (pausiert).
+**Nicht ausgeführt für r6:** 30-Minuten-Echtzeittest, Fall 63, Test mit echtem Meter.
+
+## 6b. Testergebnisse r5 (ausgeführt am 17.12.2026)
 
 **Browser-Testreihe** `node tests/meas_suite.js`: **69 von 69 bestanden, 0 Seitenfehler, Exitcode 0** (Seed 20261217).
 Fehlversuche auf dem Weg zu r5 (alle behoben, siehe Abschnitt 5 Nr. 14–16): Lauf 1 und 2 abgebrochen (Testdaten mit inkonsistenter Originalzeile, von der neuen Importprüfung zu Recht abgelehnt); Lauf 3: 65/69 – Testerwartung 07 falsch (6 Fehlzeilen in 2 s = 4,4 % → korrekt „nicht verwendbar“), Rampen 300/500 ms ohne stabile Plateaus, Ausreißer blähten die Rauschschätzung auf.
@@ -133,6 +160,9 @@ Bewertung: Für unabhängiges, quantisiertes, korreliertes Rauschen und Ausreiß
 **Nicht ausgeführt:** Fall 63 (Browser im Hintergrund, headless nicht nachstellbar); kein Test mit dem echten Meter oder echten Widerständen.
 
 ## 7. Offene Punkte
+- **Platinenanalyse** (Abschnitt 0) – bestimmt die nächsten Schritte.
+- Pausiert: Frequenzdurchlauf 0,05–2 Hz, Amplituden, Intervalle 3/4/5 s, KI-Überdeckung, Bias und getrennte Kennzahlen in `stat_validation.js` (ChatGPT Nr. 5 P1.1/P2.2); Monte-Carlo-Prüfung des driftkorrigierten SE; Festlegung, ob stat_validation Akzeptanztest (Exitcode) oder Diagnosebericht ist (derzeit Diagnosebericht).
+- 30-Minuten-Echtzeittest auf r6 wiederholen (Erfassungspfad unverändert; zuletzt auf r5-Zwischenstand).
 - Fall 63 (Browser im Hintergrund) nicht automatisierbar; die App warnt bei verstecktem Fenster.
 - Periodische Störung nahe dem Schaltabstand: Restrisiko (siehe Abschnitt 8); Negativkontrolle Pflicht.
 - Block-Bootstrap als weitere SE-Variante offline prüfen; bei nur 20 Zyklen große Unsicherheit.
@@ -140,5 +170,5 @@ Bewertung: Für unabhängiges, quantisiertes, korreliertes Rauschen und Ausreiß
 - Kein Test mit dem echten Meter.
 
 ## 8. Prüfgrundlage
-- App-Version: **2026-12-17-r5**
+- App-Version: **2026-12-17-r6**
 - Code- und Dokumentations-Commit: wird in der Datei `docs/PRUEFSTAND.txt` und im Git-Log festgehalten (der Commit, der diese Datei hinzufügt, nennt den geprüften Stand).

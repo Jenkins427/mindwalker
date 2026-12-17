@@ -133,14 +133,16 @@ Zwei Schwächen fand erst die Testreihe (nicht die Prüfung): langsame Übergän
 - Labortechnik: ChatGPT nannte Keysight 34465A; Claude hält das für den Start unnötig (ChatGPT stimmt zu, „für den Anfang nicht kaufen“).
 - Widerstände: ChatGPT bevorzugte 0,01 %; Claude: 0,1 % reichen, weil Original und Nachbau an denselben Widerständen verglichen werden – Konsens jetzt 0,1 %, ≤ 25 ppm/K, tatsächlicher Wert gemessen.
 
-**Offene Fragen an die Prüfer**
-1. Reicht der Standardfehler der synchronen Sprungauswertung (aus der Streuung der Einzeldifferenzen) oder muss die Autokorrelation des Rauschens eingehen?
-2. Sind die Testfälle vollständig?
-3. Ist die Reihenfolge der ersten Messrunde sinnvoll?
+**Offene Fragen an die Prüfer (Stand r6)**
+1. Statistische Kalibrierung der Sprungauswertung bei **periodischen Störungen**: Bei Periode = ein Zyklus (2 × Abstand) gab r5 rund 45 % Fehlalarme; r6 setzt vor jeden Zyklus eine Zufallspause (Simulation: < 2 %). Systematischer Frequenzdurchlauf steht noch aus.
+2. **Drift**: Die driftkorrigierte Diagnose interpoliert jetzt zeitgewichtet und berücksichtigt die Korrelation benachbarter Differenzen (gemeinsames Plateau, ρ ≈ 1/6). Monte-Carlo-Bestätigung des SE steht noch aus.
+3. **Wenige Zyklen** (N ≈ 20): Reicht max(naiv, Newey-West) oder ist ein Block-Bootstrap nötig?
+4. Was zeigt die Platinenanalyse (Messprinzip, Referenz, Filter, ADC) und welche Annahmen ändern sich dadurch?
 
 ---
 
 ## 8. Nächste Schritte
+0. **Aktuell (17.12.2026):** Besitzer öffnet das Original zerstörungsfrei und fotografiert beide Platinenseiten und alle ICs. Theoretische Prüfschleifen pausieren; keine Hardwareentscheidungen bis zur Platinenanalyse. Danach gemeinsam bewerten, welche Annahmen bestätigt oder widerlegt sind und welche externen Messungen noch nötig sind. Ziel bleibt die eigenständige Entwicklung des Nachbaus (keine Kopie fremder Schaltungen oder Firmware).
 1. Besitzer bestellt die Teile (MESSUNG.md 1).
 2. Erste Messrunde mit dem Mess-Assistenten (MESSUNG.md 3): offen; erweiterte Stufe 1 auf-/absteigend mit/ohne DMM; 30-min-Rauschmessung bei 12,5 k; Empfindlichkeitsreihe; Messraten-Test; geführte Sprünge 12,4 k + 100 Ω, danach kleinere Sprünge.
 3. Exporte (JSON + 2 CSV) an alle Prüfer.
@@ -193,7 +195,7 @@ Beantworte die offenen Fragen in UEBERGABE-KI.md Abschnitt 7.
 
 ### 9.5 Auswertung echter Messdaten (sobald vorhanden)
 ```
-Anbei die Exporte des Mess-Assistenten (JSON Format v2 sowie Zusammenfassungs- und Einzelwerte-CSV).
+Anbei die Exporte des Mess-Assistenten (JSON Format v3 sowie Zusammenfassungs- und Einzelwerte-CSV).
 Werte nur die Original-Rohwerte aus (Felder laut PROJEKTSTAND.md 4.4). Bestimme: Leerlaufspannung und
 Innenwiderstand aus den Lastmessungen (mit/ohne DMM, Eingangswiderstand berücksichtigen), die Kennlinie
 Rohwert↔Widerstand (Modelle A–D und monotone Tabelle; Parameter aus den Daten; einige Punkte zur

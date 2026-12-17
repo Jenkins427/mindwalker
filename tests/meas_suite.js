@@ -174,11 +174,11 @@ const pick = x => ({ det:x.auto.detected, suit:x.auto.suitable, dDown:x.auto.mea
   const before = await p.evaluate(async () => (await measLoadAll()).points.length);
   await p.evaluate(() => { measTxHook = stores => stores.includes('points') ? new Error('simulierter Schreibfehler') : null; });
   n0 = await curve(0, 3); await p.waitForTimeout(1500); await p.evaluate(() => measSavePartial(meas.cap)); await waitNew(n0); await p.waitForTimeout(300);
-  const f1 = await p.evaluate(async () => { const db = await measLoadAll(), part = await measGetPartial(); return { dbPoints:db.points.length, partial:!!part, unsaved:!!meas.session.points.at(-1)._unsaved, errors:meas.errors.length, status:$('measSaveState').textContent }; });
+  const f1 = await p.evaluate(async () => { const db = await measLoadAll(), part = (await measGetPartials()).length > 0; return { dbPoints:db.points.length, partial:!!part, unsaved:!!meas.session.points.at(-1)._unsaved, errors:meas.errors.length, status:$('measSaveState').textContent }; });
   ok('37 (Fall 46/47) Schreibfehler: nichts teilweise gespeichert, Zwischensicherung bleibt, Fehler sichtbar', f1.dbPoints === before && f1.partial && f1.unsaved && f1.errors > 0 && f1.status.includes('⚠'), f1);
   await p.evaluate(() => { measTxHook = null; });
   n0 = await curve(0, 2); await waitNew(n0); await p.waitForTimeout(300);
-  const f2 = await p.evaluate(async () => { const db = await measLoadAll(), part = await measGetPartial(); return { dbPoints:db.points.length, mem:meas.session.points.length, partial:!!part, errors:meas.errors.length }; });
+  const f2 = await p.evaluate(async () => { const db = await measLoadAll(), part = (await measGetPartials()).length > 0; return { dbPoints:db.points.length, mem:meas.session.points.length, partial:!!part, errors:meas.errors.length }; });
   ok('38 Nächstes erfolgreiches Speichern holt ungespeicherte Messung nach', f2.dbPoints === f2.mem && !f2.partial && f2.errors === 0, f2);
 
   // Antigravity test 15: real put + immediate abort, and QuotaExceededError
@@ -196,7 +196,7 @@ const pick = x => ({ det:x.auto.detected, suit:x.auto.suitable, dDown:x.auto.mea
       const dbBefore = await p.evaluate(async () => (await measLoadAll()).points.length);
       const k0 = await curve(0, 3); await p.waitForTimeout(1500); await p.evaluate(() => measSavePartial(meas.cap)); await waitNew(k0); await p.waitForTimeout(300);
       await p.evaluate(() => measSaveMetaOnly()); await p.waitForTimeout(300);           // a later successful meta save must not hide the error
-      res = await p.evaluate(async b => { const db = await measLoadAll(), part = await measGetPartial();
+      res = await p.evaluate(async b => { const db = await measLoadAll(), part = (await measGetPartials()).length > 0;
         let json = false; try { json = JSON.parse(JSON.stringify(cleanSession(meas.session))).points.length === meas.session.points.length; } catch(_){}
         return { saveOk:meas.saveOk, status:$('measSaveState').textContent, dbUnchanged:db.points.length === b, partial:!!part, json }; }, dbBefore);
     } finally { await p.evaluate(() => { IDBObjectStore.prototype.put = window._origPut; }); }
@@ -219,7 +219,7 @@ const pick = x => ({ det:x.auto.detected, suit:x.auto.suitable, dDown:x.auto.mea
   ok('39 Einzelwerte-CSV chronologisch (Zeit, dann rx_index) inkl. Fehlzeilen', keyOk && rows.some(l => l.includes('FEHLZEILE')));
   ok('40 Marker als Ereignisse mit Signalzeit', rawLines.filter(l => l.includes('MARKER_GEPLANT')).length === 8 && rawLines.filter(l => l.includes('MARKER_GEPLANT')).every(l => l.split(';')[13] !== ''));
   const head = files['#btnExpSumCsv'].split('\n')[0];
-  ok('41 Zusammenfassung enthält Qualität, KI, p-Wert, Driftkorrektur', ['verwendbar','anteil_gueltig','sync_ki95_unten','sync_p','sync_ergebnis','sync_driftkorr_delta','ankunftsluecken_ueber_100ms','wiederhergestellt'].every(c => head.includes(c)));
+  ok('41 Zusammenfassung enthält Qualität (differenziert), KI, p-Wert, Driftkorrektur', ['verwendbar','roh_verwendbar','vollstaendig','zeit_verwendbar','sprung_verwendbar','kalibrier_verwendbar','sync_driftkorr_p','zufallspause','anteil_gueltig','sync_ki95_unten','sync_p','sync_ergebnis','sync_driftkorr_delta','ankunftsluecken_ueber_100ms','wiederhergestellt'].every(c => head.includes(c)));
   const js = JSON.parse(files['#btnExpJson']);
   ok('42 JSON Version 3, keine internen Felder', js.version === 3 && js.sessionId && js.points.every(x => !('_unsaved' in x)) && js.points[0].quality);
 
@@ -272,13 +272,117 @@ const pick = x => ({ det:x.auto.detected, suit:x.auto.suitable, dDown:x.auto.mea
   const uk = await p.evaluate(() => ({ pd:meas.session.points.at(-1).device, sd:meas.session.device.serial }));
   ok('54 (Fall 50) Gerät ohne Versionsantwort: als unbekannt gespeichert, Sitzungsgerät unverändert', uk.pd.unknown === true && uk.pd.serial === null && uk.sd === '0099', uk);
 
-  // ===== two tabs (case 65) =====
+  // ===== two tabs (case 65, review 5 P1.3): central write permission =====
   const p2 = await newPage(); await sim(p2); await p2.click('#btnMeas'); await p2.waitForTimeout(800);
   const t2n = await p2.evaluate(() => meas.session.points.length);
-  await p2.click('.mtab[data-tab="curve"]'); await p2.fill('#mNom','1000'); await p2.fill('#mSettle','0'); await p2.fill('#mDur','1'); await p2.click('#btnMeasPoint'); await p2.waitForTimeout(400);
+  await p2.click('.mtab[data-tab="curve"]'); await p2.fill('#mNom','1000'); await p2.fill('#mSettle','0'); await p2.fill('#mDur','1');
+  const wasDisabled = await p2.evaluate(() => $('btnMeasPoint').disabled); await p2.evaluate(() => { $('btnMeasPoint').disabled = false; }); await p2.click('#btnMeasPoint'); await p2.waitForTimeout(400);
   const t2 = await p2.evaluate(() => ({ cap:!!meas.cap, msg:$('mState').textContent, status:$('measSaveState').textContent }));
-  ok('55 (Fall 65) zweiter Tab: keine Messung möglich, Hinweis sichtbar', !t2.cap && t2.msg.includes('anderen Tab') && (await p2.evaluate(() => meas.session.points.length)) === t2n, t2);
-  await p2.close();
+  ok('55 (Fall 65) zweiter Tab: Messknopf gesperrt, auch erzwungen keine Messung, Hinweis sichtbar', wasDisabled && !t2.cap && t2.msg.includes('anderen Tab') && t2.status.includes('anderen Tab') && (await p2.evaluate(() => meas.session.points.length)) === t2n, t2);
+  // tab A records while tab B tries to write
+  n0 = await curve(0, 3);
+  const dbA = await p.evaluate(async () => { const d = await measLoadAll(); return { n:d.points.length, sid:d.sessionId, first:d.points[0]?.id }; });
+  const delB = await p2.evaluate(async id => { const btn = document.querySelector('#dlgMeas [data-del]'); const disabled = btn ? btn.disabled : null;
+    await measDeletePoint(id); const d = await measLoadAll(); return { disabled, n:d.points.length, err:meas.errors.at(-1) || '' }; }, dbA.first);
+  ok('55a (R5 P1.3) Tab B kann während der Aufnahme in Tab A keine Messung löschen (Knopf gesperrt, Schreibzugriff zentral abgewiesen)', delB.disabled === true && delB.n === dbA.n && delB.err.includes('Schreibberechtigung'), delB);
+  await p2.click('.mtab[data-tab="data"]'); await p2.setInputFiles('#measImportFile', files['#btnExpJson_path']); await p2.waitForTimeout(600);
+  const impB = await p2.evaluate(async () => { const d = await measLoadAll(); return { msg:$('mSessionInfo').textContent, sid:d.sessionId, n:d.points.length, importDisabled:$('btnMeasImport').disabled }; });
+  ok('55b (R5 P1.3) Tab B kann keine andere Sitzung importieren', impB.msg.includes('anderen Tab') && impB.sid === dbA.sid && impB.n === dbA.n && impB.importDisabled, impB);
+  const newB = await p2.evaluate(async () => { $('btnMeasNew').disabled = false; $('btnMeasNew').click(); await new Promise(r => setTimeout(r, 300)); const d = await measLoadAll(); return { sid:d.sessionId, n:d.points.length }; });
+  ok('55c (R5 P1.3) Tab B kann keine neue Sitzung anlegen', newB.sid === dbA.sid && newB.n === dbA.n, newB);
+  await waitNew(n0);
+  // hand-over: A closes, B reopens and must see A's current data
+  await p.click('#btnMeasClose'); await p.waitForTimeout(500);
+  await p2.click('#btnMeasClose'); await p2.waitForTimeout(200); await p2.click('#btnMeas'); await p2.waitForTimeout(800);
+  const hand = await p2.evaluate(async () => ({ can:measCanWrite(), mem:meas.session.points.length, db:(await measLoadAll()).points.length, status:$('measSaveState').textContent }));
+  const aN = await p.evaluate(() => meas.session.points.length);
+  ok('55d (R5 P1.3) nach Freigabe in Tab A: Tab B erhält die Sperre und sieht die aktuellen Daten', hand.can && hand.mem === aN && hand.db === aN && !hand.status.includes('anderen Tab'), { ...hand, aN });
+  await p2.click('#btnMeasClose'); await p2.waitForTimeout(400); await p2.close();
+  await open();
+
+  // ===== partials keyed by capture (review 5 P1.4) =====
+  const partKeys = () => p.evaluate(async () => (await measGetPartials()).map(x => x.key));
+  await p.evaluate(async () => { const sid = meas.session.sessionId;
+    await measEnqueue(() => measTx(['partial'], tx => tx.objectStore('partial').put({ sessionId:sid, capId:'alt1', savedAt:new Date().toISOString(), cap:{ samples:[], snapshot:{} } }, sid + ':alt1'))); });
+  n0 = await curve(0, 2); await p.waitForTimeout(800); await p.evaluate(() => measSavePartial(meas.cap)); await waitNew(n0); await p.waitForTimeout(300);
+  let keys = await partKeys();
+  ok('58a (R5 P1.4) alte, nicht übernommene Sicherung bleibt nach neuer erfolgreicher Aufnahme erhalten', keys.length === 1 && keys[0].endsWith(':alt1'), keys);
+  await p.evaluate(async () => { const fake = { ...meas.session.points.at(-1), id:9999 }; meas.session.points.push(fake); await measCommit([fake], meas.session.sessionId + ':falsch'); meas.session.points.pop(); await measDeletePoint(9999); });
+  keys = await partKeys(); ok('58b (R5 P1.4) Abschluss mit falscher capId löscht keine fremde Sicherung', keys.length === 1 && keys[0].endsWith(':alt1'), keys);
+  await p.evaluate(() => { measTxHook = stores => stores.includes('points') ? new Error('simulierter Schreibfehler') : null; });
+  n0 = await curve(0, 2); await p.waitForTimeout(800); await p.evaluate(() => measSavePartial(meas.cap)); await waitNew(n0); await p.waitForTimeout(300);
+  const capA = await p.evaluate(() => meas.session.points.at(-1).capId);
+  n0 = await curve(0, 3); await p.waitForTimeout(800); await p.evaluate(() => measSavePartial(meas.cap)); await p.waitForTimeout(200);
+  const capB = await p.evaluate(() => meas.cap.capId); dialogAnswer = false; await p.click('#btnMeasAbort'); dialogAnswer = true; await p.waitForTimeout(500);
+  keys = await partKeys();
+  ok('58c (R5 P1.4) gescheiterte Speicherung, danach verworfener Abbruch: nur die Sicherung der verworfenen Aufnahme wird gelöscht', keys.some(k => k.endsWith(':' + capA)) && !keys.some(k => k.endsWith(':' + capB)) && keys.some(k => k.endsWith(':alt1')), { keys, capA, capB });
+  n0 = await curve(0, 2); await p.waitForTimeout(800); await p.evaluate(() => measSavePartial(meas.cap)); await waitNew(n0); await p.waitForTimeout(300);
+  const capC = await p.evaluate(() => meas.session.points.at(-1).capId);
+  keys = await partKeys();
+  ok('58d (R5 P1.4) zwei nacheinander fehlgeschlagene Messungen: beide Sicherungen vorhanden', keys.some(k => k.endsWith(':' + capA)) && keys.some(k => k.endsWith(':' + capC)), keys);
+  await p.evaluate(() => { measTxHook = null; });
+  n0 = await curve(0, 1); await waitNew(n0); await p.waitForTimeout(300);
+  const after = await p.evaluate(async () => { const d = await measLoadAll(); return { db:d.points.length, mem:meas.session.points.length, unsaved:meas.session.points.filter(x => x._unsaved).length }; });
+  keys = await partKeys();
+  ok('58e (R5 P1.4) nächstes erfolgreiches Speichern holt beide nach und löscht genau deren Sicherungen', after.db === after.mem && after.unsaved === 0 && keys.length === 1 && keys[0].endsWith(':alt1'), { after, keys });
+  await p.evaluate(async () => { await measEnqueue(() => measTx(['partial'], tx => tx.objectStore('partial').clear())); });
+
+  // ===== quality flags (review 5 P2.1) =====
+  n0 = await curve(0, 6); await p.waitForTimeout(1500); dialogAnswer = true; await p.click('#btnMeasAbort'); await waitNew(n0);
+  const qf = await p.evaluate(() => meas.session.points.at(-1).quality);
+  ok('59 (R5 P2.1) unvollständige Messung: Rohwerte brauchbar, aber nicht vollständig und nicht zur Kalibrierung verwendbar', qf.rawUsable === true && qf.complete === false && qf.calibrationUsable === false && qf.usable === false && qf.stepUsable === null, qf);
+
+  // ===== import checks and ids (review 5 P1.5) =====
+  const base = JSON.parse(files['#btnExpJson']); base.points = base.points.filter(x => x.kind === 'curve' && x.samples.length > 10).slice(0, 3);
+  const writeJ = (name, j) => { const f = path.join(tmp, name); fs.writeFileSync(f, JSON.stringify(j)); return f; };
+  const tryImport = async (j, name) => { await p.setInputFiles('#measImportFile', writeJ(name, j)); await p.waitForTimeout(500); return p.textContent('#mSessionInfo'); };
+  await p.click('.mtab[data-tab="data"]');
+  const ord = JSON.parse(JSON.stringify(base)); ord.points.forEach((x, i) => x.id = [1,3,2][i]); ord.points[0].quality = { usable:true, warnings:[] }; ord.points[0].errors = Array.from({ length:50 }, (_, i) => [1e6 + i, 10, 'PEF3Z0080003']);
+  const okMsg = await tryImport(ord, 'ids.json');
+  const idq = await p.evaluate(() => ({ q:meas.session.points[0].quality, iq:meas.session.points[0].importedQuality, ids:meas.session.points.map(x => x.id) }));
+  n0 = await curve(0, 1); await waitNew(n0);
+  const nid = await p.evaluate(() => meas.session.points.at(-1).id);
+  ok('60a (R5 P1.5) IDs [1,3,2]: nächste ID = 4 (Maximum + 1, keine Kollision)', okMsg.includes('importiert') && nid === 4, { okMsg:okMsg.slice(-80), nid });
+  ok('60b (R5 P1.5) Qualität beim Import immer neu berechnet, Dateiwert getrennt erhalten', idq.iq && idq.iq.usable === true && idq.q.usable === false && idq.q.warnings.some(w => w.includes('Fehlzeilen')), idq);
+  const cases = [
+    ['leere Originalzeile', j => { j.points[0].samples[2][2] = ''; }, 'Originalzeile fehlt'],
+    ['negative Zeit', j => { j.points[0].samples[0][1] = -5; }, 'Zeit'],
+    ['rx_index nicht aufsteigend', j => { j.points[0].samples[3][0] = j.points[0].samples[2][0]; }, 'rx_index'],
+    ['Marker ungültig', j => { j.points[0].marks = [{ t_ms:-1, kind:'manual' }]; }, 'Marker'],
+    ['Lücke ungültig', j => { j.points[0].gaps = [{ from_ms:500, to_ms:100 }]; }, 'Lücke'],
+    ['started fehlt', j => { delete j.points[0].started; }, 'started'],
+    ['Abschluss widersprüchlich', j => { j.points[0].incomplete = true; j.points[0].completionReason = 'completed'; }, 'Abschluss'],
+    ['errors fehlt', j => { delete j.points[0].errors; }, 'errors fehlt'],
+    ['Widerstand negativ', j => { j.points[0].dmmInputOhm = -3; }, 'dmmInputOhm'],
+    ['Wert außerhalb des Messfensters', j => { j.points[0].durationSetS = 0.01; }, 'Zeit'],
+    ['created ungültig', j => { j.created = 'gestern'; }, 'created'],
+  ];
+  const sessBefore = await p.evaluate(() => ({ sid:meas.session.sessionId, n:meas.session.points.length }));
+  const rej = [];
+  for (const [name, mut, expect] of cases){ const j = JSON.parse(JSON.stringify(base)); mut(j); const msg = await tryImport(j, 'neg.json'); rej.push([name, msg.includes('nicht übernommen') && msg.includes(expect)]); }
+  const sessAfter = await p.evaluate(async () => ({ sid:meas.session.sessionId, n:meas.session.points.length, db:(await measLoadAll()).points.length }));
+  ok('60c (R5 P1.5) Importprüfung lehnt 11 fehlerhafte Varianten ab, bestehende Sitzung unverändert', rej.every(r => r[1]) && sessAfter.sid === sessBefore.sid && sessAfter.n === sessBefore.n && sessAfter.db === sessBefore.n, rej.filter(r => !r[1]));
+
+  // ===== drift correction (review 5 P1.2) and random pause (P1.1) =====
+  const dr = await p.evaluate(() => {
+    const mk = (drift, step, noise) => { const sc = makeSchedule(20, 3, 15, true, true), marks = sc.at.map((a, k) => ({ t_ms:a*1000, signal_ms:a*1000, kind:'planned', action:k % 2 ? 'open' : 'close' }));
+      const n = Math.round(sc.durS * 64), s = [];
+      for (let i = 0; i < n; i++){ const t = i * 1000 / 64; let lvl = 18432 + drift * t / 60000; for (const m of marks) if (t >= m.t_ms + 400) lvl += m.action === 'close' ? -step : step; s.push([i, t, '', 'P', lvl + (noise ? noise() : 0), 0x28, 8, 9]); }
+      return measStepSync(s, { stepNominal:100, expectedSteps:40, intervalS:3, guided:true, jitter:true, restRandom:true, marks }); };
+    const a = mk(30, 0), b = mk(30, 2), c = mk(0, 0);
+    let x = 7; const nz = () => { x = (x * 16807) % 2147483647; return (x / 2147483647 - 0.5) * 3.4; }; const d = mk(0, 0, nz);
+    return { pureDrift:a.driftCorrected.stepMagnitude, pairedDrift:a.stepMagnitude, driftStep:b.driftCorrected.stepMagnitude, constVerdict:c.verdict, constDc:c.driftCorrected ? c.driftCorrected.pValue : 'none',
+      shared:d.driftCorrected.sharedPlateauPairs, nC:d.driftCorrected.n, seStruct:d.driftCorrected.seStructural, seNaive:d.driftCorrected.seNaive, restWarn:d.warnings.some(w => w.includes('Zufallspause')) };
+  });
+  ok('61a (R5 P1.2) reine lineare Drift mit ungleichen Abständen: driftkorrigiert exakt 0 (zeitgewichtet), paarweise ≠ 0', Math.abs(dr.pureDrift) < 1e-6 && Math.abs(dr.pairedDrift) > 0.5, dr);
+  ok('61b (R5 P1.2) lineare Drift + Sprung 2: driftkorrigiert exakt 2', Math.abs(dr.driftStep + 2) < 1e-6 || Math.abs(dr.driftStep - 2) < 1e-6, dr);
+  ok('61c (R5 P1.2) konstante Plateaus: kein Fehler, nicht auswertbar statt Division durch 0', dr.constVerdict === 'nicht auswertbar' && dr.constDc === 'none', dr);
+  ok('61d (R5 P1.2) überlappende korrigierte Differenzen erkannt, struktureller SE > naiver SE', dr.shared === dr.nC - 1 && dr.seStruct > dr.seNaive * 1.05, dr);
+  const sch = await p.evaluate(() => { const a = makeSchedule(20, 3, 15, true, true), b = makeSchedule(20, 3, 15, true, false);
+    const pauses = a.at.filter((_, k) => k > 0 && k % 2 === 0).map((t, i) => t - a.at[2*i + 1]);
+    const y = measStepSync([], { guided:true, restRandom:false, marks:[{ t_ms:1, kind:'planned', action:'close' }, { t_ms:2, kind:'planned', action:'open' }] });
+    return { minP:Math.min(...pauses), maxP:Math.max(...pauses), durA:a.durS, lastA:a.at.at(-1), durB:b.durS, lenA:a.at.length, warnNoRest:y.warnings.some(w => w.includes('Zufallspause')) }; });
+  ok('62 (R5 P1.1) Zufallspause: Abstand offen→nächstes Schließen 0,8·I … 3,2·I, Dauer aus dem Zeitplan, Warnung ohne Pause', sch.lenA === 40 && sch.minP >= 2.4 - 1e-9 && sch.maxP <= 9.6 + 1e-9 && sch.maxP > 3.6 && Math.abs(sch.durA - (sch.lastA + 18)) < 1e-6 && sch.durB < sch.durA && sch.warnNoRest && dr.restWarn === false, sch);
 
   // ===== data volume benchmark (115 200 values, NOT a real-time test – see tests/realtime_30min.js) =====
   const big = await p.evaluate(async () => {

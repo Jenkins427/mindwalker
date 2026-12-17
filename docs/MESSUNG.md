@@ -116,10 +116,14 @@ Sprungmessung:  Spitze ── Grundwiderstand ──┬── Sprungwiderstand �
 | C | Erste Charakterisierung der Quelle, **absteigend**: offen · 100 k · 49,9 k · 24,9 k · 12,5 k · 10 k · 5 k (4,99 k + 10 Ω) · 2,49 k · 1 k · 499 Ω – je **mit und ohne** Multimeter. |
 | D | Vollständige Kennlinie auf- und absteigend; alle 5–6 Messpunkte **denselben physischen 12,5-kΩ-Referenzwiderstand** (gleiche ID) wiederholen. |
 | E | Empfindlichkeitsreihe 1/2/5/10/20/40/1 (Rohwerte ohne DMM, Spannung ergänzend mit DMM). |
-| F | **Negativkontrolle**: geführter Sprungablauf mit unverändertem Widerstand – alle Signale laufen lassen, Reedkontakt **nicht** betätigen. Erwartet: „keine statistisch auffällige Änderung“. Danach Sprünge 12,4 k + 100 Ω (Empfindlichkeit 1, dann 40), dann größere und kleinere Sprünge. |
+| F | **Sprünge mit Negativkontrollen** (Gegenprüfung Nr. 5), geführter Ablauf mit Variation **und Zufallspause** (Standard): F1 Negativkontrolle bei 3 s · F2 100 Ω bei 3 s · F3 Negativkontrolle bei 4 s · F4 100 Ω bei 4 s · F5 10 Ω bei 3 s · F6 10 Ω bei 4 s · F7 1 Ω bei 3 s · F8 1 Ω bei 4 s · F9 1 Ω bei 5 s. Die 100-Ω-Reihe zusätzlich bei Empfindlichkeit 40 wiederholen. **Negativkontrolle:** Widerstandslast unverändert, alle Signale laufen lassen, Reedkontakt **nicht** betätigen; erwartet „keine statistisch auffällige Änderung“. Kleine Sprünge erst bewerten, wenn Sprunghöhe und Vorzeichen bei beiden Intervallen reproduzierbar sind. |
 | G | 30 min Drift bei 12,5 kΩ, später an einem anderen Tag wiederholen. |
 
 Alle Versuche nur mit künstlichen Widerstandslasten. Oszilloskopmessung vor der endgültigen Festlegung der Analogschaltung.
+
+Für die erste Runde: nur **ein** Browser-Tab, Browser im **Vordergrund**, während der Messreihe keine fremden Sitzungen importieren, **nach jeder Phase** JSON und beide CSV exportieren. Fall 63 (Browser im Hintergrund) separat testen. Priorität der Auswertung: zuerst B, C und D (Zeilenrate, Grundrauschen, Leerlauf- und Lastspannungen, Quellenmodell, Widerstandskennlinie), danach Sprungantwort und Rauschanalyse.
+
+> **Stand 17.12.2026 (r6):** Der Besitzer öffnet zuerst das Original zerstörungsfrei und fotografiert die Platine (siehe PROJEKTSTAND.md, Abschnitt 0). Die Messrunde A–G bleibt freigegeben; bis zur Platinenanalyse fallen keine Hardwareentscheidungen.
 
 Web-App in Chrome → „Mit Meter verbinden“ → **„Mess-Assistent“**. Meter mit frischen Batterien einschalten, **10 Minuten** warmlaufen lassen, oben unter **„Messbedingungen“** Batteriespannung, Temperatur, Aufwärmzeit, Auto-SET-Zustand, Körperbewegungs-Stufe und Multimeter-Modell eintragen.
 

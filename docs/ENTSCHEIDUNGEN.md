@@ -1,0 +1,36 @@
+# Entscheidungen, verworfene Ansätze, offene Fragen – mindwalker
+
+Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; jede Entscheidung mit Datum, Quelle (Beratung/Prüfung) und Begründung.
+
+## Getroffene Entscheidungen
+| Datum | Entscheidung | Begründung / Quelle |
+|---|---|---|
+| 17.12.2026 | KI-Team: Claude (lokale Claude-Code-Sitzung auf dem Mac) koordiniert; ChatGPT über `codex exec`, Antigravity über `agy -p`; Wissensbasis = dieses Repository | offizielle Headless-Modi, keine API-Kosten, keine Weitergabe von Zugangsdaten (ki-team/README.md) |
+| 17.12.2026 | Erst Platinenanalyse des Originals (zerstörungsfrei öffnen, Fotos), theoretische Prüfschleifen pausiert, keine Hardwareentscheidungen bis dahin | Besitzer |
+| 17.12.2026 | r6: Zufallspause vor jedem Sprungzyklus (Standard) | ChatGPT Nr. 5 P1.1: 44 % Fehlalarme bei Störung mit Zyklusfrequenz; Simulation r6 < 2 % |
+| 17.12.2026 | Messrunde A–G an künstlichen Lasten freigegeben, Phase F mit Negativkontrollen bei 3 und 4 s | ChatGPT Nr. 5 |
+| 17.12.2026 | Hardwarebestellung (Widerstände, Multimeter, Zubehör) freigegeben; ADC und endgültige Analoghardware erst nach Platinenanalyse, Messdaten und Oszilloskop | ChatGPT Nr. 4/5, Besitzer |
+| 12/2026 | Sprungauswertung: gepaarte Zyklen, disjunkte Plateaus, SE = max(naiv, Newey-West), t-Verteilung | ChatGPT Nr. 4, Simulation Claude |
+| 12/2026 | Nachbau sendet dieselben Datenzeilen wie das Original; App bleibt unverändert, nur Bluetooth-Transport kommt dazu | Konsens Claude/ChatGPT |
+| 12/2026 | Nachbau: Batterie + Bluetooth (nRF52840 bevorzugt), galvanisch getrennt vom Computer | Konsens |
+| 12/2026 | Gleichwertigkeit = innerhalb der Wiederholgenauigkeit des Originals, an denselben physischen Widerständen (Widerstands-ID) | Konsens |
+| 12/2026 | Präzisionswiderstände 0,1 %, ≤ 25 ppm/K, Istwert messen (statt 0,01 %) | Konsens nach Abwägung |
+| 12/2026 | Live-Übertragung per WebRTC mit Code + Freigabe + Prüfnummer, Bibliotheken lokal mit SRI | Sicherheitsprüfung |
+| 12/2026 | Zeiger ohne Verzögerung als Standard, Glättung nur optional | Besitzer |
+
+## Verworfene Ansätze
+| Ansatz | Warum verworfen |
+|---|---|
+| Symmetrische Sprungschätzung mit überlappenden Fenstern (r4) | SE um Faktor ≈ 1,3 unterschätzt, 2,75 % statt 1 % Fehlalarme; nur noch Diagnose |
+| Fester Schalttakt | periodische Störung im Takt → 100 % Schein-Sprünge |
+| Nur ±20 % Variation der Schaltabstände | reicht bei Störung mit Zyklusfrequenz nicht (≈ 45 % Fehlalarme) |
+| Keysight 34465A für den Start | unnötig teuer; Handmultimeter (z. B. UT61E+) reicht zunächst |
+| Kopie fremder Schaltungen/Firmware | rechtlich und als Projektziel ausgeschlossen; eigenständige Entwicklung |
+| API-Schlüssel für die KI-Koordination | verursacht Kosten pro Aufruf; Abo-Anmeldungen reichen |
+
+## Offene Fragen
+- Was zeigt die Platine: Messprinzip (DC/Puls, Brücke?), Referenz, Filter, ADC und Auflösung?
+- TA-Formel am Gerät bestätigen.
+- Statistik: Frequenzdurchlauf periodischer Störungen und Monte-Carlo-Kalibrierung des driftkorrigierten SE (pausiert bis nach der Platinenanalyse).
+- Fall 63 (Browser im Hintergrund) mit echtem Gerät beobachten.
+- ChatGPT-Zugang: eigener Business-Platz oder geteiltes Konto? (siehe ki-team/README.md, Abschnitt 4)
