@@ -1,6 +1,6 @@
 # Vermessung des mindwalker 2A – Einkaufsliste und Anleitung
 
-Stand: 17.12.2026, nach technischer Gegenprüfung Nr. 3 (ChatGPT).
+Stand: 17.12.2026, App-Version 2026-12-17-r5 (nach Gegenprüfung Nr. 4 von ChatGPT und den Testvorschlägen von Google Antigravity).
 
 Ziel: das Original-Meter mit Ersatzwiderständen elektrisch charakterisieren, als Vorlage für einen messtechnisch gleichwertigen Nachbau. Die Akkulaufzeit darf abweichen. **Analogschaltung und ADC werden erst nach Auswertung der Messdaten festgelegt – vorher keine Analog-Hardware bestellen.**
 
@@ -108,6 +108,19 @@ Sprungmessung:  Spitze ── Grundwiderstand ──┬── Sprungwiderstand �
 
 ## 3. Ablauf mit dem Mess-Assistenten
 
+### 3.0 Reihenfolge der ersten Messrunde (Gegenprüfung Nr. 4)
+| Schritt | Inhalt |
+|---|---|
+| A | 10 min aufwärmen. Kurze Testmessung bei 10 kΩ, JSON + CSV exportieren, Browser neu laden und prüfen, dass die Messung wieder da ist. |
+| B | **Messraten-Test** vorziehen: 10 min bei 12,5 kΩ (12,4 k + 100 Ω), ohne Multimeter. |
+| C | Erste Charakterisierung der Quelle, **absteigend**: offen · 100 k · 49,9 k · 24,9 k · 12,5 k · 10 k · 5 k (4,99 k + 10 Ω) · 2,49 k · 1 k · 499 Ω – je **mit und ohne** Multimeter. |
+| D | Vollständige Kennlinie auf- und absteigend; alle 5–6 Messpunkte **denselben physischen 12,5-kΩ-Referenzwiderstand** (gleiche ID) wiederholen. |
+| E | Empfindlichkeitsreihe 1/2/5/10/20/40/1 (Rohwerte ohne DMM, Spannung ergänzend mit DMM). |
+| F | **Negativkontrolle**: geführter Sprungablauf mit unverändertem Widerstand – alle Signale laufen lassen, Reedkontakt **nicht** betätigen. Erwartet: „keine statistisch auffällige Änderung“. Danach Sprünge 12,4 k + 100 Ω (Empfindlichkeit 1, dann 40), dann größere und kleinere Sprünge. |
+| G | 30 min Drift bei 12,5 kΩ, später an einem anderen Tag wiederholen. |
+
+Alle Versuche nur mit künstlichen Widerstandslasten. Oszilloskopmessung vor der endgültigen Festlegung der Analogschaltung.
+
 Web-App in Chrome → „Mit Meter verbinden“ → **„Mess-Assistent“**. Meter mit frischen Batterien einschalten, **10 Minuten** warmlaufen lassen, oben unter **„Messbedingungen“** Batteriespannung, Temperatur, Aufwärmzeit, Auto-SET-Zustand, Körperbewegungs-Stufe und Multimeter-Modell eintragen.
 
 ### 3.1 Kennlinie (Messung 1 + 2)
@@ -124,13 +137,14 @@ Voreinstellung: 10 s Einschwingzeit, 30 s Messdauer (≈ 1 900 Werte). **Rausche
 ### 3.3 Sprünge / lokale Auflösung (Messung 4)
 1. Grund 12,4 kΩ, Sprung 100 Ω (0,1 %), Reedkontakt parallel zum Sprungwiderstand. IDs, gemessene Werte und – falls gemessen – den **Kontaktwiderstand** des Reedkontakts eintragen. Unbekannter Kontaktwiderstand wird **nicht** als 0 Ω behandelt (Warnung im Ergebnis).
    Effektiver Sprung: ΔR = Rs − Rs·Rk/(Rs + Rk) (z. B. Rk = 0,1 Ω: 100 Ω → 99,900 Ω; 1 Ω → 0,909 Ω).
-2. **Geführter Ablauf** (Standard): 15 s Ruhe, 20 Zyklen schließen/öffnen im Abstand von 3 s, 15 s Ruhe = **150 s**. Die App zeigt groß „JETZT SCHLIESSEN“ / „JETZT ÖFFNEN“ mit Countdown und Signalton; die vorgesehenen Zeitpunkte werden als Marker gespeichert (keine exakten physischen Schaltzeitpunkte).
+2. **Geführter Ablauf** (Standard): 15 s Ruhe, 20 Zyklen schließen/öffnen, 15 s Ruhe, ca. **150 s**. Die Schaltabstände werden standardmäßig **zufällig zwischen 0,8 und 1,2 × 3 s variiert**, damit eine periodische Störung nicht im Takt der Schaltvorgänge einrastet. Die App zeigt groß „JETZT SCHLIESSEN“ / „JETZT ÖFFNEN“ mit Countdown und Signalton. Gespeichert werden der **geplante** Zeitpunkt und der **tatsächliche Signalzeitpunkt**; der physische Schaltzeitpunkt bleibt unbekannt.
 3. Ergebnis zweifach:
-   - **automatisch** (nur für größere Sprünge; Schwelle = max(3, 6σ) Stufen) mit Δ je Richtung, Ω/Stufe, Anstiegszeit, erwartete vs. erkannte Sprünge und Warnungen,
-   - **synchron** an den bekannten Schaltzeitpunkten: Mittelwert 0,4 Intervalle vor vs. 0,4–0,9 Intervalle nach dem Signal, gemittelt über alle Schaltvorgänge → Sprunghöhe ± Standardfehler, t-Wert, „nachweisbar“ ab |t| ≥ 3. **Funktioniert auch unterhalb der automatischen Schwelle.**
+   - **synchron, paarweise (Hauptauswertung)**: je Zyklus Mittelwert des geschlossenen Plateaus [T+0,4·I, …) und des folgenden offenen Plateaus, D = offen − geschlossen; **kein Messwert wird in zwei Zyklen benutzt**. Sprunghöhe = Mittel(D), Standardfehler = max(s(D)/√N, Newey-West), t-Verteilung, 95 %-Konfidenzintervall, p-Wert. Bewertung: **„statistisch auffällige Änderung“** bei p < 0,01, sonst „keine statistisch auffällige Änderung“; zusätzlich driftkorrigierte Schätzung (offenes Plateau gegen Mittel der umgebenden geschlossenen) – widersprechen sich beide, lautet das Ergebnis **„unsicher (Drift)“**. Instabile Plateaus (Bediener zu spät, Prellen) werden verworfen und gemeldet; unter 3 gültigen Zyklen „nicht auswertbar“. Das Ergebnis zeigt eine **wiederholt nachweisbare mittlere Änderung**, nicht die Auflösung eines Einzelwerts.
+   - **automatisch** (nur größere Sprünge; Schwelle = max(3, 6σ) Stufen): Δ je Richtung, Ω/Stufe, Median der Anstiegszeit (10/90 % über je zwei aufeinanderfolgende Werte), erwartete/erkannte/geeignete Sprünge, Warnungen.
    Ein automatisch nicht erkannter Sprung bedeutet **nicht**, dass das Original ihn nicht auflöst.
+   **Bekannte Grenze:** Eine periodische Störung mit einer Periode in der Größenordnung des Schaltabstands kann auch mit variierten Abständen gelegentlich als Änderung erscheinen (Simulation: 4,8 % Fehlalarme bei 0,5 Hz und 1,5 Stufen Amplitude, gegenüber 100 % bei festem Takt). Deshalb gehört die **Negativkontrolle (Schritt F)** zu jeder Sprungreihe.
 4. Wiederholen mit 470, 220, 47, 22, 10, 4,7, 2,2 und 1 Ω, außerdem einmal mit dem Kippschalter statt Reed.
-5. Freier Ablauf (ohne Führung): Messdauer Standard 150 s; bei jedem Schalten Taste **M** drücken, dann ist ebenfalls die synchrone Auswertung möglich.
+5. Freier Ablauf (ohne Führung): Messdauer Standard 150 s; bei jedem Schalten Taste **M** drücken. Unregelmäßige Markerabstände (vergessener oder doppelter Marker) werden gemeldet; bei deutlichen Sprüngen wird die Richtung schließen/öffnen aus den Daten bestimmt, sonst abwechselnd angenommen.
 
 ### 3.4 Messraten-Test
 Festen Widerstand anklemmen, 10 Minuten, Gerät nicht berühren → mittlere Zeilen/s (64 oder 62,5?). Browser-Zeitstempel erfassen nur die Ankunft; interne ADC-Rate und Latenz sind daraus nicht ableitbar.
@@ -165,5 +179,9 @@ Besonders unterscheidende Messpunkte: 2,49 k · 7,50 k · 20,0 k · 24,9 k · 49
 
 - Jede Zeile des Meters **unverändert** mit fortlaufender Empfangsnummer (`rx_index`) und Ankunftszeit (`t_ms`), dazu die Felder ohne Umrechnung: Typ, Rohwert, SS-Feld, Flags, BD-Feld.
 - Strikte Prüfung jeder Zeile (`^[PO][0-9A-Fa-f]{11}$`); nicht passende Zeilen werden unverändert als **Fehlzeilen** gespeichert.
-- Ausfälle > 1 s als Lücken; Abschlussgrund je Messung (`completed`, `stopped-manually`, `aborted-saved`, `connection-lost`, `no-data`, `recovered`), Teilmessungen als unvollständig markiert.
+- Zeilen mit Steuerzeichen oder Überlänge werden als Fehlzeilen gespeichert (Steuerzeichen als `\xHH` sichtbar, Überlänge gekürzt mit „…“).
+- Lücken gültiger Daten > 1 s; Abschlussgrund je Messung (`completed`, `stopped-manually`, `aborted-saved`, `connection-lost`, `no-valid-data`, `recovered`) und **unabhängig davon eine Qualitätsbewertung** (gültige Werte, Fehlzeilen, Anteil gültig, „verwendbar“ ja/nein mit Begründung). Eine Messung ohne gültige Werte ist nie „verwendbar“.
+- Alle Messbedingungen, Geräte- und Sitzungsdaten werden **beim Start** festgehalten (auch bei späterer Wiederherstellung unverändert); `recoveredAt` getrennt vom Ende der Daten.
+- Speichern: Messung, Sitzungsdaten und Löschen der Zwischensicherung in **einer** Transaktion; bei Fehler bleibt die Zwischensicherung erhalten, der Fehler bleibt sichtbar, JSON-Export möglich.
+- Der Mess-Assistent kann nur in **einem** Browser-Tab messen (gemeinsamer Speicher).
 - Keine Glättung, keine Nadelberechnung, kein Auto-SET der App in den Messdaten.

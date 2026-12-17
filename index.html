@@ -271,6 +271,7 @@
       <label class="sg">Abstand zwischen Schaltvorgängen (s)<input id="sInt" inputmode="decimal" value="3"></label>
       <label class="sg">Ruhephase am Anfang/Ende (s)<input id="sPlat" inputmode="decimal" value="15"></label>
       <label class="sg">Signalton<select id="sBeep"><option value="1">ja</option><option value="0">nein</option></select></label>
+      <label class="sg">Schaltabstände zufällig variieren (±20 %)<select id="sJitter"><option value="1">ja (empfohlen)</option><option value="0">nein (fester Takt)</option></select></label>
       <label class="sf">Messdauer (s)<input id="sDur" inputmode="decimal" value="150"></label>
       <label class="sf">Erwartete Anzahl Sprünge<input id="sExp" inputmode="numeric" value="40"></label>
       <label style="grid-column:1/-1">Bemerkung<input id="sNote"></label>
@@ -502,24 +503,28 @@ setInterval(diagRender, 300);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let lineBuf = "", versionWaiter = null, linesThisFrame = 0;
-let rawChunkLog = 0, rxCounter = 0;   // rxCounter: running number of every received meter line
+let rawChunkLog = 0, rxCounter = 0, lineBad = false;   // rxCounter: running number of every received meter line
 function onText(txt){
   diag.bytes += txt.length;
   if (rawChunkLog < 30){ rawChunkLog++; dlog("RAW " + JSON.stringify(txt) + "  hex: " + [...txt].map(c=>c.charCodeAt(0).toString(16).padStart(2,"0")).join(" ")); }
   for (const ch of txt){
     if (ch === "\r" || ch === "\n"){
-      const line = lineBuf; lineBuf = "";
+      const line = lineBuf, bad = lineBad; lineBuf = ""; lineBad = false;
       if (!line) continue;
-      if (line.startsWith("V,MW") && versionWaiter){ handleVersion(line); versionWaiter(line); versionWaiter = null; continue; }
+      if (!bad && line.startsWith("V,MW") && versionWaiter){ handleVersion(line); versionWaiter(line); versionWaiter = null; continue; }
       if (st.mode !== "live") continue;
-      const r = parseLine(line);
+      // lines with unexpected characters or overlength are corrupt; they are kept (escaped) as error lines
+      const r = bad ? "err" : parseLine(line);
       rxCounter++;
       measCapture(line, r, rxCounter);
       diag.nLines++; if (diag.nLines <= 60 || diag.nLines % 50 === 0 || r === "err") dlog("<< " + line + (r === "err" ? "   [nicht erkannt]" : ""));
       if (r === "err"){ diag.nErr++; st.inputOk = false; setStatus("Eingabefehler"); flashLed("lag", 300); continue; }
       if (r){ linesThisFrame++; if (!st.inputOk) setStatus(`Verbunden: mindwalker ${st.model || "?"} – Eingang OK`); st.inputOk = true; st.lastLineAt = performance.now(); applySample(r); }
-    } else if (ch >= " " && ch <= "~") {
-      lineBuf += ch; if (lineBuf.length > 64) lineBuf = lineBuf.slice(-64);
+    } else {
+      const printable = ch >= " " && ch <= "~";
+      if (!printable) lineBad = true;
+      if (lineBuf.length < 64) lineBuf += printable ? ch : "\\x" + ch.charCodeAt(0).toString(16).padStart(2, "0");
+      else { if (!lineBad) lineBuf += "…"; lineBad = true; }   // overlength: keep the beginning, mark corrupt
     }
   }
 }
@@ -546,6 +551,8 @@ async function connect(){
 
   stopDemo(); stopPlayback();
   setStatus("Suche Hardware…");
+  // forget everything about a previously connected meter before asking the new one
+  st.version = ""; st.model = ""; lineBuf = ""; lineBad = false; $("devInfo").textContent = "–";
   await send("Q"); await sleep(150);
   const vers = await new Promise(res => { versionWaiter = res; send("V"); setTimeout(() => res(null), 1500); });
   versionWaiter = null;
@@ -1377,20 +1384,22 @@ setInterval(() => { if (live.role === "viewer" && st.mode === "remote" && perfor
 window.addEventListener("beforeunload", () => { if (live.role === "sender") stopSharing(); if (live.role === "viewer") stopWatching(true); });
 
 // ====================================================================
-// Measurement assistant (format version 2): characterises the original meter with
-// test resistors. Every meter line is stored exactly as received (no smoothing,
-// no conversion). Statistics and step analyses only read these raw values.
+// Measurement assistant (format version 3): characterises the original meter with
+// test resistors. Every meter line is stored exactly as received (corrupt lines escaped),
+// no smoothing, no conversion. Statistics and step analyses only read these raw values.
 // ====================================================================
-const APP_VERSION = "2026-12-17-r4";
-const MEAS_FORMAT = "mindwalker-measurement", MEAS_VERSION = 2;
+const APP_VERSION = "2026-12-17-r5";
+const MEAS_FORMAT = "mindwalker-measurement", MEAS_VERSION = 3;
 const SAMPLE_FIELDS = ["rx_index","t_ms","line","type","raw","ss_field","flags","bd_field"];
-const meas = { session:null, cap:null, saveOk:true };
+const meas = { session:null, cap:null, queue:Promise.resolve(), errors:[], lastDmm:null, lockRelease:null };
+Object.defineProperty(meas, "saveOk", { get(){ return meas.errors.length === 0; } });   // false while any save error is unresolved
 const num = v => { if (v === null || v === undefined) return null; const t = String(v).trim().replace(",", "."); if (t === "") return null; const x = Number(t); return Number.isFinite(x) ? x : null; };
 const f2 = (v, d=2) => v === null || v === undefined || !Number.isFinite(v) ? "–" : v.toFixed(d);
 const uid = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return [...a].map(x => x.toString(16).padStart(2,"0")).join(""); };
 function deviceInfo(){
   const v = st.version || "", m = v.match(/^V,MW([0-9A-Z]{2})([0-9A-Za-z]*)/);
-  return { versionRaw:v || null, model:m ? m[1] : (st.model || null), serial:m && m[2] ? m[2] : null };
+  if (!m) return { versionRaw:null, model:null, serial:null, unknown:true };
+  return { versionRaw:v, model:m[1], serial:m[2] || null, unknown:false };
 }
 function measNewSession(){
   return { format:MEAS_FORMAT, version:MEAS_VERSION, sessionId:uid(), created:new Date().toISOString(), appVersion:APP_VERSION,
@@ -1401,67 +1410,107 @@ function envMeta(){
     autoSetEnabled:$("eAutoSet").value === "" ? null : $("eAutoSet").value === "on", movementLevel:$("eMove").value || null, dmmModel:$("eDmmModel").value.trim() || null };
 }
 
-// ---------- storage: IndexedDB, one record per measurement, errors shown ----------
+// ---------- Student t distribution (for p-values and confidence intervals) ----------
+function lgamma(x){ const c = [76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];
+  let y = x, tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp); let ser = 1.000000000190015; for (const k of c) ser += k / ++y; return -tmp + Math.log(2.5066282746310005 * ser / x); }
+function betacf(a, b, x){ let qab = a+b, qap = a+1, qam = a-1, c = 1, d = 1 - qab*x/qap; if (Math.abs(d) < 1e-30) d = 1e-30; d = 1/d; let h = d;
+  for (let m = 1; m <= 200; m++){ const m2 = 2*m; let aa = m*(b-m)*x/((qam+m2)*(a+m2)); d = 1+aa*d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1+aa/c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1/d; h *= d*c;
+    aa = -(a+m)*(qab+m)*x/((a+m2)*(qap+m2)); d = 1+aa*d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1+aa/c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1/d; const del = d*c; h *= del; if (Math.abs(del-1) < 3e-12) break; } return h; }
+function ibeta(x, a, b){ if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgamma(a+b) - lgamma(a) - lgamma(b) + a*Math.log(x) + b*Math.log(1-x));
+  return x < (a+1)/(a+b+2) ? bt*betacf(a,b,x)/a : 1 - bt*betacf(b,a,1-x)/b; }
+const tTwoSidedP = (t, df) => ibeta(df / (df + t*t), df/2, 0.5);
+function tQuantile975(df){ let lo = 0, hi = 50; for (let k = 0; k < 80; k++){ const mid = (lo+hi)/2; if (tTwoSidedP(mid, df) > 0.05) lo = mid; else hi = mid; } return (lo+hi)/2; }
+
+// ---------- storage: IndexedDB, serialized write queue, atomic final transaction ----------
 let measDbP = null;
 function measDb(){
   return measDbP ||= new Promise((res, rej) => { const r = indexedDB.open("mindwalker-meas-v2", 1);
     r.onupgradeneeded = () => { const db = r.result; db.createObjectStore("meta"); db.createObjectStore("points"); db.createObjectStore("partial"); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
-function measTx(store, fn){
+// all writes go through one queue, so a partial save can never land after the final save
+function measEnqueue(fn){ const p = meas.queue.then(fn, fn); meas.queue = p.catch(() => {}); return p; }
+let measTxHook = null;                                       // test hook: simulate write failures
+function measTx(stores, fn){
   return measDb().then(db => new Promise((res, rej) => {
-    const tx = db.transaction(store, "readwrite"); fn(tx.objectStore(store));
+    if (measTxHook){ const e = measTxHook(stores); if (e){ rej(e); return; } }
+    const tx = db.transaction(stores, "readwrite");
+    // an exception inside the writes (e.g. QuotaExceededError thrown by put) must roll back everything
+    try { fn(tx); } catch(e){ try { tx.abort(); } catch(_){} rej(e); return; }
     tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error || new Error("Schreibfehler")); tx.onabort = () => rej(tx.error || new Error("Transaktion abgebrochen"));
   }));
 }
-function setSaveState(ok, text){
-  meas.saveOk = ok; const el = $("measSaveState"); if (!el) return;
-  el.textContent = text; el.style.color = ok ? "#166534" : "#b91c1c";
+function renderSaveState(text){
+  const el = $("measSaveState"); if (!el) return;
+  if (meas.errors.length){ el.textContent = "⚠ " + meas.errors.at(-1) + " – bitte „Alles als JSON“ exportieren"; el.style.color = "#b91c1c"; }
+  else { el.textContent = text || "Gespeichert ✓"; el.style.color = "#166534"; }
 }
-async function measSaveMeta(){
-  const { points, ...meta } = meas.session;
-  try { await measTx("meta", s => s.put(meta, "session")); setSaveState(true, "Gespeichert ✓"); }
-  catch(e){ setSaveState(false, "Speichern fehlgeschlagen – bitte „Alles als JSON“ exportieren (" + e.message + ")"); }
+function metaOf(session){ const { points, ...meta } = session; return meta; }
+// final save: point(s) + session meta + deletion of the matching partial in ONE transaction
+function measCommit(points, partialCapId){
+  return measEnqueue(async () => {
+    const unsaved = meas.session.points.filter(p => p._unsaved && !points.includes(p));
+    const all = [...points, ...unsaved];
+    try {
+      await measTx(["meta","points","partial"], tx => {
+        for (const p of all){ const { _unsaved, ...clean } = p; tx.objectStore("points").put(clean, p.id); }
+        tx.objectStore("meta").put(metaOf(meas.session), "session");
+        if (partialCapId) tx.objectStore("partial").delete("current");
+      });
+      for (const p of all) delete p._unsaved;
+      meas.errors = []; renderSaveState("Gespeichert ✓ (" + all.map(p => "#" + p.id).join(", ") + ")");
+      return true;
+    } catch(e){
+      for (const p of points) p._unsaved = true;
+      meas.errors.push("Speichern fehlgeschlagen (" + (e.message || e) + "); Zwischensicherung bleibt erhalten");
+      renderSaveState(); return false;
+    }
+  });
 }
-async function measSavePoint(p){
-  try { await measTx("points", s => s.put(p, p.id)); setSaveState(true, "Gespeichert ✓ (Messung #" + p.id + ")"); }
-  catch(e){ setSaveState(false, "Speichern fehlgeschlagen – bitte „Alles als JSON“ exportieren (" + e.message + ")"); }
+function measSaveMetaOnly(){ return measEnqueue(async () => { try { await measTx(["meta"], tx => tx.objectStore("meta").put(metaOf(meas.session), "session")); renderSaveState(); } catch(e){ meas.errors.push("Metadaten nicht gespeichert: " + e.message); renderSaveState(); } }); }
+function measReplaceAll(session){
+  return measEnqueue(async () => {
+    try {
+      await measTx(["meta","points"], tx => { const ps = tx.objectStore("points"); ps.clear(); for (const p of session.points){ const { _unsaved, ...c } = p; ps.put(c, p.id); } tx.objectStore("meta").put(metaOf(session), "session"); });
+      meas.errors = []; renderSaveState("Gespeichert ✓"); return true;
+    } catch(e){ meas.errors.push("Sitzung nicht gespeichert: " + e.message); renderSaveState(); return false; }
+  });
 }
-async function measDeletePoint(id){ try { await measTx("points", s => s.delete(id)); } catch(e){ setSaveState(false, "Löschen nicht gespeichert: " + e.message); } }
-async function measReplaceAll(){
-  try { await measTx("points", s => { s.clear(); for (const p of meas.session.points) s.put(p, p.id); }); await measSaveMeta(); }
-  catch(e){ setSaveState(false, "Speichern fehlgeschlagen – bitte JSON exportieren (" + e.message + ")"); }
-}
+function measDeletePoint(id){ return measEnqueue(async () => { try { await measTx(["points"], tx => tx.objectStore("points").delete(id)); } catch(e){ meas.errors.push("Löschen nicht gespeichert: " + e.message); renderSaveState(); } }); }
 async function measLoadAll(){
   try {
     const db = await measDb();
     const get = (store, key) => new Promise(res => { const q = db.transaction(store).objectStore(store).get(key); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); });
     const all = store => new Promise(res => { const q = db.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); });
     const meta = await get("meta", "session"); if (!meta) return null;
-    const pts = (await all("points")).sort((a,b) => a.id - b.id);
-    return { ...meta, points:pts };
-  } catch(e){ setSaveState(false, "Gespeicherte Messungen nicht lesbar: " + e.message); return null; }
+    return { ...meta, points:(await all("points")).sort((a,b) => a.id - b.id) };
+  } catch(e){ meas.errors.push("Gespeicherte Messungen nicht lesbar: " + e.message); return null; }
 }
-async function measSavePartial(){
-  const c = meas.cap; if (!c) return;
-  try { await measTx("partial", s => s.put({ sessionId:meas.session.sessionId, savedAt:new Date().toISOString(), cap:measCapSnapshot(c) }, "current"));
-        setSaveState(true, "Zwischengespeichert ✓ (" + c.samples.length + " Werte)"); }
-  catch(e){ setSaveState(false, "Zwischenspeichern fehlgeschlagen: " + e.message); }
+function measSavePartial(c){
+  return measEnqueue(async () => {
+    if (meas.cap !== c) return;                               // capture already finished: never write an old partial
+    try { await measTx(["partial"], tx => tx.objectStore("partial").put({ sessionId:c.snapshot.sessionId, capId:c.capId, savedAt:new Date().toISOString(), cap:measCapSnapshot(c) }, "current"));
+          if (!meas.errors.length) renderSaveState("Zwischengespeichert ✓ (" + c.samples.length + " Werte)"); }
+    catch(e){ meas.errors.push("Zwischenspeichern fehlgeschlagen: " + e.message); renderSaveState(); }
+  });
 }
-async function measClearPartial(){ try { await measTx("partial", s => s.delete("current")); } catch(_){} }
 async function measGetPartial(){ try { const db = await measDb(); return await new Promise(res => { const q = db.transaction("partial").objectStore("partial").get("current"); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(_){ return null; } }
-function measCapSnapshot(c){ const { timer, ...rest } = c; return rest; }
+function measCapSnapshot(c){ const { timer, ...rest } = c; return JSON.parse(JSON.stringify(rest)); }
 
 // ---------- capture ----------
-// called for every received meter line (valid or not) with its running receive number
 function measCapture(line, r, rx){
   const c = meas.cap; if (!c) return;
   const now = performance.now();
-  c.lastRxAt = now;
-  if (c.gapOpen){ c.gaps.push({ from_ms:c.gapOpen, to_ms:+(now - c.t0).toFixed(3) }); c.gapOpen = null; }
+  c.lastAnyRxAt = now;
   if (now < c.settleUntil) return;
   const t = Math.round((now - c.t0) * 1000) / 1000;
+  if (c.durMs && t > c.durMs) return;                           // outside the defined measurement window
   if (r === "err" || !r){ c.errors.push([rx, t, line]); return; }
+  // gap of VALID data, measured exactly at the next valid line (catches gaps between timer ticks)
+  const prevT = c.samples.length ? c.samples[c.samples.length-1][1] : 0;
+  if (t - prevT > 1000) c.gaps.push({ type:"valid-data", from_ms:+prevT.toFixed(3), to_ms:t });
+  c.gapOpen = null;
+  c.lastValidRxAt = now; c.lastValidWallIso = new Date().toISOString();
   c.samples.push([rx, t, line, line[0], parseInt(line.slice(1,5),16), parseInt(line.slice(5,7),16), parseInt(line.slice(7,8),16), parseInt(line.slice(8,12),16)]);
 }
 // timer independent of incoming data: duration, watchdog, connection, autosave
@@ -1470,21 +1519,25 @@ setInterval(() => {
   const now = performance.now();
   if (st.mode !== "live"){ measFinish("connection-lost"); return; }
   if (now >= c.settleUntil){
-    const silent = now - c.lastRxAt;
-    if (silent > 1000 && !c.gapOpen) c.gapOpen = +((c.lastRxAt - c.t0)).toFixed(3);
-    if (silent > 15000){ measFinish("no-data"); return; }
+    const ref = Math.max(c.lastValidRxAt, c.settleUntil);
+    if (now - ref > 1000 && c.gapOpen === null) c.gapOpen = +Math.max(0, ref - c.t0).toFixed(3);
+    if (now - ref > 15000){ measFinish("no-valid-data"); return; }
   }
   if (c.until && now >= c.until){ measFinish("completed"); return; }
-  if (now - c.lastPartialSave > 30000){ c.lastPartialSave = now; measSavePartial(); }
+  if (now - c.lastPartialSave > 30000){ c.lastPartialSave = now; measSavePartial(c); }
 }, 200);
 
 function measStart(kind, opts){
   if (st.mode !== "live"){ measMsg("Bitte zuerst „Mit Meter verbinden“. Der Mess-Assistent arbeitet nur mit dem echten Gerät."); return false; }
   if (meas.cap){ measMsg("Es läuft bereits eine Messung."); return false; }
+  if (!meas.lockRelease){ measMsg("Der Mess-Assistent ist in einem anderen Tab geöffnet. Dort schließen und hier neu öffnen."); return false; }
   if (!measCheckDevice()) return false;
   const now = performance.now(), settle = (opts.settleS || 0) * 1000;
-  meas.cap = { kind, opts, t0: now + settle, settleUntil: now + settle, until: opts.durS ? now + settle + opts.durS * 1000 : 0,
-    samples:[], errors:[], marks:[], gaps:[], gapOpen:null, lastRxAt:now, lastPartialSave:now, startedIso:new Date().toISOString(), rxStart:rxCounter };
+  // immutable snapshot of everything that describes this measurement, taken at the start
+  const snapshot = { sessionId:meas.session.sessionId, appVersion:APP_VERSION, device:deviceInfo(), env:envMeta(), meta:JSON.parse(JSON.stringify(opts.meta)),
+    settleS:opts.settleS || 0, durationSetS:opts.durS || null, startedIso:new Date().toISOString() };
+  meas.cap = { capId:uid(), kind, snapshot, t0: now + settle, settleUntil: now + settle, until: opts.durS ? now + settle + opts.durS * 1000 : 0, durMs: opts.durS ? opts.durS * 1000 : 0,
+    samples:[], errors:[], marks:[], gaps:[], gapOpen:null, lastAnyRxAt:now, lastValidRxAt:now, lastValidWallIso:null, lastPartialSave:now, rxStart:rxCounter };
   measButtons(true);
   return true;
 }
@@ -1493,29 +1546,53 @@ function measButtons(running){
   ["btnMeasAbort","btnStepStop","btnRateStop"].forEach(id => $(id).disabled = !running);
 }
 function measMsg(t){ for (const id of ["mState","sState","rState"]) $(id).textContent = t; }
-// reasons: completed · stopped-manually · aborted-saved · aborted-discarded · connection-lost · no-data · recovered
-function measFinish(reason){
+// reasons: completed · stopped-manually · aborted-saved · aborted-discarded · connection-lost · no-valid-data · recovered
+async function measFinish(reason){
   const c = meas.cap; if (!c) return; meas.cap = null;
-  guidedStop(); measButtons(false); measClearPartial();
-  if (c.gapOpen) c.gaps.push({ from_ms:c.gapOpen, to_ms:+(performance.now() - c.t0).toFixed(3) });
-  if (reason === "aborted-discarded"){ measMsg("Abgebrochen, nichts gespeichert."); return; }
-  const point = measBuildPoint(c, reason);
-  meas.session.points.push(point); measSavePoint(point); measSaveMeta(); measRender();
-  const s = point.stats;
-  measMsg((point.incomplete ? "Unvollständig (" + reason + "): " : "Fertig: ") + `${s.n} Werte, Mittel ${f2(s.mean)} · Std ${f2(s.std)} · ${f2(s.rateHz)} Zeilen/s`);
+  guidedStop(); measButtons(false);
+  if (c.gapOpen !== null) c.gaps.push({ type:"valid-data", from_ms:c.gapOpen, to_ms:+(performance.now() - c.t0).toFixed(3), open:true });
+  if (reason === "aborted-discarded"){ measMsg("Abgebrochen, nichts gespeichert."); measEnqueue(() => measTx(["partial"], tx => tx.objectStore("partial").delete("current")).catch(() => {})); return; }
+  const point = measBuildPoint(c, reason, {});
+  meas.session.points.push(point); measRender();
+  const ok = await measCommit([point], c.capId);
+  const s = point.stats, q = point.quality;
+  measMsg((ok ? "" : "NICHT GESPEICHERT – JSON exportieren! ") + (point.incomplete ? "Unvollständig (" + reason + "): " : "Fertig: ") + `${s.n} gültige Werte, ${point.errors.length} Fehlzeilen, Mittel ${f2(s.mean)} · Std ${f2(s.std)} · ${f2(s.rateHz)} Zeilen/s` + (q.usable ? "" : " · NICHT VERWENDBAR: " + q.warnings.join("; ")));
+  measRender();
   if (point.kind === "step") showStepResult(point);
 }
-function measBuildPoint(c, reason){
-  const flagsBd = c.samples.filter(x => x[6] & 8).length;
-  const point = { id:(meas.session.points.at(-1)?.id || 0) + 1, sessionId:meas.session.sessionId, appVersion:APP_VERSION, kind:c.kind,
-    started:c.startedIso, ended:new Date().toISOString(), completionReason:reason, incomplete:!["completed","stopped-manually"].includes(reason),
-    device:deviceInfo(), ...envMeta(), ...c.opts.meta,
+function measQuality(c, point){
+  const n = c.samples.length, inv = c.errors.length, tot = n + inv, warnings = [];
+  const expected = point.durationSetS ? Math.round(point.durationSetS * 60) : null;   // conservative: 60 lines/s
+  if (!n) warnings.push("keine gültigen Messwerte");
+  else if (n < 2) warnings.push("weniger als 2 gültige Messwerte");
+  if (tot && inv / tot > 0.02) warnings.push(`${(100*inv/tot).toFixed(1)} % Fehlzeilen`);
+  if (expected && !point.incomplete && n < 0.5 * expected) warnings.push(`nur ${n} von ca. ${expected} erwarteten Werten`);
+  if (c.gaps.length) warnings.push(`${c.gaps.length} Datenlücke(n) > 1 s`);
+  if (point.kind === "step" && point.guided){
+    const pl = c.marks.filter(m => m.kind === "planned").length;
+    if (pl < (point.expectedSteps ?? 0)) warnings.push(`nur ${pl} von ${point.expectedSteps} Schaltsignalen ausgegeben`);
+  }
+  if (point.incomplete) warnings.push("Messung unvollständig (" + point.completionReason + ")");
+  const usable = n >= 2 && (tot ? inv / tot <= 0.02 : false) && !(expected && n < 0.5 * expected && !point.incomplete);
+  return { validSamples:n, invalidLines:inv, validFraction: tot ? n / tot : null, usable, warnings };
+}
+function measBuildPoint(c, reason, extra){
+  const sn = c.snapshot, flagsBd = c.samples.filter(x => x[6] & 8).length;
+  const lastT = c.samples.length ? c.samples.at(-1)[1] : 0;
+  const point = { id:(meas.session.points.at(-1)?.id || 0) + 1, sessionId:sn.sessionId, appVersion:sn.appVersion, kind:c.kind,
+    started:sn.startedIso, ended: extra.recoveredAt ? (c.lastValidWallIso || sn.startedIso) : new Date().toISOString(), ...(extra.recoveredAt ? { recoveredAt:extra.recoveredAt } : {}),
+    completionReason:reason, incomplete:!["completed","stopped-manually"].includes(reason),
+    device:sn.device, ...sn.env, ...sn.meta,
     bdEnabled: c.samples.length ? flagsBd > c.samples.length / 2 : null,
-    settleS:c.opts.settleS || 0, durationSetS:c.opts.durS || null, rxIndexStart:c.rxStart,
+    settleS:sn.settleS, durationSetS:sn.durationSetS, dataSpanS: +(lastT / 1000).toFixed(3), rxIndexStart:c.rxStart,
     stats:measStats(c.samples), gaps:c.gaps, errors:c.errors, marks:c.marks, sampleFields:SAMPLE_FIELDS, samples:c.samples };
-  if (c.kind === "step"){ point.stepAuto = measStepAuto(c.samples, point); point.stepSync = measStepSync(c.samples, point); }
-  if (c.kind === "rate") point.rateAnalysis = measRateAnalysis(c.samples, c.gaps);
+  point.quality = measQuality(c, point);
+  measAnalyse(point);
   return point;
+}
+function measAnalyse(point){
+  if (point.kind === "step"){ point.stepAuto = measStepAuto(point.samples, point); point.stepSync = measStepSync(point.samples, point); }
+  if (point.kind === "rate") point.rateAnalysis = measRateAnalysis(point.samples, point.gaps);
 }
 
 // ---------- statistics (raw values only) ----------
@@ -1539,112 +1616,173 @@ function measStats(samples){
   const sens = new Set(), flags = new Set(); let o = 0, anom = 0;
   for (const s of samples){ sens.add(s[5]); flags.add(s[6]); if (s[3] === "O") o++; if ((s[5] & 1) || s[5] > 0x7E) anom++; }
   return { n, mean, median, std: n >= 2 ? Math.sqrt(ss / (n-1)) : null, min:mn, max:mx, p2p:mx - mn, driftPerMin:drift,
-    durationS:dur, rateHz: n >= 2 && dur > 0 ? (n - 1) / dur : null, sensFields:[...sens], flagValues:[...flags], bd10Last:samples[n-1][7],
+    durationS: n >= 2 ? dur : null, rateHz: n >= 2 && dur > 0 ? (n - 1) / dur : null, sensFields:[...sens], flagValues:[...flags], bd10Last:samples[n-1][7],
     oLines:o, ssAnomalies:anom, taFromMean:calcTA(Math.round(mean)) };
 }
 
 // ---------- step analysis ----------
 function stepOhms(p){
   const Rs = num(p.stepReal) ?? num(p.stepNominal), Rk = num(p.contactResistanceOhm);
-  if (Rs === null) return { Rs:null, eff:null, rkKnown:false };
+  if (Rs === null || !(Rs > 0)) return { Rs:null, eff:null, rkKnown:false };
+  if (Rk !== null && Rk < 0) return { Rs, eff:null, rkKnown:false };
   return { Rs, eff: Rk !== null ? Rs - (Rs * Rk) / (Rs + Rk) : Rs, rkKnown: Rk !== null };
 }
 const median = a => { if (!a.length) return null; const b = Float64Array.from(a).sort(), m = b.length; return m % 2 ? b[(m-1)/2] : (b[m/2-1] + b[m/2]) / 2; };
 const mean = a => a.length ? a.reduce((p,q) => p+q, 0) / a.length : null;
 const sdev = a => { if (a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((p,q) => p + (q-m)**2, 0) / (a.length - 1)); };
+// values of raw within [a, b) on a sorted time axis t (binary search instead of a full scan)
+function lowerBound(t, x){ let lo = 0, hi = t.length; while (lo < hi){ const m = (lo + hi) >> 1; if (t[m] < x) lo = m + 1; else hi = m; } return lo; }
+const winOf = (t, raw) => (a, b) => raw.slice(lowerBound(t, a), lowerBound(t, b));
+// robust noise estimate: the smaller of standard deviation and 1.4826·MAD (single outliers must not inflate it)
+const robustSigma = a => { if (a.length < 2) return null; const m = median(a), mad = median(a.map(x => Math.abs(x - m))); const sd = sdev(a); return Math.min(sd, 1.4826 * mad > 0 ? 1.4826 * mad : sd); };
+const lag1 = a => { if (a.length < 3) return null; const m = mean(a); let n1 = 0, d = 0; for (let k = 0; k < a.length; k++){ d += (a[k]-m)**2; if (k) n1 += (a[k]-m)*(a[k-1]-m); } return d ? n1 / d : null; };
 // automatic detection of larger steps (pre-evaluation only; small steps -> synchronous analysis or offline)
 function measStepAuto(s, p){
   const raw = s.map(x => x[4]), n = raw.length, W = 24, G = 6, warnings = [];
   const exp = p.expectedSteps ?? null;
   const out = { method:"auto", window:W, gap:G, steps:[], warnings, expectedSteps:exp };
   if (n < 2*W + 2*G + 4){ warnings.push("zu wenige Messwerte"); return out; }
-  // noise from the initial quiet phase (guided: up to the first planned switch, else first 2 s)
-  const firstEv = (p.marks || []).find(m => m.kind === "planned");
+  const firstEv = (p.marks || []).find(m => m.kind === "planned" || m.kind === "manual");
   const quietEnd = firstEv ? s.findIndex(x => x[1] >= firstEv.t_ms) : Math.min(n >> 2, 128);
   const quiet = raw.slice(0, Math.max(16, quietEnd > 0 ? quietEnd : 128));
-  const noise = Math.max(0.5, sdev(quiet) ?? 0.5);
+  const noise = Math.max(0.5, robustSigma(quiet) ?? 0.5);
   const thr = Math.max(3, 6 * noise);
-  Object.assign(out, { noiseStd:noise, threshold:thr, quietSamples:quiet.length });
+  Object.assign(out, { noiseStd:noise, noiseMethod:"min(Std, 1,4826·MAD)", threshold:thr, quietSamples:quiet.length });
+  // first index k where 2 consecutive values reach the fraction (robust against single outliers)
+  const cross = (from, to, base, d, frac) => { for (let k = Math.max(0, from); k < Math.min(n - 1, to); k++) if ((raw[k] - base) / d >= frac && (raw[k+1] - base) / d >= frac) return k; return null; };
   let i = W + G;
   while (i < n - W - G){
     const b0 = median(raw.slice(i - W - G, i - G)), a0 = median(raw.slice(i + G, i + G + W)), d0 = a0 - b0;
     if (Math.abs(d0) < thr || d0 === 0){ i++; continue; }
-    let tIdx = -1;
-    // two consecutive values beyond the midpoint, so a single outlier cannot fix the transition point
-    for (let k = Math.max(1, i - G); k < Math.min(n - 1, i + W + 2*G); k++){ if ((raw[k] - b0) / d0 >= 0.5 && (raw[k+1] - b0) / d0 >= 0.5){ tIdx = k; break; } }
-    if (tIdx < W + G || tIdx > n - W - G - 1){ i++; continue; }
+    const tIdx = cross(i - G, i + W + 2*G, b0, d0, 0.5);
+    if (tIdx === null || tIdx < W + G || tIdx > n - W - G - 1){ i++; continue; }
     const bw = raw.slice(tIdx - W - G, tIdx - G), aw = raw.slice(tIdx + G, tIdx + G + W);
     const before = median(bw), after = median(aw), d = after - before;
-    if (Math.abs(d) < thr || d === 0){ i++; continue; }                     // re-check after re-centring
-    const stable = (sdev(bw) ?? 0) <= 3 * noise + 1 && (sdev(aw) ?? 0) <= 3 * noise + 1;
-    let k10 = null, k90 = null;                                              // adaptive rise window ±W
-    for (let k = Math.max(0, tIdx - W); k <= Math.min(n - 1, tIdx + W); k++){ const fr = (raw[k] - before) / d; if (k10 === null && fr >= 0.1) k10 = k; if (k10 !== null && fr >= 0.9){ k90 = k; break; } }
-    out.steps.push({ index:tIdx, rx_index:s[tIdx][0], t_ms:s[tIdx][1], before, after, delta:d, stablePlateaus:stable, rise10to90Samples: k10 !== null && k90 !== null ? k90 - k10 : null });
+    if (Math.abs(d) < thr || d === 0){ i++; continue; }
+    const k10 = cross(tIdx - W, tIdx + W, before, d, 0.1), k90 = k10 === null ? null : cross(k10, tIdx + W, before, d, 0.9);
+    out.steps.push({ index:tIdx, rx_index:s[tIdx][0], t_ms:s[tIdx][1], before, after, delta:d, k10, k90, rise10to90Samples: k10 !== null && k90 !== null ? k90 - k10 : null });
     i = tIdx + W + G + 1;
   }
-  // slow transitions (longer than the window) appear as several partial steps in the same direction: merge them
+  // slow transitions appear as several partial steps in the same direction: merge them
   const merged = [];
   for (const st1 of out.steps){
     const last = merged.at(-1);
     if (last && Math.sign(last.delta) === Math.sign(st1.delta) && st1.index - last.index <= 2 * (W + G)){
       last.after = st1.after; last.delta = last.after - last.before; last.mergedParts = (last.mergedParts || 1) + 1; last.endIndex = st1.index;
-      last.stablePlateaus = last.stablePlateaus && st1.stablePlateaus;
-      let k10 = null, k90 = null;
-      for (let k = Math.max(0, last.index - W); k <= Math.min(n - 1, st1.index + W); k++){ const fr = (raw[k] - last.before) / last.delta; if (k10 === null && fr >= 0.1) k10 = k; if (k10 !== null && fr >= 0.9){ k90 = k; break; } }
-      last.rise10to90Samples = k10 !== null && k90 !== null ? k90 - k10 : null;
+      const k10 = cross(last.index - W, st1.index + W, last.before, last.delta, 0.1), k90 = k10 === null ? null : cross(k10, st1.index + W, last.before, last.delta, 0.9);
+      last.k10 = k10; last.k90 = k90; last.rise10to90Samples = k10 !== null && k90 !== null ? k90 - k10 : null;
     } else merged.push({ ...st1 });
   }
   if (merged.some(x => x.mergedParts)) warnings.push("langsame Übergänge zusammengefasst");
+  // final levels: plateaus anchored outside the transition (before the 10 % point, after the 90 % point), robust stability check
+  for (const x of merged){
+    const a0 = x.k10 !== null ? x.k10 : x.index, b0 = x.k90 !== null ? x.k90 : (x.endIndex ?? x.index);
+    const bw = raw.slice(Math.max(0, a0 - G - W), Math.max(0, a0 - G)), aw = raw.slice(Math.min(n, b0 + G), Math.min(n, b0 + G + W));
+    if (bw.length >= W / 2 && aw.length >= W / 2){ x.before = median(bw); x.after = median(aw); x.delta = x.after - x.before; }
+    x.stablePlateaus = bw.length >= W / 2 && aw.length >= W / 2 && (robustSigma(bw) ?? 0) <= 3 * noise + 1 && (robustSigma(aw) ?? 0) <= 3 * noise + 1;
+    delete x.k10; delete x.k90;
+  }
   out.steps = merged;
-  const down = out.steps.filter(x => x.delta < 0).map(x => -x.delta), up = out.steps.filter(x => x.delta > 0).map(x => x.delta), all = [...down, ...up];
+  const good = out.steps.filter(x => x.stablePlateaus);
+  const down = good.filter(x => x.delta < 0).map(x => -x.delta), up = good.filter(x => x.delta > 0).map(x => x.delta), all = [...down, ...up];
+  const rises = good.map(x => x.rise10to90Samples).filter(x => x !== null);
   const { Rs, eff, rkKnown } = stepOhms(p), mAll = mean(all);
-  Object.assign(out, { detected:out.steps.length, nDown:down.length, nUp:up.length, meanDeltaDown:mean(down), meanDeltaUp:mean(up), sdDelta:sdev(all),
+  Object.assign(out, { detected:out.steps.length, suitable:good.length, nDown:down.length, nUp:up.length, meanDeltaDown:mean(down), meanDeltaUp:mean(up), sdDelta:sdev(all),
     stepOhm:Rs, effectiveStepOhm:eff, contactResistanceKnown:rkKnown,
     rawStepsPerOhm: mAll && eff ? mAll / eff : null, ohmPerRawStep: mAll && eff ? eff / mAll : null,
-    meanRiseSamples: mean(out.steps.map(x => x.rise10to90Samples).filter(x => x !== null)) });
+    meanRiseSamples:mean(rises), medianRiseSamples:median(rises), invalidRiseCount:good.length - rises.length });
   if (exp !== null && out.detected !== exp) warnings.push(`erwartet ${exp}, erkannt ${out.detected} Sprünge`);
-  if (out.steps.some(x => !x.stablePlateaus)) warnings.push("unruhige Plateaus bei einzelnen Sprüngen");
-  if (!rkKnown) warnings.push("Kontaktwiderstand unbekannt – Sprung als Nennwert angesetzt, nicht als nachgewiesene 0 Ω");
-  if (Rs !== null && thr > 0) warnings.push(`Erkennungsschwelle ${thr.toFixed(1)} Stufen: kleinere Sprünge werden automatisch nicht erkannt – das bedeutet NICHT, dass das Meter sie nicht auflöst (siehe synchrone Auswertung)`);
+  if (good.length < out.steps.length) warnings.push(`${out.steps.length - good.length} Sprünge mit unruhigem Plateau nicht in die Mittelwerte einbezogen`);
+  if (!rkKnown) warnings.push("Kontaktwiderstand unbekannt – Sprung als Nennwert angesetzt (Näherung), nicht als nachgewiesene 0 Ω");
+  warnings.push(`Erkennungsschwelle ${thr.toFixed(1)} Stufen: kleinere Sprünge werden automatisch nicht erkannt – das bedeutet NICHT, dass das Meter sie nicht auflöst (siehe synchrone Auswertung)`);
   return out;
 }
-// synchronous analysis at known switching times (planned cues or manual markers):
-// compares the means of stable sections before and after each switch; works below the auto threshold
+// event list for the synchronous analysis: guided cues (actual signal time) or plausibility-checked manual markers
+function stepEvents(s, p){
+  const warnings = [];
+  const planned = (p.marks || []).filter(m => m.kind === "planned");
+  if (planned.length) return { source:"guided", events:planned.map(m => ({ t:m.signal_ms ?? m.t_ms, action:m.action })), warnings };
+  const man = (p.marks || []).filter(m => m.kind === "manual").map(m => m.t_ms).sort((a,b) => a-b);
+  if (man.length < 2) return { source:"manual", events:[], warnings };
+  const gaps = man.slice(1).map((t, k) => t - man[k]), mg = median(gaps);
+  if (gaps.some(g => g < 0.5 * mg || g > 1.5 * mg)) warnings.push("Abstände der manuellen Marker unregelmäßig – Marker fehlt oder doppelt? Zuordnung schließen/öffnen unsicher");
+  // direction from the data where the change is clear, otherwise alternating
+  const t = s.map(x => x[1]), raw = s.map(x => x[4]), win = winOf(t, raw);
+  let conflicts = 0;
+  const events = man.map((tm, k) => {
+    const alt = k % 2 ? "open" : "close";
+    const bv = win(tm - 0.4 * mg, tm), av = win(tm + 0.4 * mg, tm + 0.9 * mg);
+    if (bv.length > 5 && av.length > 5){ const d = mean(av) - mean(bv), se = Math.sqrt((sdev(bv) ?? 1) ** 2 / bv.length + (sdev(av) ?? 1) ** 2 / av.length);
+      if (Math.abs(d) > 6 * se){ const fromData = d < 0 ? "close" : "open"; if (fromData !== alt) conflicts++; return { t:tm, action:fromData, assigned:"data" }; } }
+    return { t:tm, action:alt, assigned:"alternating" };
+  });
+  if (conflicts) warnings.push(`${conflicts} Marker widersprechen der abwechselnden Reihenfolge – Richtung aus den Daten übernommen`);
+  return { source:"manual", events, warnings };
+}
+// synchronous analysis at known switching times. Main method: paired cycles with disjoint plateaus
+// (no value used twice). Diagnostics: drift-corrected pairs and the earlier symmetric estimate.
 function measStepSync(s, p){
-  const ev = (p.marks || []).filter(m => m.kind === "planned");
-  const evs = ev.length ? ev : (p.marks || []).filter(m => m.kind === "manual").map((m, k) => ({ ...m, action: k % 2 ? "open" : "close" }));
-  const out = { method:"sync", source: ev.length ? "planned" : "manual", events:[] };
-  if (evs.length < 2) { out.note = "keine Schaltzeitpunkte – synchrone Auswertung nicht möglich"; return out; }
-  const iv = p.intervalS ? p.intervalS * 1000 : median(evs.slice(1).map((e, k) => e.t_ms - evs[k].t_ms));
-  const t = s.map(x => x[1]), raw = s.map(x => x[4]);
-  const win = (a, b) => { const v = []; for (let k = 0; k < t.length; k++) if (t[k] >= a && t[k] < b) v.push(raw[k]); return v; };
-  for (const e of evs){
-    const bv = win(e.t_ms - 0.4 * iv, e.t_ms), av = win(e.t_ms + 0.4 * iv, e.t_ms + 0.9 * iv);
-    if (bv.length < 5 || av.length < 5) continue;
-    out.events.push({ t_ms:e.t_ms, action:e.action, nBefore:bv.length, nAfter:av.length, meanBefore:mean(bv), meanAfter:mean(av), delta:mean(av) - mean(bv) });
+  const ev = stepEvents(s, p), warnings = [...ev.warnings];
+  const out = { method:"paired-plateaus", source:ev.source, plannedEvents:(p.marks || []).filter(m => m.kind === "planned").length, validEvents:0, warnings, verdict:"nicht auswertbar" };
+  if (ev.events.length < 2){ warnings.push("keine Schaltzeitpunkte"); return out; }
+  const evs = ev.events, iv = p.intervalS ? p.intervalS * 1000 : median(evs.slice(1).map((e, k) => e.t - evs[k].t));
+  if (p.jitter === false && p.guided) warnings.push("fester Schalttakt: eine periodische Störung im Takt der Schaltvorgänge wäre nicht von einem Sprung unterscheidbar – Negativkontrolle beachten");
+  const t = s.map(x => x[1]), raw = s.map(x => x[4]), win = winOf(t, raw);
+  const noise = Math.max(0.5, robustSigma(win(0, evs[0].t)) ?? 0.5);
+  // plateau after each event; rejected when too short or not stable (operator too late, bounce, drift)
+  const plateau = (e, next) => { const end = Math.min(0.9 * iv, (next ? next.t - e.t : iv) - 0.1 * iv);
+    const v = win(e.t + 0.4 * iv, e.t + end); if (v.length < 10) return { ok:false, why:"Fenster unvollständig" };
+    const h = v.length >> 1, d = Math.abs(mean(v.slice(h)) - mean(v.slice(0, h))), lim = 5 * noise * Math.sqrt(2 / h) + 0.5;
+    return d > lim ? { ok:false, why:"Plateau nicht stabil (Bediener zu spät/Prellen?)", mean:mean(v), n:v.length } : { ok:true, mean:mean(v), n:v.length }; };
+  const P = evs.map((e, k) => ({ ...e, pl:plateau(e, evs[k+1]) }));
+  out.validEvents = P.filter(x => x.pl.ok).length;
+  const cycles = [], rejected = [];
+  for (let k = 0; k + 1 < P.length; k++){
+    if (P[k].action !== "close" || P[k+1].action !== "open") continue;
+    const A = P[k], B = P[k+1], A2 = P[k+2] && P[k+2].action === "close" ? P[k+2] : null;
+    if (!A.pl.ok || !B.pl.ok){ rejected.push({ t:A.t, why:(!A.pl.ok ? A.pl.why : B.pl.why) }); continue; }
+    cycles.push({ t:A.t, closed:A.pl.mean, open:B.pl.mean, D:B.pl.mean - A.pl.mean, Dcorr: A2 && A2.pl.ok ? B.pl.mean - (A.pl.mean + A2.pl.mean) / 2 : null });
+    k++;
   }
-  const dc = out.events.filter(x => x.action === "close").map(x => x.delta), dop = out.events.filter(x => x.action === "open").map(x => x.delta);
-  const st1 = a => ({ n:a.length, mean:mean(a), sd:sdev(a), se: a.length >= 2 ? sdev(a) / Math.sqrt(a.length) : null });
-  out.close = st1(dc); out.open = st1(dop);
-  // magnitude of one step from both directions; t-value against zero
-  const mag = (out.open.mean !== null && out.close.mean !== null) ? (out.open.mean - out.close.mean) / 2 : null;
-  const se = (out.open.se !== null && out.close.se !== null) ? Math.sqrt(out.open.se ** 2 + out.close.se ** 2) / 2 : null;
+  const D = cycles.map(c => c.D), N = D.length;
+  Object.assign(out, { intervalMs:iv, noiseStd:noise, validCycles:N, rejectedCycles:rejected, cycleDeltas:D, cycleLag1Autocorrelation:lag1(D) });
+  if (rejected.length) warnings.push(`${rejected.length} Zyklen verworfen (${[...new Set(rejected.map(r => r.why))].join("; ")})`);
+  if (N < 3){ warnings.push("weniger als 3 gültige Zyklen"); return out; }
+  const m = mean(D), sd = sdev(D), seNaive = sd / Math.sqrt(N), df = N - 1;
+  // correlation-robust SE (Newey–West, Bartlett weights); the larger of both is used, so correlated cycles cannot make it too small
+  const L = Math.min(N - 2, Math.max(1, Math.floor(4 * Math.pow(N / 100, 2/9)) + 1));
+  let s0 = 0; for (const x of D) s0 += (x - m) ** 2; s0 /= N;
+  let lr = s0; for (let l = 1; l <= L; l++){ let g = 0; for (let k = l; k < N; k++) g += (D[k] - m) * (D[k-l] - m); g /= N; lr += 2 * (1 - l / (L + 1)) * g; }
+  const seNW = lr > 0 ? Math.sqrt(lr / N) * Math.sqrt(N / (N - 1)) : 0, se = Math.max(seNaive, seNW);
+  Object.assign(out, { stepMagnitudeSENaive:seNaive, stepMagnitudeSENeweyWest:seNW, neweyWestLags:L });
+  if (!(se > 0)){ warnings.push("Standardfehler 0 – nicht auswertbar"); return out; }
+  const tv = m / se, pv = tTwoSidedP(tv, df), tq = tQuantile975(df);
   const { eff, rkKnown } = stepOhms(p);
-  Object.assign(out, { intervalMs:iv, stepMagnitude:mag, stepMagnitudeSE:se, tValue: mag !== null && se ? mag / se : null,
-    detectable: mag !== null && se ? Math.abs(mag / se) >= 3 : null, effectiveStepOhm:eff, contactResistanceKnown:rkKnown,
-    rawStepsPerOhm: mag !== null && eff ? Math.abs(mag) / eff : null, ohmPerRawStep: mag && eff ? eff / Math.abs(mag) : null,
-    note:"Fenster: 0,4 Intervalle vor dem Schaltzeitpunkt bis zum Zeitpunkt; 0,4–0,9 Intervalle danach (Reaktionszeit des Bedieners). SE aus der Streuung der Einzeldifferenzen; Ereignisse als unabhängig angenommen." });
-  // lag-1 autocorrelation of the raw values in the quiet phase (documents correlated noise)
-  const q = raw.slice(0, Math.max(16, t.findIndex(x => x >= evs[0].t_ms)));
-  if (q.length > 16){ const m = mean(q); let num1 = 0, den = 0; for (let k = 0; k < q.length; k++){ den += (q[k]-m)**2; if (k) num1 += (q[k]-m)*(q[k-1]-m); } out.noiseLag1Autocorr = den ? num1 / den : null; }
+  Object.assign(out, { stepMagnitude:m, stepMagnitudeSE:se, df, tValue:tv, pValue:pv, confidenceInterval95:[m - tq * se, m + tq * se],
+    effectiveStepOhm:eff, contactResistanceKnown:rkKnown, rawStepsPerOhm: eff ? Math.abs(m) / eff : null, ohmPerRawStep: eff && m ? eff / Math.abs(m) : null });
+  // drift-corrected diagnostic: open plateau against the mean of the surrounding closed plateaus (removes linear drift)
+  const Dc = cycles.map(c => c.Dcorr).filter(x => x !== null);
+  if (Dc.length >= 3){ const mc = mean(Dc), sec = sdev(Dc) / Math.sqrt(Dc.length); out.driftCorrected = { n:Dc.length, stepMagnitude:mc, stepMagnitudeSE:sec, tValue: sec > 0 ? mc / sec : null, pValue: sec > 0 ? tTwoSidedP(mc / sec, Dc.length - 1) : null }; }
+  // earlier symmetric estimate (r4) kept as diagnostic only – its SE underestimates the true error
+  const dEv = P.filter(x => x.pl.ok).map(x => { const bv = win(x.t - 0.4 * iv, x.t); return bv.length > 5 ? { a:x.action, d:x.pl.mean - mean(bv) } : null; }).filter(Boolean);
+  const dcl = dEv.filter(x => x.a === "close").map(x => x.d), dop = dEv.filter(x => x.a === "open").map(x => x.d);
+  if (dcl.length >= 2 && dop.length >= 2) out.symmetricDiagnostic = { stepMagnitude:(mean(dop) - mean(dcl)) / 2, note:"Schätzung aus r4, nur zur Diagnose (überlappende Fenster, SE unterschätzt)" };
+  // verdict
+  const sig = pv < 0.01;
+  const dcSig = out.driftCorrected ? out.driftCorrected.pValue !== null && out.driftCorrected.pValue < 0.01 : null;
+  if (sig && dcSig === false){ out.verdict = "unsicher (Drift)"; warnings.push("paarweise auffällig, driftkorrigiert nicht – vermutlich Drift statt Sprung"); }
+  else if (!sig && dcSig === true){ out.verdict = "unsicher (Drift)"; warnings.push("driftkorrigiert auffällig, paarweise nicht – Drift prüfen"); }
+  else out.verdict = sig ? "statistisch auffällige Änderung" : "keine statistisch auffällige Änderung";
+  if (Math.abs(out.cycleLag1Autocorrelation ?? 0) > 0.4) warnings.push("Zyklusdifferenzen korreliert – Standardfehler evtl. zu klein (Block-Bootstrap offline prüfen)");
+  if (N < 10) warnings.push(`nur ${N} Zyklen – große Unsicherheit`);
+  out.note = "Je Zyklus: geschlossenes Plateau [T+0,4·I, T+min(0,9·I, Abstand zum nächsten Signal − 0,1·I)) und offenes Plateau desselben Bereichs, D = offen − geschlossen; kein Messwert in zwei Zyklen. SE = max(s(D)/√N, Newey-West-SE), t-Verteilung mit N−1 Freiheitsgraden, auffällig bei p < 0,01. Zeigt eine wiederholt nachweisbare mittlere Änderung, nicht die Auflösung eines Einzelwerts.";
   return out;
 }
 function measRateAnalysis(s, gaps){
   const n = s.length; if (n < 2) return { lines:n, durationS:null, rateHz:null, longGapsOver100ms:0, gapsOver1s:gaps.length };
   const dur = (s[n-1][1] - s[0][1]) / 1000;
   let big = 0; for (let i = 1; i < n; i++) if (s[i][1] - s[i-1][1] > 100) big++;
-  const rxSpan = s[n-1][0] - s[0][0] + 1;
-  return { lines:n, durationS:dur, rateHz: dur > 0 ? (n-1)/dur : null, longGapsOver100ms:big, gapsOver1s:gaps.length, rxIndexSpan:rxSpan,
+  return { lines:n, durationS:dur, rateHz: dur > 0 ? (n-1)/dur : null, longGapsOver100ms:big, gapsOver1s:gaps.length, rxIndexSpan: s[n-1][0] !== null ? s[n-1][0] - s[0][0] + 1 : null,
     note:"Zeitstempel = Ankunft im Browser (USB-Pakete ca. 16 ms). Die mittlere Rate über die Gesamtdauer ist genau; interne ADC-Rate und Latenz sind daraus nicht ableitbar." };
 }
 
@@ -1652,14 +1790,21 @@ function measRateAnalysis(s, gaps){
 let guided = null, audioCtx = null;
 function beep(freq){ if ($("sBeep").value !== "1") return; try { audioCtx ||= new AudioContext(); const o = audioCtx.createOscillator(), g = audioCtx.createGain();
   o.frequency.value = freq; g.gain.value = 0.15; o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.12); } catch(_){} }
-function guidedStart(cycles, intervalS, platS){
-  const c = meas.cap, events = [];
-  for (let k = 0; k < 2 * cycles; k++) events.push({ at:(platS + k * intervalS) * 1000, action: k % 2 ? "open" : "close" });
+// event times: fixed interval or randomly varied (±20 %) so that a periodic disturbance cannot lock to the switching rhythm
+function makeSchedule(cycles, intervalS, platS, jitter){
+  const at = []; let t = platS;
+  const r = new Uint32Array(2 * cycles); crypto.getRandomValues(r);
+  for (let k = 0; k < 2 * cycles; k++){ at.push(+t.toFixed(3)); t += intervalS * (jitter ? 0.8 + 0.4 * (r[k] / 4294967296) : 1); }
+  return { at, durS: +(at[at.length - 1] + intervalS + platS).toFixed(3) };
+}
+function guidedStart(schedule){
+  const c = meas.cap, events = schedule.map((a, k) => ({ at:a * 1000, action: k % 2 ? "open" : "close" }));
   guided = { events, next:0, timer:setInterval(() => {
     const cc = meas.cap; if (!cc || cc !== c){ guidedStop(); return; }
     const tNow = performance.now() - c.t0, ev = events[guided.next], cue = $("sCue");
     if (ev && tNow >= ev.at){
-      c.marks.push({ t_ms:ev.at, kind:"planned", action:ev.action });
+      // planned time and actual signal time are stored separately; the physical switching time is unknown
+      c.marks.push({ t_ms:ev.at, signal_ms:+tNow.toFixed(3), kind:"planned", action:ev.action });
       beep(ev.action === "close" ? 880 : 440); guided.flash = { until:tNow + 900, action:ev.action }; guided.next++;
     }
     cue.style.display = "block";
@@ -1679,8 +1824,8 @@ function stepInfo(){
   document.querySelectorAll("#pane-step .sg").forEach(e => e.style.display = g ? "" : "none");
   document.querySelectorAll("#pane-step .sf").forEach(e => e.style.display = g ? "none" : "");
   const cyc = Math.max(1, Math.round(num($("sCycles").value) ?? 20)), iv = num($("sInt").value) ?? 3, pl = num($("sPlat").value) ?? 15;
-  $("sInfo").textContent = g ? `Gesamtdauer ${(2*pl + 2*cyc*iv).toFixed(0)} s: ${pl} s Ruhe, ${2*cyc} Schaltvorgänge im Abstand von ${iv} s, ${pl} s Ruhe. Erwartet: ${2*cyc} Sprünge.`
-    : "Freier Ablauf: Marker (M) bei jedem Schaltvorgang setzen, dann ist auch die synchrone Auswertung möglich (abwechselnd schließen/öffnen, beginnend mit schließen).";
+  $("sInfo").textContent = g ? `Gesamtdauer ca. ${(2*pl + 2*cyc*iv).toFixed(0)} s: ${pl} s Ruhe, ${2*cyc} Schaltvorgänge im Abstand von ${iv} s (bei Variation 0,8–1,2 × ${iv} s), ${pl} s Ruhe. Erwartet: ${2*cyc} Sprünge. Negativkontrolle: denselben Ablauf starten und den Reedkontakt NICHT betätigen.`
+    : "Freier Ablauf: Marker (M) bei jedem Schaltvorgang setzen, abwechselnd schließen/öffnen, beginnend mit schließen. Fehlende oder doppelte Marker werden erkannt und gemeldet.";
 }
 
 // ---------- rendering ----------
@@ -1688,47 +1833,53 @@ function measRender(){
   const P = meas.session.points;
   const head = cols => "<tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr>";
   const loadTxt = p => p.loadType === "open" ? "offen" : p.loadType === "short" ? "kurz (0 Ω)" : esc(p.nominal ?? "");
-  const inc = p => p.incomplete ? ` <span title="${esc(p.completionReason)}" style="color:#b91c1c">⚠</span>` : "";
-  $("mCurveTable").innerHTML = head(["#","Last / Nenn Ω","ID","Gem. Ω","DMM","Bereich","Ri DMM","U (V)","TA Gerät","TA ber.","n","Mittel","Median","Std","Min","Max","Sp-Sp","Drift/min","Hz","SS",""]) +
+  const inc = p => (p.incomplete ? ` <span title="${esc(p.completionReason)}" style="color:#b91c1c">⚠</span>` : "") + (p.quality && !p.quality.usable ? ` <span title="${esc(p.quality.warnings.join("; "))}" style="color:#b91c1c">✗</span>` : "") + (p._unsaved ? ` <span title="nicht gespeichert" style="color:#b91c1c">💾✗</span>` : "");
+  $("mCurveTable").innerHTML = head(["#","Last / Nenn Ω","ID","Gem. Ω","DMM","Bereich","Ri DMM","U (V)","TA Gerät","TA ber.","n","Fehl","Mittel","Median","Std","Min","Max","Sp-Sp","Drift/min","Hz","SS",""]) +
     P.filter(p => p.kind === "curve").map(p => `<tr><td>${p.id}${inc(p)}</td><td>${loadTxt(p)}</td><td>${esc(p.resistorId ?? "")}</td><td>${esc(p.measured ?? "")}</td><td>${p.dmm ? "ja" : "nein"}</td>
       <td>${p.dmm ? esc(p.dmmRange ?? "") : ""}</td><td>${p.dmm ? esc(p.dmmInputOhm ?? "") : ""}</td><td>${esc(p.voltage ?? "")}</td><td>${esc(p.taDevice ?? "")}</td>
-      <td>${p.stats.taFromMean !== null ? fmtTA(p.stats.taFromMean) : "–"}</td><td>${p.stats.n}</td><td>${f2(p.stats.mean)}</td><td>${f2(p.stats.median,1)}</td><td>${f2(p.stats.std)}</td><td>${p.stats.min ?? "–"}</td><td>${p.stats.max ?? "–"}</td>
+      <td>${p.stats.taFromMean !== null ? fmtTA(p.stats.taFromMean) : "–"}</td><td>${p.stats.n}</td><td>${p.errors.length}</td><td>${f2(p.stats.mean)}</td><td>${f2(p.stats.median,1)}</td><td>${f2(p.stats.std)}</td><td>${p.stats.min ?? "–"}</td><td>${p.stats.max ?? "–"}</td>
       <td>${p.stats.p2p ?? "–"}</td><td>${f2(p.stats.driftPerMin)}</td><td>${f2(p.stats.rateHz)}</td><td>${p.stats.sensFields.map(x => x.toString(16).toUpperCase().padStart(2,"0")).join(",")}</td>
       <td><button data-redo="${p.id}">↻ ${p.dmm ? "ohne" : "mit"} DMM</button> <button data-del="${p.id}">✕</button></td></tr>`).join("");
-  $("mStepTable").innerHTML = head(["#","Grund Ω","Sprung Ω","eff. Ω","erw./erk.","Δ↓ auto","Δ↑ auto","Ω/Stufe auto","Δ sync","SE","t","Ω/Stufe sync","Anstieg","Rauschen","Warnungen",""]) +
+  $("mStepTable").innerHTML = head(["#","Grund Ω","Sprung Ω","eff. Ω","erw./erk./geeign.","Δ↓ auto","Δ↑ auto","Ω/Stufe auto","Zyklen","Δ paarweise","SE","95 %-KI","p","Ergebnis","Ω/Stufe","Anstieg (Median)","Rauschen","Warnungen",""]) +
     P.filter(p => p.kind === "step").map(p => { const a = p.stepAuto || {}, y = p.stepSync || {}; return `<tr><td>${p.id}${inc(p)}</td><td>${esc(p.baseReal ?? p.baseNominal ?? "")}</td><td>${esc(p.stepReal ?? p.stepNominal ?? "")}</td>
-      <td>${f2(a.effectiveStepOhm,3)}${a.contactResistanceKnown ? "" : "*"}</td><td>${a.expectedSteps ?? "–"}/${a.detected ?? 0}</td><td>${f2(a.meanDeltaDown)}</td><td>${f2(a.meanDeltaUp)}</td><td>${f2(a.ohmPerRawStep,3)}</td>
-      <td>${f2(y.stepMagnitude,2)}</td><td>${f2(y.stepMagnitudeSE,2)}</td><td>${f2(y.tValue,1)}</td><td>${f2(y.ohmPerRawStep,3)}</td><td>${f2(a.meanRiseSamples,1)}</td><td>${f2(a.noiseStd)}</td>
-      <td style="text-align:left;white-space:normal;min-width:200px">${esc((a.warnings || []).slice(0,2).join(" · "))}</td><td><button data-del="${p.id}">✕</button></td></tr>`; }).join("");
-  $("mAllTable").innerHTML = head(["#","Art","Start","Ende","Grund","Werte","Fehlzeilen","Lücken >1 s","Mittel","Std","Hz","Beschreibung",""]) +
-    P.map(p => `<tr><td>${p.id}</td><td>${{curve:"Kennlinie",step:"Sprung",rate:"Messrate"}[p.kind]}</td><td>${esc(p.started.replace("T"," ").slice(0,19))}</td><td>${esc((p.ended || "").replace("T"," ").slice(11,19))}</td>
-      <td style="color:${p.incomplete ? "#b91c1c" : "inherit"}">${esc(p.completionReason || "")}</td><td>${p.stats.n}</td><td>${p.errors.length}</td><td>${(p.gaps || []).length}</td>
-      <td>${f2(p.stats.mean)}</td><td>${f2(p.stats.std)}</td><td>${f2(p.stats.rateHz,3)}</td>
+      <td>${f2(a.effectiveStepOhm,3)}${a.contactResistanceKnown ? "" : "*"}</td><td>${a.expectedSteps ?? "–"}/${a.detected ?? 0}/${a.suitable ?? 0}</td><td>${f2(a.meanDeltaDown)}</td><td>${f2(a.meanDeltaUp)}</td><td>${f2(a.ohmPerRawStep,3)}</td>
+      <td>${y.validCycles ?? 0}</td><td>${f2(y.stepMagnitude,3)}</td><td>${f2(y.stepMagnitudeSE,3)}</td><td>${y.confidenceInterval95 ? f2(y.confidenceInterval95[0],2) + " … " + f2(y.confidenceInterval95[1],2) : "–"}</td>
+      <td>${y.pValue !== undefined && y.pValue !== null ? y.pValue.toExponential(1) : "–"}</td><td style="text-align:left">${esc(y.verdict || "–")}</td><td>${f2(y.ohmPerRawStep,3)}</td><td>${f2(a.medianRiseSamples,1)}</td><td>${f2(a.noiseStd)}</td>
+      <td style="text-align:left;white-space:normal;min-width:220px">${esc([...(y.warnings || []), ...(a.warnings || [])].slice(0,3).join(" · "))}</td><td><button data-del="${p.id}">✕</button></td></tr>`; }).join("");
+  $("mAllTable").innerHTML = head(["#","Art","Start","Ende","Grund","verwendbar","gültig","Fehlzeilen","Lücken","Mittel","Std","Hz","Beschreibung",""]) +
+    P.map(p => `<tr><td>${p.id}${p._unsaved ? " 💾✗" : ""}</td><td>${{curve:"Kennlinie",step:"Sprung",rate:"Messrate"}[p.kind]}</td><td>${esc(p.started.replace("T"," ").slice(0,19))}</td><td>${esc((p.ended || "").replace("T"," ").slice(11,19))}</td>
+      <td style="color:${p.incomplete ? "#b91c1c" : "inherit"}">${esc(p.completionReason || "")}</td><td style="color:${p.quality?.usable ? "#166534" : "#b91c1c"}" title="${esc((p.quality?.warnings || []).join("; "))}">${p.quality ? (p.quality.usable ? "ja" : "nein") : "?"}</td>
+      <td>${p.stats.n}</td><td>${p.errors.length}</td><td>${(p.gaps || []).length}</td><td>${f2(p.stats.mean)}</td><td>${f2(p.stats.std)}</td><td>${f2(p.stats.rateHz,3)}</td>
       <td style="text-align:left">${esc(p.kind === "curve" ? (p.loadType === "resistor" ? p.nominal + " Ω" : p.loadType) + (p.resistorId ? " [" + p.resistorId + "]" : "") : p.kind === "step" ? (p.baseNominal ?? "?") + " Ω + " + (p.stepNominal ?? "?") + " Ω" : (p.resistor ?? "") + " Ω")}</td><td><button data-del="${p.id}">✕</button></td></tr>`).join("");
   const d = meas.session.device || {};
-  $("mSessionInfo").textContent = `Sitzung ${meas.session.sessionId} vom ${meas.session.created.slice(0,19).replace("T"," ")} · Gerät: ${d.versionRaw || "unbekannt"} (Modell ${d.model || "?"}, Seriennr. ${d.serial || "?"}) · App ${meas.session.appVersion} · ${P.length} Messungen · ${P.reduce((a,p) => a + p.samples.length, 0)} Einzelwerte`;
+  $("mSessionInfo").textContent = `Sitzung ${meas.session.sessionId} vom ${meas.session.created.slice(0,19).replace("T"," ")} · Gerät: ${d.versionRaw || "unbekannt"} (Modell ${d.model || "?"}, Seriennr. ${d.serial || "?"}) · App ${APP_VERSION} · ${P.length} Messungen · ${P.reduce((a,p) => a + p.samples.length, 0)} Einzelwerte`;
   for (const b of document.querySelectorAll("#dlgMeas [data-del]")) b.onclick = () => {
     if (meas.cap) return; if (!confirm("Messung #" + b.dataset.del + " löschen?")) return;
     const id = +b.dataset.del; meas.session.points = meas.session.points.filter(p => p.id !== id); measDeletePoint(id); measRender(); };
   for (const b of document.querySelectorAll("#dlgMeas [data-redo]")) b.onclick = () => measRedo(+b.dataset.redo);
   const r = P.filter(p => p.kind === "rate").at(-1);
-  $("rResult").innerHTML = r && r.rateAnalysis ? `<p><b>Messrate: ${f2(r.rateAnalysis.rateHz,3)} Zeilen/s</b> (${r.rateAnalysis.lines} Zeilen in ${f2(r.rateAnalysis.durationS,1)} s, Fehlzeilen ${r.errors.length}, Ankunftslücken > 100 ms: ${r.rateAnalysis.longGapsOver100ms}, Ausfälle > 1 s: ${r.rateAnalysis.gapsOver1s}, Abschluss: ${esc(r.completionReason)}).<br><small>${esc(r.rateAnalysis.note)}</small></p>` : "";
+  $("rResult").innerHTML = r && r.rateAnalysis ? `<p><b>Messrate: ${f2(r.rateAnalysis.rateHz,3)} Zeilen/s</b> (${r.rateAnalysis.lines} Zeilen in ${f2(r.rateAnalysis.durationS,1)} s, Fehlzeilen ${r.errors.length}, Ankunftslücken > 100 ms: ${r.rateAnalysis.longGapsOver100ms}, Datenlücken > 1 s: ${r.rateAnalysis.gapsOver1s}, Abschluss: ${esc(r.completionReason)}, verwendbar: ${r.quality?.usable ? "ja" : "nein"}).<br><small>${esc(r.rateAnalysis.note)}</small></p>` : "";
+  renderSaveState();
 }
 function showStepResult(p){
   const a = p.stepAuto || {}, y = p.stepSync || {};
-  $("sResult").innerHTML = `<p><b>Automatisch:</b> ${a.detected ?? 0} von ${a.expectedSteps ?? "?"} erwarteten Sprüngen erkannt, Δ ${f2(a.meanDeltaDown)} / ${f2(a.meanDeltaUp)} Stufen → ${f2(a.ohmPerRawStep,3)} Ω/Stufe, Anstieg ${f2(a.meanRiseSamples,1)} Werte, Rauschen σ ${f2(a.noiseStd)}.<br>
-    <b>Synchron</b> (${esc(y.source || "–")}): Sprung ${f2(y.stepMagnitude,2)} ± ${f2(y.stepMagnitudeSE,2)} Stufen (t = ${f2(y.tValue,1)}) → ${f2(y.ohmPerRawStep,3)} Ω/Stufe · ${y.detectable === null ? "nicht auswertbar" : y.detectable ? "<b>nachweisbar</b>" : "nicht nachweisbar (|t| < 3)"}.<br>
-    <small>${esc((a.warnings || []).join(" · "))}</small></p>`;
+  $("sResult").innerHTML = `<p><b>Synchron, paarweise</b> (${esc(y.source || "–")}, ${y.validCycles ?? 0} gültige Zyklen): Sprung ${f2(y.stepMagnitude,3)} ± ${f2(y.stepMagnitudeSE,3)} Stufen, 95 %-KI ${y.confidenceInterval95 ? f2(y.confidenceInterval95[0],2) + " … " + f2(y.confidenceInterval95[1],2) : "–"}, p = ${y.pValue != null ? y.pValue.toExponential(2) : "–"} → <b>${esc(y.verdict || "nicht auswertbar")}</b>${y.ohmPerRawStep ? ` · ${f2(y.ohmPerRawStep,3)} Ω/Stufe` : ""}.
+    ${y.driftCorrected ? `<br>Driftkorrigiert: ${f2(y.driftCorrected.stepMagnitude,3)} ± ${f2(y.driftCorrected.stepMagnitudeSE,3)}.` : ""}
+    <br><b>Automatisch</b> (nur größere Sprünge): ${a.detected ?? 0} von ${a.expectedSteps ?? "?"} erkannt, ${a.suitable ?? 0} geeignet, Δ ${f2(a.meanDeltaDown)} / ${f2(a.meanDeltaUp)} Stufen, Anstieg Median ${f2(a.medianRiseSamples,1)} Werte.
+    <br><small>${esc([...(y.warnings || []), ...(a.warnings || [])].join(" · "))}</small></p>`;
 }
 function measRedo(id){
   const p = meas.session.points.find(x => x.id === id); if (!p) return;
-  const set = (el, v) => $(el).value = v === null || v === undefined ? "" : String(v).replace(".", ",");
-  $("mLoad").value = p.loadType || "resistor"; set("mResId", p.resistorId); set("mNom", p.nominal); set("mReal", p.measured);
-  $("mDmm").value = p.dmm ? "0" : "1";                       // toggled
-  $("mDmmRange").value = p.dmmRange || "DC mV"; set("mDmmR", p.dmmInputOhm ?? (p.dmmRange === "DC V" ? 10000000 : 1000000000));
-  set("mVolt", ""); set("mTa", ""); set("mSensDev", p.sensDevice); set("mSettle", p.settleS); set("mDur", p.durationSetS); set("mNote", p.note);
+  const setNum = (el, v) => $(el).value = v === null || v === undefined ? "" : String(v).replace(".", ",");
+  const setTxt = (el, v) => $(el).value = v === null || v === undefined ? "" : String(v);
+  $("mLoad").value = p.loadType || "resistor"; setTxt("mResId", p.resistorId); setNum("mNom", p.nominal); setNum("mReal", p.measured);
+  const toDmm = !p.dmm; $("mDmm").value = toDmm ? "1" : "0";
+  // switching back to "with DMM": use the last valid DMM configuration (the point without DMM has none)
+  const cfg = p.dmm ? { range:p.dmmRange, inputOhm:p.dmmInputOhm } : meas.lastDmm;
+  if (cfg){ $("mDmmRange").value = cfg.range || "DC mV"; setNum("mDmmR", cfg.inputOhm); }
+  setNum("mVolt", null); setNum("mTa", null); setNum("mSensDev", p.sensDevice); setNum("mSettle", p.settleS); setNum("mDur", p.durationSetS); setTxt("mNote", p.note);
   loadTypeUi();
-  $("mState").textContent = `Felder von #${id} übernommen (Messbereich, Ri, Zeiten). Spannung und TA neu ablesen. Multimeter jetzt ${p.dmm ? "ABKLEMMEN" : "ANKLEMMEN"}.`;
+  $("mState").textContent = `Felder von #${id} übernommen (ID, Werte, Zeiten${cfg ? ", Messbereich, Ri" : ""}). Spannung und TA neu ablesen. Multimeter jetzt ${p.dmm ? "ABKLEMMEN" : "ANKLEMMEN"}.`;
 }
 function loadTypeUi(){
   const lt = $("mLoad").value;
@@ -1736,39 +1887,88 @@ function loadTypeUi(){
   if (lt === "short"){ $("mNom").value = "0"; } else if (lt === "open"){ $("mNom").value = ""; $("mReal").value = ""; }
   $("mShortWarn").style.display = lt === "short" ? "block" : "none";
 }
-// live line in the header
 setInterval(() => {
   if (!$("dlgMeas").open) return;
   const c = meas.cap, now = performance.now();
   let t = st.mode === "live" ? `raw ${st.raw} · TA ${fmtTA(st.ta)} · SS ${st.sensField ?? "–"}` : "kein Meter verbunden";
-  if (c){ t += now < c.settleUntil ? ` · Einschwingen ${Math.ceil((c.settleUntil - now)/1000)} s` : ` · Aufnahme ${c.samples.length} Werte` + (c.until ? `, noch ${Math.max(0, Math.ceil((c.until - now)/1000))} s` : "") + (c.gapOpen ? " · KEINE DATEN!" : ""); }
+  if (c){ t += now < c.settleUntil ? ` · Einschwingen ${Math.ceil((c.settleUntil - now)/1000)} s` : ` · Aufnahme ${c.samples.length} Werte, ${c.errors.length} Fehlzeilen` + (c.until ? `, noch ${Math.max(0, Math.ceil((c.until - now)/1000))} s` : "") + (c.gapOpen !== null ? " · KEINE GÜLTIGEN DATEN!" : ""); }
   $("measLive").textContent = t;
 }, 250);
 
 // ---------- device change / session handling ----------
 function measCheckDevice(){
   const cur = deviceInfo(), sd = meas.session.device || {};
-  if (!cur.versionRaw) return true;
-  if (!sd.versionRaw){ meas.session.device = cur; measSaveMeta(); return true; }
+  if (cur.unknown){
+    return confirm("Das angeschlossene Gerät hat keine Versionsantwort geliefert – es wird als UNBEKANNT gespeichert.\nTrotzdem messen?");
+  }
+  if (!sd.versionRaw){ meas.session.device = cur; measSaveMetaOnly(); return true; }
   if (sd.versionRaw === cur.versionRaw) return true;
-  if (confirm(`Anderes Gerät angeschlossen:\nSitzung: ${sd.versionRaw}\nJetzt: ${cur.versionRaw}\n\nNeue Sitzung anlegen? (Empfohlen. Die bisherige Sitzung vorher unter „Daten & Export“ sichern!)\nAbbrechen = in dieser Sitzung weitermessen (Gerätedaten werden je Messung gespeichert).`)){
-    measDownload(`mindwalker-messung_${measStamp()}_sicherung.json`, JSON.stringify(meas.session), "application/json");
-    meas.session = measNewSession(); measReplaceAll(); measRender();
+  if (confirm(`Anderes Gerät angeschlossen:\nSitzung: ${sd.versionRaw}\nJetzt: ${cur.versionRaw}\n\nNeue Sitzung anlegen? (Empfohlen. Die bisherige Sitzung wird vorher als JSON gesichert.)\nAbbrechen = in dieser Sitzung weitermessen (Gerätedaten werden je Messung gespeichert).`)){
+    measDownload(`mindwalker-messung_${measStamp()}_sicherung.json`, JSON.stringify(cleanSession(meas.session)), "application/json");
+    const ns = measNewSession(); meas.session = ns; measReplaceAll(ns); measRender();
   }
   return true;
 }
-function migrateSession(d){
-  if (!d || d.format !== MEAS_FORMAT || !Array.isArray(d.points)) throw new Error("keine mindwalker-Messdatei");
-  if (d.version === 2) return d;
-  if (d.version !== 1) throw new Error("unbekannte Version " + d.version);
-  // version 1 -> 2: sample [t,line,type,raw,ss,flags,bd] -> [null,t,...]; errors [t,line] -> [null,t,line]; marks numbers -> objects
-  const n = { ...d, version:2, migratedFrom:1, sessionId:d.sessionId || uid(), appVersion:d.appVersion || "v1",
-    device:{ versionRaw:d.device?.version || null, model:d.device?.model || null, serial:null } };
-  n.points = d.points.map(p => ({ ...p, loadType:p.loadType || (p.kind === "curve" ? "resistor" : undefined), completionReason:p.completionReason || "unknown-v1", incomplete:false,
-    sampleFields:SAMPLE_FIELDS, samples:p.samples.map(s => [null, ...s]), errors:(p.errors || []).map(e => [null, ...e]),
-    marks:(p.marks || []).map(m => typeof m === "number" ? { t_ms:m, kind:"manual" } : m), gaps:p.gaps || [] }));
-  return n;
+// ---------- import validation and migration ----------
+const KINDS = ["curve","step","rate"];
+function validateAndPrepare(d){
+  const errs = [];
+  if (!d || typeof d !== "object" || d.format !== MEAS_FORMAT) throw new Error("keine mindwalker-Messdatei");
+  if (![1,2,3].includes(d.version)) throw new Error("unbekannte Version " + d.version);
+  if (!Array.isArray(d.points)) throw new Error("points fehlt");
+  let s = JSON.parse(JSON.stringify(d));
+  const migratedFrom = s.version < 3 ? s.version : null;
+  if (s.version === 1){
+    s = { ...s, sessionId:s.sessionId || uid(), appVersion:s.appVersion || "v1",
+      device:{ versionRaw:s.device?.version || null, model:s.device?.model || null, serial:null, unknown:!s.device?.version } };
+    s.points = s.points.map(p => {
+      const q = { ...p, completionReason:p.completionReason || "unknown-v1", incomplete:null, gaps:p.gaps || [],
+        samples:(p.samples || []).map(x => Array.isArray(x) ? [null, ...x] : x), errors:(p.errors || []).map(e => Array.isArray(e) ? [null, ...e] : e),
+        marks:(p.marks || []).map(m => typeof m === "number" ? { t_ms:m, kind:"manual" } : m) };
+      if (p.kind === "curve"){
+        q.loadType = p.loadType || "resistor";
+        if (q.nominal >= 9e7){ q.loadType = "open"; q.nominal = null; q.migrationNote = "Ersatzwert " + p.nominal + " Ω als offener Eingang übernommen – bitte prüfen"; }
+      }
+      return q; });
+  }
+  const ids = new Set();
+  for (const [k, p] of s.points.entries()){
+    const at = `Messung ${k + 1}`;
+    if (!Number.isInteger(p.id) || p.id < 1) errs.push(`${at}: ungültige id`);
+    else if (ids.has(p.id)) errs.push(`${at}: doppelte id ${p.id}`); else ids.add(p.id);
+    if (!KINDS.includes(p.kind)) errs.push(`${at}: unbekannte Art ${p.kind}`);
+    for (const a of ["samples","errors","marks","gaps"]) if (!Array.isArray(p[a] ?? [])) errs.push(`${at}: ${a} ist kein Array`);
+    let prevT = -Infinity;
+    (p.samples || []).forEach((x, i) => {
+      if (!Array.isArray(x) || x.length !== 8){ errs.push(`${at}, Wert ${i}: Struktur`); return; }
+      const [rx, t, line, ty, raw, ss, fl, bd] = x;
+      if (!(rx === null || Number.isInteger(rx))) errs.push(`${at}, Wert ${i}: rx_index`);
+      if (!Number.isFinite(t) || t < prevT) errs.push(`${at}, Wert ${i}: Zeit`); prevT = t;
+      if (!["P","O"].includes(ty)) errs.push(`${at}, Wert ${i}: Typ`);
+      const rng = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi;
+      if (!rng(raw, 65535) || !rng(ss, 255) || !rng(fl, 15) || !rng(bd, 65535)) errs.push(`${at}, Wert ${i}: Wertebereich`);
+      if (typeof line === "string" && line !== ""){
+        if (!/^[PO][0-9A-Fa-f]{11}$/.test(line) || line[0] !== ty || parseInt(line.slice(1,5),16) !== raw || parseInt(line.slice(5,7),16) !== ss || parseInt(line.slice(7,8),16) !== fl || parseInt(line.slice(8,12),16) !== bd)
+          errs.push(`${at}, Wert ${i}: Originalzeile passt nicht zu den Feldern`);
+      }
+      if (errs.length > 20) throw new Error(errs.slice(0, 20).join("\n") + "\n…");
+    });
+    if (["resistor","open","short"].includes(p.loadType) === false && p.kind === "curve") errs.push(`${at}: loadType`);
+    if (p.kind === "curve" && p.loadType === "resistor" && !(p.nominal > 0)) errs.push(`${at}: Nennwiderstand muss > 0 sein`);
+    if (p.sessionId && s.sessionId && p.sessionId !== s.sessionId) errs.push(`${at}: gehört zu anderer Sitzung`);
+  }
+  if (errs.length) throw new Error(errs.slice(0, 20).join("\n"));
+  // statistics, quality and analyses are recomputed from the raw values; the file's values are kept for comparison
+  for (const p of s.points){
+    p.importedStats = p.stats ?? null;
+    p.stats = measStats(p.samples);
+    if (!p.quality){ const n = p.samples.length, inv = p.errors.length; p.quality = { validSamples:n, invalidLines:inv, validFraction: n + inv ? n / (n + inv) : null, usable: n >= 2 && p.incomplete === false, warnings: p.incomplete === null ? ["Abschlussstatus unbekannt (migriert)"] : [] }; }
+    measAnalyse(p);
+  }
+  s.version = MEAS_VERSION; if (migratedFrom) s.migratedFrom = migratedFrom;
+  return s;
 }
+function cleanSession(sess){ return { ...metaOf(sess), points:sess.points.map(p => { const { _unsaved, ...c } = p; return c; }) }; }
 
 // ---------- export ----------
 function measDownload(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
@@ -1776,39 +1976,54 @@ const csvCell = v => { if (v === null || v === undefined) return ""; const s = S
 const csvNum = (v, d) => v === null || v === undefined || v === "" || (typeof v === "number" && !Number.isFinite(v)) ? "" : (d !== undefined && typeof v === "number" ? v.toFixed(d) : String(v)).replace(".", ",");
 function measStamp(){ const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
 function measSummaryCsv(){
-  const cols = ["sitzung","app_version","id","art","start","ende","abschluss","unvollstaendig","geraet_version","geraet_modell","geraet_seriennr",
+  const cols = ["sitzung","app_version","id","art","start","ende","wiederhergestellt","abschluss","unvollstaendig","verwendbar","qualitaet_warnungen","geraet_version","geraet_modell","geraet_seriennr",
     "last","widerstand_id","nenn_ohm","gemessen_ohm","dmm_angeschlossen","dmm_modell","dmm_bereich","dmm_eingangswiderstand_ohm","spannung_v","ta_geraet","empf_geraet","ta_berechnet_aus_mittel",
     "batterie_v","temperatur_c","aufwaermzeit_min","autoset","koerperbewegung_stufe","bd_aktiv",
-    "einschwingzeit_s","messdauer_soll_s","messdauer_ist_s","anzahl","mittel_raw","median_raw","std_raw","min_raw","max_raw","spitze_spitze_raw","drift_raw_pro_min","rate_hz",
-    "ss_felder","ss_auffaellig","flag_werte","bd_feld_letzter","o_zeilen","fehlzeilen","ausfaelle_ueber_1s","ankunftsluecken_ueber_100ms",
-    "grund_id","grund_ohm","sprung_id","sprung_ohm","kontaktwiderstand_ohm","sprung_effektiv_ohm","sprung_erwartet","sprung_erkannt","delta_ab_auto","delta_auf_auto","std_delta_auto","ohm_pro_stufe_auto","anstieg_10_90_werte","rauschen_std",
-    "sync_quelle","sync_delta","sync_se","sync_t","sync_nachweisbar","ohm_pro_stufe_sync","rauschen_autokorr_lag1","warnungen","bemerkung"];
-  const rows = meas.session.points.map(p => { const s = p.stats, a = p.stepAuto || {}, y = p.stepSync || {}, r = p.rateAnalysis || {}, d = p.device || {};
+    "einschwingzeit_s","messdauer_soll_s","messdauer_ist_s","anzahl","fehlzeilen","anteil_gueltig","mittel_raw","median_raw","std_raw","min_raw","max_raw","spitze_spitze_raw","drift_raw_pro_min","rate_hz",
+    "ss_felder","ss_auffaellig","flag_werte","bd_feld_letzter","o_zeilen","datenluecken_ueber_1s","ankunftsluecken_ueber_100ms",
+    "grund_id","grund_ohm","sprung_id","sprung_ohm","kontaktwiderstand_ohm","sprung_effektiv_ohm","sprung_erwartet","sprung_erkannt","sprung_geeignet","delta_ab_auto","delta_auf_auto","std_delta_auto","ohm_pro_stufe_auto","anstieg_median_werte","anstieg_ungueltig","rauschen_std",
+    "sync_quelle","sync_methode","sync_zyklen_gueltig","sync_zyklen_verworfen","sync_delta","sync_se","sync_ki95_unten","sync_ki95_oben","sync_t","sync_p","sync_ergebnis","sync_driftkorr_delta","sync_driftkorr_se","ohm_pro_stufe_sync","zyklus_autokorr_lag1","warnungen","bemerkung"];
+  const rows = meas.session.points.map(p => { const s = p.stats, a = p.stepAuto || {}, y = p.stepSync || {}, r = p.rateAnalysis || {}, d = p.device || {}, q = p.quality || {};
     const longGaps = r.longGapsOver100ms ?? (() => { let k = 0; for (let i = 1; i < p.samples.length; i++) if (p.samples[i][1] - p.samples[i-1][1] > 100) k++; return k; })();
-    return [meas.session.sessionId, p.appVersion, p.id, p.kind, p.started, p.ended, p.completionReason, p.incomplete ? 1 : 0, d.versionRaw, d.model, d.serial,
+    return [meas.session.sessionId, p.appVersion, p.id, p.kind, p.started, p.ended, p.recoveredAt ?? "", p.completionReason, p.incomplete === null || p.incomplete === undefined ? "" : p.incomplete ? 1 : 0, q.usable ? 1 : 0, (q.warnings || []).join(" | "), d.versionRaw, d.model, d.serial,
       p.loadType ?? "", p.resistorId ?? p.baseId ?? "", csvNum(p.nominal ?? p.resistor ?? ""), csvNum(p.measured ?? ""), p.kind === "curve" ? (p.dmm ? 1 : 0) : "", p.dmm ? p.dmmModel ?? "" : "", p.dmm ? p.dmmRange ?? "" : "", p.dmm ? csvNum(p.dmmInputOhm) : "",
       csvNum(p.voltage), csvNum(p.taDevice), csvNum(p.sensDevice ?? ""), csvNum(s.taFromMean),
-      csvNum(p.batteryVoltage), csvNum(p.temperatureC), csvNum(p.warmupMinutes), p.autoSetEnabled === null || p.autoSetEnabled === undefined ? "" : p.autoSetEnabled ? 1 : 0, p.movementLevel ?? "", p.bdEnabled === null ? "" : p.bdEnabled ? 1 : 0,
-      p.settleS, p.durationSetS ?? "", csvNum(s.durationS, 3), s.n, csvNum(s.mean, 3), csvNum(s.median), csvNum(s.std, 3), s.min ?? "", s.max ?? "", s.p2p ?? "", csvNum(s.driftPerMin, 3), csvNum(s.rateHz, 4),
-      s.sensFields.join("|"), s.ssAnomalies, s.flagValues.join("|"), s.bd10Last ?? "", s.oLines, p.errors.length, (p.gaps || []).length, longGaps,
+      csvNum(p.batteryVoltage), csvNum(p.temperatureC), csvNum(p.warmupMinutes), p.autoSetEnabled === null || p.autoSetEnabled === undefined ? "" : p.autoSetEnabled ? 1 : 0, p.movementLevel ?? "", p.bdEnabled === null || p.bdEnabled === undefined ? "" : p.bdEnabled ? 1 : 0,
+      p.settleS, p.durationSetS ?? "", csvNum(s.durationS, 3), s.n, p.errors.length, csvNum(q.validFraction, 4), csvNum(s.mean, 3), csvNum(s.median), csvNum(s.std, 3), s.min ?? "", s.max ?? "", s.p2p ?? "", csvNum(s.driftPerMin, 3), csvNum(s.rateHz, 4),
+      (s.sensFields || []).join("|"), s.ssAnomalies ?? "", (s.flagValues || []).join("|"), s.bd10Last ?? "", s.oLines ?? "", (p.gaps || []).length, longGaps,
       p.baseId ?? "", csvNum(p.baseReal ?? p.baseNominal ?? ""), p.stepId ?? "", csvNum(p.stepReal ?? p.stepNominal ?? ""), csvNum(p.contactResistanceOhm ?? ""), csvNum(a.effectiveStepOhm, 4),
-      a.expectedSteps ?? "", a.detected ?? "", csvNum(a.meanDeltaDown, 3), csvNum(a.meanDeltaUp, 3), csvNum(a.sdDelta, 3), csvNum(a.ohmPerRawStep, 4), csvNum(a.meanRiseSamples, 2), csvNum(a.noiseStd, 3),
-      y.source ?? "", csvNum(y.stepMagnitude, 3), csvNum(y.stepMagnitudeSE, 3), csvNum(y.tValue, 2), y.detectable === undefined || y.detectable === null ? "" : y.detectable ? 1 : 0, csvNum(y.ohmPerRawStep, 4), csvNum(y.noiseLag1Autocorr, 3),
-      (a.warnings || []).join(" | "), p.note ?? ""].map(csvCell).join(";"); });
+      a.expectedSteps ?? "", a.detected ?? "", a.suitable ?? "", csvNum(a.meanDeltaDown, 3), csvNum(a.meanDeltaUp, 3), csvNum(a.sdDelta, 3), csvNum(a.ohmPerRawStep, 4), csvNum(a.medianRiseSamples, 2), a.invalidRiseCount ?? "", csvNum(a.noiseStd, 3),
+      y.source ?? "", y.method ?? "", y.validCycles ?? "", (y.rejectedCycles || []).length || (p.kind === "step" ? 0 : ""), csvNum(y.stepMagnitude, 4), csvNum(y.stepMagnitudeSE, 4),
+      csvNum(y.confidenceInterval95?.[0], 4), csvNum(y.confidenceInterval95?.[1], 4), csvNum(y.tValue, 2), y.pValue != null ? y.pValue.toExponential(3) : "", y.verdict ?? "",
+      csvNum(y.driftCorrected?.stepMagnitude, 4), csvNum(y.driftCorrected?.stepMagnitudeSE, 4), csvNum(y.ohmPerRawStep, 4), csvNum(y.cycleLag1Autocorrelation, 3),
+      [...(y.warnings || []), ...(a.warnings || [])].join(" | "), [p.note, p.migrationNote].filter(Boolean).join(" | ")].map(csvCell).join(";"); });
   return "\ufeff" + cols.join(";") + "\n" + rows.join("\n") + "\n";
 }
 function measRawCsv(){
-  const out = ["\ufeffmessung_id;art;ereignis;rx_index;t_ms_seit_start;zeile_original;typ;raw;ss_feld;empf_index;flags;bd_feld;marker_aktion"];
+  const out = ["\ufeffmessung_id;art;ereignis;rx_index;t_ms_seit_start;zeile_original;typ;raw;ss_feld;empf_index;flags;bd_feld;marker_aktion;signal_ms"];
   for (const p of meas.session.points){
     const ev = [];
-    for (const s of p.samples) ev.push([s[1], 0, [p.id, p.kind, "MESSWERT", s[0], csvNum(s[1], 3), s[2], s[3], s[4], s[5], s[5] >> 1, s[6], s[7], ""]]);
-    for (const e of p.errors) ev.push([e[1], 1, [p.id, p.kind, "FEHLZEILE", e[0], csvNum(e[1], 3), e[2], "", "", "", "", "", "", ""]]);
-    for (const m of p.marks || []) ev.push([m.t_ms, 2, [p.id, p.kind, m.kind === "planned" ? "MARKER_GEPLANT" : "MARKER_MANUELL", "", csvNum(m.t_ms, 3), "", "", "", "", "", "", "", m.action ?? ""]]);
-    for (const g of p.gaps || []) ev.push([g.from_ms, 3, [p.id, p.kind, "AUSFALL_BIS_" + csvNum(g.to_ms, 3), "", csvNum(g.from_ms, 3), "", "", "", "", "", "", "", ""]]);
-    ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);            // chronological; within the same time: value, error, marker, gap
-    for (const e of ev) out.push(e[2].map(csvCell).join(";"));
+    for (const s of p.samples) ev.push([s[1], 0, s[0], [p.id, p.kind, "MESSWERT", s[0], csvNum(s[1], 3), s[2], s[3], s[4], s[5], s[5] >> 1, s[6], s[7], "", ""]]);
+    for (const e of p.errors) ev.push([e[1], 0, e[0], [p.id, p.kind, "FEHLZEILE", e[0], csvNum(e[1], 3), e[2], "", "", "", "", "", "", "", ""]]);
+    for (const m of p.marks || []) ev.push([m.t_ms, 2, null, [p.id, p.kind, m.kind === "planned" ? "MARKER_GEPLANT" : "MARKER_MANUELL", "", csvNum(m.t_ms, 3), "", "", "", "", "", "", "", m.action ?? "", csvNum(m.signal_ms ?? "", 3)]]);
+    for (const g of p.gaps || []) ev.push([g.from_ms, 3, null, [p.id, p.kind, "DATENLUECKE_BIS_" + csvNum(g.to_ms, 3), "", csvNum(g.from_ms, 3), "", "", "", "", "", "", "", "", ""]]);
+    // chronological; for equal arrival time the receive order (rx_index) decides, then marker, then gap
+    ev.sort((a, b) => a[0] - b[0] || a[1] - b[1] || ((a[2] ?? 0) - (b[2] ?? 0)));
+    for (const e of ev) out.push(e[3].map(csvCell).join(";"));
   }
   return out.join("\n") + "\n";
+}
+
+// ---------- one tab at a time (shared IndexedDB) ----------
+async function measAcquireLock(){
+  if (meas.lockRelease) return true;
+  if (!navigator.locks) { meas.lockRelease = () => {}; return true; }
+  return new Promise(res => {
+    navigator.locks.request("mindwalker-meas", { ifAvailable:true }, lock => {
+      if (!lock){ res(false); return; }
+      return new Promise(release => { meas.lockRelease = () => { meas.lockRelease = null; release(); }; res(true); });
+    });
+  });
 }
 
 // ---------- UI ----------
@@ -1817,29 +2032,48 @@ for (const b of document.querySelectorAll(".mtab")) b.onclick = () => {
   document.querySelectorAll(".mpane").forEach(x => x.style.display = x.id === "pane-" + b.dataset.tab ? "block" : "none");
 };
 async function measOpen(){
+  const locked = await measAcquireLock();
   if (!meas.session) meas.session = (await measLoadAll()) || measNewSession();
-  if (!meas.session.device?.versionRaw && st.version){ meas.session.device = deviceInfo(); }
-  measSaveMeta(); measRender(); stepInfo(); loadTypeUi();
+  if (!meas.session.device?.versionRaw && st.version) meas.session.device = deviceInfo();
+  measRender(); stepInfo(); loadTypeUi();
   $("dlgMeas").showModal();
+  if (!locked){ meas.errors.push("Mess-Assistent ist in einem anderen Tab geöffnet – hier nur Ansicht, keine Messungen"); renderSaveState(); return; }
+  measSaveMetaOnly();
   const part = await measGetPartial();
   if (part && part.cap && !meas.cap){
-    if (confirm(`Eine unterbrochene Aufnahme wurde gefunden (${part.cap.samples.length} Werte, gespeichert ${part.savedAt.slice(0,19).replace("T"," ")}).\nAls unvollständige Messung übernehmen?`)){
-      const p = measBuildPoint(part.cap, "recovered"); meas.session.points.push(p); measSavePoint(p); measRender();
+    const other = part.sessionId !== meas.session.sessionId;
+    if (confirm(`Eine unterbrochene Aufnahme wurde gefunden (${part.cap.samples.length} Werte, zuletzt gesichert ${part.savedAt.slice(0,19).replace("T"," ")})${other ? "\nACHTUNG: Sie gehört zu einer ANDEREN Sitzung und wird als eigene JSON-Datei gesichert." : ""}.\nÜbernehmen?`)){
+      const recoveredAt = new Date().toISOString();
+      if (other){
+        const sess = { ...measNewSession(), sessionId:part.sessionId, device:part.cap.snapshot.device, recoveredSeparately:true, points:[] };
+        const keep = meas.session; meas.session = sess;
+        const p = measBuildPoint(part.cap, "recovered", { recoveredAt }); sess.points.push(p);
+        measDownload(`mindwalker-messung_${measStamp()}_wiederhergestellt.json`, JSON.stringify(cleanSession(sess)), "application/json");
+        meas.session = keep;
+        await measEnqueue(() => measTx(["partial"], tx => tx.objectStore("partial").delete("current")).catch(() => {}));
+      } else {
+        const p = measBuildPoint(part.cap, "recovered", { recoveredAt }); meas.session.points.push(p);
+        await measCommit([p], part.capId);                       // partial is deleted only together with the saved point
+      }
+      measRender();
     }
-    measClearPartial();
   }
 }
 $("btnMeas").onclick = measOpen;
-$("btnMeasClose").onclick = () => $("dlgMeas").close();
+$("btnMeasClose").onclick = () => { $("dlgMeas").close(); };
+$("dlgMeas").addEventListener("close", () => { if (!meas.cap && meas.lockRelease) meas.lockRelease(); });
 $("mLoad").onchange = loadTypeUi;
 $("mDmmRange").onchange = () => { const r = $("mDmmRange").value; if (/UT61E/i.test($("eDmmModel").value)){ if (r === "DC mV") $("mDmmR").value = "1000000000"; else if (r === "DC V") $("mDmmR").value = "10000000"; } };
 $("btnMeasPoint").onclick = () => {
-  const lt = $("mLoad").value, nom = num($("mNom").value);
-  if (lt === "resistor" && !(nom > 0)){ $("mState").textContent = "Bitte Nennwiderstand (> 0 Ω) eintragen oder Last „offen“/„Kurzschluss“ wählen."; return; }
-  const dmm = $("mDmm").value === "1";
-  const meta = { loadType:lt, resistorId:$("mResId").value.trim() || null, nominal: lt === "resistor" ? nom : lt === "short" ? 0 : null, measured: lt === "resistor" ? num($("mReal").value) : lt === "short" ? 0 : null,
-    dmm, dmmRange: dmm ? $("mDmmRange").value : null, dmmInputOhm: dmm ? num($("mDmmR").value) : null, voltage: dmm ? num($("mVolt").value) : null,
+  const lt = $("mLoad").value, nom = num($("mNom").value), real = num($("mReal").value);
+  if (lt === "resistor" && !(nom > 0)){ $("mState").textContent = "Bitte Nennwiderstand > 0 Ω eintragen oder Last „offen“/„Kurzschluss“ wählen."; return; }
+  if (lt === "resistor" && real !== null && !(real > 0)){ $("mState").textContent = "Gemessener Widerstand muss > 0 Ω sein."; return; }
+  const dmm = $("mDmm").value === "1", dmmR = num($("mDmmR").value);
+  if (dmm && dmmR !== null && !(dmmR > 0)){ $("mState").textContent = "Eingangswiderstand des Multimeters muss > 0 Ω sein."; return; }
+  const meta = { loadType:lt, resistorId:$("mResId").value.trim() || null, nominal: lt === "resistor" ? nom : lt === "short" ? 0 : null, measured: lt === "resistor" ? real : lt === "short" ? 0 : null,
+    dmm, dmmRange: dmm ? $("mDmmRange").value : null, dmmInputOhm: dmm ? dmmR : null, voltage: dmm ? num($("mVolt").value) : null,
     taDevice:num($("mTa").value), sensDevice:num($("mSensDev").value), note:$("mNote").value.trim(), sensFieldAtStart:st.sensField, rawAtStart:st.raw };
+  if (dmm) meas.lastDmm = { range:meta.dmmRange, inputOhm:meta.dmmInputOhm };
   const settleS = Math.max(0, num($("mSettle").value) ?? 10), durS = Math.max(1, num($("mDur").value) ?? 30);
   if (!measStart("curve", { settleS, durS, meta })) return;
   $("mState").textContent = `Einschwingen ${settleS} s, dann ${durS} s Aufnahme…`;
@@ -1855,11 +2089,16 @@ $("btnStepStart").onclick = () => {
     stepId:$("sStepId").value.trim() || null, stepNominal:num($("sStep").value), stepReal:num($("sStepReal").value), contactResistanceOhm:num($("sRk").value),
     sensDevice:num($("sSens").value), note:$("sNote").value.trim(),
     expectedSteps: guidedMode ? 2 * cyc : (num($("sExp").value) ?? null), cycles: guidedMode ? cyc : null, intervalS: guidedMode ? iv : null, plateauS: guidedMode ? pl : null };
+  const sv = meta.stepReal ?? meta.stepNominal;
+  if (sv === null || !(sv > 0)){ $("sState").textContent = "Sprungwiderstand muss > 0 Ω sein."; return; }
+  if (meta.contactResistanceOhm !== null && meta.contactResistanceOhm < 0){ $("sState").textContent = "Kontaktwiderstand muss ≥ 0 Ω sein."; return; }
+  for (const k of ["baseNominal","baseReal"]) if (meta[k] !== null && !(meta[k] > 0)){ $("sState").textContent = "Grundwiderstand muss > 0 Ω sein."; return; }
   const { eff, rkKnown } = stepOhms(meta); meta.effectiveStepOhm = rkKnown ? eff : null;
-  if (meta.stepNominal === null && meta.stepReal === null){ $("sState").textContent = "Bitte Sprungwiderstand eintragen."; return; }
-  const durS = guidedMode ? 2 * pl + 2 * cyc * iv : Math.max(10, num($("sDur").value) ?? 150);
+  const sched = guidedMode ? makeSchedule(cyc, iv, pl, $("sJitter").value === "1") : null;
+  if (sched){ meta.jitter = $("sJitter").value === "1"; meta.scheduleS = sched.at; }
+  const durS = guidedMode ? sched.durS : Math.max(10, num($("sDur").value) ?? 150);
   if (!measStart("step", { settleS:0, durS, meta })) return;
-  if (guidedMode){ beep(660); guidedStart(cyc, iv, pl); $("sState").textContent = "Läuft – den Anweisungen folgen."; }
+  if (guidedMode){ beep(660); guidedStart(sched.at); $("sState").textContent = "Läuft – den Anweisungen folgen."; }
   else $("sState").textContent = "Aufzeichnung läuft – bei jedem Schalten M drücken.";
 };
 $("btnStepMark").onclick = () => { if (meas.cap) meas.cap.marks.push({ t_ms:Math.round((performance.now() - meas.cap.t0) * 1000) / 1000, kind:"manual" }); };
@@ -1869,22 +2108,25 @@ $("btnRateStart").onclick = () => {
   if (!measStart("rate", { settleS:2, durS, meta:{ resistorId:$("rResId").value.trim() || null, resistor:num($("rRes").value) } })) return;
   $("rState").textContent = "Test läuft – Gerät nicht berühren.";
 };
-$("btnExpJson").onclick = () => measDownload(`mindwalker-messung_${measStamp()}.json`, JSON.stringify(meas.session), "application/json");
+$("btnExpJson").onclick = () => measDownload(`mindwalker-messung_${measStamp()}.json`, JSON.stringify(cleanSession(meas.session)), "application/json");
 $("btnExpSumCsv").onclick = () => measDownload(`mindwalker-messung_${measStamp()}_zusammenfassung.csv`, measSummaryCsv(), "text/csv");
 $("btnExpRawCsv").onclick = () => measDownload(`mindwalker-messung_${measStamp()}_einzelwerte.csv`, measRawCsv(), "text/csv");
 $("btnMeasImport").onclick = () => { if (meas.cap) return; $("measImportFile").click(); };
 $("measImportFile").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f || meas.cap) return;
   try {
-    const d = migrateSession(JSON.parse(await f.text()));
+    const prepared = validateAndPrepare(JSON.parse(await f.text()));        // full check BEFORE anything is replaced
     if (meas.session.points.length && !confirm(`Die aktuelle Sitzung (${meas.session.points.length} Messungen) wird durch die Datei ersetzt.\nVorher exportiert? Fortfahren?`)) return;
-    meas.session = d; await measReplaceAll(); measRender(); $("mSessionInfo").textContent += " · importiert" + (d.migratedFrom ? " (aus Version " + d.migratedFrom + " umgewandelt)" : "");
+    if (!(await measReplaceAll(prepared))){ $("mSessionInfo").textContent = "Import nicht gespeichert – aktuelle Sitzung bleibt aktiv."; return; }
+    meas.session = prepared; measRender();
+    $("mSessionInfo").textContent += " · importiert" + (prepared.migratedFrom ? " (aus Version " + prepared.migratedFrom + " umgewandelt; Statistik aus Rohwerten neu berechnet)" : " (Statistik aus Rohwerten neu berechnet)");
   } catch(err){ $("mSessionInfo").textContent = "Datei nicht übernommen: " + err.message; }
 };
 $("btnMeasNew").onclick = async () => { if (meas.cap) return; if (!confirm("Neue Sitzung anlegen? Die aktuelle wird im Browser gelöscht – vorher exportieren!")) return;
-  meas.session = measNewSession(); await measReplaceAll(); measRender(); };
+  const ns = measNewSession(); if (await measReplaceAll(ns)){ meas.session = ns; measRender(); } };
 document.addEventListener("keydown", e => { if ($("dlgMeas").open && e.key.toLowerCase() === "m" && e.target.tagName !== "INPUT" && meas.cap?.kind === "step"){ $("btnStepMark").click(); e.preventDefault(); } });
-window.addEventListener("beforeunload", e => { if (meas.cap){ measSavePartial(); e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (meas.cap){ measSavePartial(meas.cap); e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("visibilitychange", () => { if (document.hidden && meas.cap) measMsg("Achtung: Fenster im Hintergrund – Timer laufen gedrosselt. Für Messungen im Vordergrund lassen."); });
 
 requestAnimationFrame(frame);
 </script>

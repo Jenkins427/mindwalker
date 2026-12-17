@@ -152,7 +152,7 @@ TA = (trunc(b / 2) + 8) / 20       ' Anzeigeformat "0.0#"
 - **Auflösung:** 1 TA ≈ 10 900 Rohwertstufen (dTA/Stufe ≈ 9,17·10⁻⁵).
 - Mit dem Industriestandard **TA 2,0 = 5 000 Ω, TA 3,0 = 12 500 Ω** (Theta-Meter-Tester, ±1 %; für dieses Gerät noch nicht bestätigt) entspricht zwischen TA 2 und 3 **eine Stufe im Mittel ≈ 0,69 Ω**. Sichtbare TA-Anzeige: 0,05 = ca. 545 Stufen.
 - SET liegt bei −2503, die Skala reicht von −10500 bis +10500. **Der Weg ist asymmetrisch:** von SET nach links 7 997 Einheiten, nach rechts („Fall“) 13 003 Einheiten. *(Korrigiert nach Gegenprüfung; vorher fälschlich ±10500 ab SET angesetzt.)*
-- **Bei Empfindlichkeit 40** (trunc(65535/2)/757 = 43,285 Einheiten pro Stufe): **≈ 185 Stufen nach links, ≈ 301 Stufen nach rechts** bis zum Skalenrand – mit dem Mittelwert 0,69 Ω/Stufe ≈ 127 Ω bzw. 207 Ω.
+- **Bei Empfindlichkeit 40** (trunc(65535/2)/757 = 43,285 Einheiten pro Stufe): **≈ 185 Stufen nach links, ≈ 301 Stufen nach rechts** bis zum Skalenrand – mit dem Mittelwert 0,69 Ω/Stufe ≈ 127 Ω bzw. 207 Ω (**nur Illustration**, keine bestätigte lokale Auflösung).
 - Bei Empfindlichkeit 1,0 (1,082 Einheiten pro Stufe): ≈ 7 393 Stufen nach links, ≈ 12 020 nach rechts.
 - Die 0,69 Ω/Stufe sind nur ein **Mittelwert zwischen TA 2 und 3**; ob die Kennlinie Rohwert↔Widerstand linear ist, ist offen (Messung 1).
 - Daraus: **Rauschen ≤ 1 bis 2 Stufen bei 64 Hz** → **ratiometrische Messung mit 24-Bit-Delta-Sigma-Wandler** (z. B. ADS1220), rauscharme, temperaturstabile Referenz. Ein 16-Bit-Wandler ist mit der naheliegenden Spannungsteiler-Schaltung zu grob (ADS1115: 62,5 µV/Schritt bei ±2,048 V gegenüber ≈ 35 µV je Original-Stufe); entscheidend ist das effektive Rauschen der Gesamtschaltung.

@@ -1,6 +1,6 @@
 # Übergabe an eine weitere KI (z. B. Google Antigravity)
 
-Stand: 17.12.2026 · App-Version **2026-12-17-r4** · Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.github.io/mindwalker/
+Stand: 17.12.2026 · App-Version **2026-12-17-r5** (Commit-SHA je Prüfung: PROJEKTSTAND.md Abschnitt 8) · Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.github.io/mindwalker/
 
 Dieses Dokument bringt eine neu hinzukommende KI auf denselben Stand wie **Claude** (Entwickler) und **ChatGPT** (technischer Prüfer). Es enthält die Vorgeschichte, die Ergebnisse aller Prüfrunden, die gemeinsame Sicht, die offenen Punkte, die Arbeitsregeln und fertige Prompts.
 
@@ -49,7 +49,15 @@ Regeln für alle KIs:
 | `ANLEITUNG.md` | Bedienung für Anwender |
 | `docs/UEBERGABE-KI.md` | dieses Dokument |
 
-Testreihe ausführen: Node.js ≥ 18, `npm i playwright` (Chromium), dann im Repository `node tests/meas_suite.js`. Erwartet: `pass 40 fail 0`. Die Tests starten einen lokalen Webserver auf Port 8769 und simulieren das Meter.
+Tests ausführen (Node.js ≥ 18):
+```
+npm install playwright
+npx playwright install chromium
+node tests/meas_suite.js            # 69 Prüfungen, Exitcode 1 bei Fehler, Port 8769
+node tests/stat_validation.js 10000 # statistische Validierung, Port 8771
+node tests/realtime_30min.js 30     # 30-min-Echtzeittest, Port 8770
+```
+Versionen und Lockdatei sind noch nicht festgelegt.
 
 ---
 
@@ -60,7 +68,7 @@ Testreihe ausführen: Node.js ≥ 18, `npm i playwright` (Chromium), dann im Rep
 - Datenzeile: `T NNNN SS F BBBB` + CR, geprüft mit `^[PO][0-9A-Fa-f]{11}$`. T = P/O (O = Meter hat SET ausgeführt), NNNN = 16-Bit-Rohwert, SS = Empfindlichkeitsindex × 2, F = Flags (Bit 0 SET, Bit 1 Körperbewegung, Bit 3 BD-Zähler aktiv), BBBB = BD × 10. [Code] [Gemessen]
 - Rate ≈ 64 Zeilen/s (Ankunftsabstand 15,6 ms, FTDI-Pakete ≈ 16 ms), exakter Wert offen. Ruherauschen ±1–3 Stufen. [Gemessen]
 - Nadel: `pos = trunc((zentrum − raw)·trunc(GAIN[s]/2)/757) − 2503`, Skala ±10 500, SET bei −2503 → Weg ab SET asymmetrisch (bei Empfindlichkeit 40 ≈ 185 Stufen links, ≈ 301 rechts). 64 GAIN-Werte und Beschriftungen in TECHNIK-UEBERGABE. [Code]
-- Tonarm: `x = CLng(raw/2); t = trunc(x·61550/32768)+1170; b = trunc(t/256); TA = (trunc(b/2)+8)/20` → linear, 0,5–6,5, 1 TA ≈ 10 903 Stufen, Anzeige 0,05 ≈ 545 Stufen. [Code] Beispiel raw 0xEF3A → 6,10, Gerät zeigte 6,05 (nicht zeitgleich). [Gemessen]
+- Tonarm: `x = CLng(raw/2); t = trunc(x·61550/32768)+1170; b = trunc(t/256); TA = (trunc(b/2)+8)/20` → linear, 0,5–6,5, 1 TA ≈ 10 903 Stufen, Anzeige 0,05 ≈ 545 Stufen. [Code, rechnerisch rekonstruiert] Beispiel raw 0xEF3A → 6,10, Gerät zeigte 6,05 (nicht zeitgleich abgelesen). [Gemessen] **Vollständige zeitgleiche Hardwarebestätigung steht noch aus.** [Offen]
 - Im Meter: Messung, Empfindlichkeitsknopf, Körperbewegung, Auto-SET (Verzögerung rechts), BD-Zähler. In der Software: Nadel, TA, Anzeige. [Code] [Handbuch]
 - Unbekannt: Kennlinie Rohwert ↔ Widerstand, Messspannung/-strom, DC oder Pulse, Innenwiderstand, Sprungantwort/Filter, Algorithmen für Körperbewegung, Auto-SET und BD. [Offen]
 
@@ -75,6 +83,7 @@ Testreihe ausführen: Node.js ≥ 18, `npm i playwright` (Chromium), dann im Rep
 5. **ChatGPT-Prüfung Nr. 2** (TECHNIK-UEBERGABE): fand **Rechenfehler von Claude** (Nadelweg ab SET asymmetrisch, nicht ±240 Stufen); 0,69 Ω/Stufe nur Mittelwert; 16-Bit-Aussage zu pauschal; schlug Schaltung ADS1220 + REF5020 + OPA2333 + nRF52840 als Laborstart vor, Messplan mit 8 Messungen. Claude widersprach bei Keysight-Labortechnik, 0,01-%-Widerständen (gleiche Widerstände für Original und Nachbau) und Akkulaufzeit-Ziel.
 6. **Mess-Assistent r3** gebaut, Einkaufsliste erstellt.
 7. **ChatGPT-Prüfung Nr. 3** (Code-Review, 16 Punkte, u. a. Parser akzeptierte „EF3Z“, Messende hing an gültigen Zeilen, UT61E+-Eingangswiderstand bereichsabhängig) → **r4** setzt alle 16 Punkte um; Testreihe 40/40.
+8. **ChatGPT-Prüfung Nr. 4** (u. a. statistischer Hauptbefund: überlappende Fenster, SE um Faktor 1,29 unterschätzt; nicht-atomares Speichern; Watchdog; Import) und **Ergänzung mit Bewertung der Antigravity-Tests 14–17** → **r5**. Claude hat den statistischen Befund unabhängig nachgerechnet (Faktor 1,30 bestätigt) und zusätzlich selbst gefunden: periodische Störung im Schalttakt (100 % Schein-Sprünge, behoben durch variierte Abstände), fehlender Transaktionsabbruch bei Ausnahmen in `put`, Ausreißerempfindlichkeit der Rauschschätzung. Konsolidierte Liste: PROJEKTSTAND.md Abschnitt 5.
 
 ---
 
@@ -82,8 +91,8 @@ Testreihe ausführen: Node.js ≥ 18, `npm i playwright` (Chromium), dann im Rep
 
 ### Prüfung Nr. 2 – bestätigte Korrekturen
 - Nadelweg: links 7 997, rechts 13 003 Einheiten ab SET; bei Empfindlichkeit 40 (43,285 Einheiten/Stufe) ≈ 185 / 301 Stufen; bei Empfindlichkeit 1 (1,082) ≈ 7 393 / 12 020.
-- Mit TA 2 = 5 kΩ, TA 3 = 12,5 kΩ (Theta-Meter-Tester, unbestätigt für dieses Gerät): Mittel 0,688 Ω/Stufe zwischen TA 2 und 3; bei 12,5 kΩ und Empfindlichkeit 40 ≈ 127 Ω links / 207 Ω rechts bis zum Rand.
-- ADS1220-Rauschen laut Datenblatt (PGA aus, 2,048 V intern): 90 Hz ≈ 8,5 µV RMS / 42,5 µV p-p → im Beispiel-Spannungsteiler ≈ 0,24 Stufen RMS.
+- Mit TA 2 = 5 kΩ, TA 3 = 12,5 kΩ (Theta-Meter-Tester, unbestätigt für dieses Gerät): Mittel 0,688 Ω/Stufe zwischen TA 2 und 3. Die Angaben „≈ 127 Ω links / 207 Ω rechts bis zum Rand“ bei Empfindlichkeit 40 sind **nur Illustrationen** unter dieser mittleren Steigung, **keine bestätigte lokale Auflösung bei 12,5 kΩ**.
+- ADS1220-Rauschen laut Datenblatt (PGA aus, interne 2,048-V-Referenz): 90 Hz ≈ 8,5 µV RMS / 42,5 µV p-p. Die Umrechnung „≈ 0,24 Stufen RMS“ gilt **nur** für das Beispiel: Arbeitspunkt 10 kΩ, Spannungsteiler mit 10 kΩ Serienwiderstand an 2,048 V.
 
 ### Prüfung Nr. 3 – Befunde und Umsetzung (alle umgesetzt in r4)
 | Nr. | Befund | Umsetzung |
@@ -135,11 +144,13 @@ Zwei Schwächen fand erst die Testreihe (nicht die Prüfung): langsame Übergän
 1. Besitzer bestellt die Teile (MESSUNG.md 1).
 2. Erste Messrunde mit dem Mess-Assistenten (MESSUNG.md 3): offen; erweiterte Stufe 1 auf-/absteigend mit/ohne DMM; 30-min-Rauschmessung bei 12,5 k; Empfindlichkeitsreihe; Messraten-Test; geführte Sprünge 12,4 k + 100 Ω, danach kleinere Sprünge.
 3. Exporte (JSON + 2 CSV) an alle Prüfer.
-4. Auswertung: Leerlaufspannung, Innenwiderstand, Kennlinienmodell, lokale Auflösung, Rauschen, Sprungantwort → Schaltungsentwurf; danach Oszilloskop, Körperbewegung, Auto-SET, BD-Zähler, Bluetooth-Transport in der App.
+4. Auswertung: Leerlaufspannung, Innenwiderstand, Kennlinienmodell, lokale Auflösung, Rauschen, Sprungantwort → **vorläufiger** Schaltungsentwurf; **endgültige** Wahl der Analogschaltung erst nach Oszilloskopmessung (bestätigte Signalform); danach Körperbewegung, Auto-SET, BD-Zähler, Bluetooth-Transport in der App.
 
 ---
 
 ## 9. Fertige Prompts
+
+**Ablauf für neue Prüfer:** Zuerst mit 9.1–9.4 eine **eigene, unbeeinflusste Befundliste** erstellen; die Befunde von ChatGPT und Claude (Abschnitte 6 und 7, PROJEKTSTAND.md Abschnitt 5) erst danach vergleichen. Jede Prüfung nennt App-Version, Commit-SHA, geprüfte Dateien, ausgeführte und nicht ausgeführte Tests getrennt.
 
 ### 9.1 Einstieg (immer zuerst)
 ```
