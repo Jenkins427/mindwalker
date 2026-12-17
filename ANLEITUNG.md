@@ -58,6 +58,9 @@ Beim Teilen „Kamera mitsenden“ anhaken (auch während der Sitzung zu- und ab
 - **„Keine Daten vom Meter“:** Meter aus/an, „Trennen“ und neu verbinden.
 - **Diagnose:** Knopf „Diagnose“ zeigt die Rohdaten; „Alles kopieren“ und an den Entwickler schicken.
 
+## Mess-Assistent
+Zum Vermessen des Original-Meters mit Testwiderständen (für einen Nachbau). Anleitung und Einkaufsliste: `docs/MESSUNG.md`.
+
 ## Noch nicht enthalten
 - Alte Windows-Aufnahmen (`.mwd` + `.wav`) öffnen.
 - Firmware-Updates des Meters.

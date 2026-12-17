@@ -172,7 +172,7 @@ TA = (trunc(b / 2) + 8) / 20       ' Anzeigeformat "0.0#"
 7. **BD-Zähler-Regeln:** Schwelle, Sperre durch Körperbewegung, Verhalten bei Auto-SET.
 8. **Empfindlichkeitsknopf:** Zuordnung Knopfstellung → Index.
 
-Für Punkt 1, 3 und 4 ist ein **Kalibrier-Assistent** in der Web-App geplant, der die Rohwerte automatisch aufzeichnet und als Messdatei exportiert.
+Für Punkt 1, 3, 4 und die Messrate gibt es den **Mess-Assistenten** in der Web-App (Knopf „Mess-Assistent“). Einkaufsliste und Ablauf: `docs/MESSUNG.md`.
 
 ---
 
