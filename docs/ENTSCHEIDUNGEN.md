@@ -5,6 +5,7 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 ## Getroffene Entscheidungen
 | Datum | Entscheidung | Begründung / Quelle |
 |---|---|---|
+| 18.12.2026 | Verbindungstest auf dem Mac bestanden: ChatGPT (codex 0.179.0), Antigravity (agy 1.6.0, Starter-Kontingent), Claude (2.1.341) antworten automatisch und lesen das Repository | Protokoll beim Besitzer, beratungen/_verbindungstest_20261218-002859 |
 | 17.12.2026 | KI-Team: Claude (lokale Claude-Code-Sitzung auf dem Mac) koordiniert; ChatGPT über `codex exec`, Antigravity über `agy -p`; Wissensbasis = dieses Repository | offizielle Headless-Modi, keine API-Kosten, keine Weitergabe von Zugangsdaten (ki-team/README.md) |
 | 17.12.2026 | Erst Platinenanalyse des Originals (zerstörungsfrei öffnen, Fotos), theoretische Prüfschleifen pausiert, keine Hardwareentscheidungen bis dahin | Besitzer |
 | 17.12.2026 | r6: Zufallspause vor jedem Sprungzyklus (Standard) | ChatGPT Nr. 5 P1.1: 44 % Fehlalarme bei Störung mit Zyklusfrequenz; Simulation r6 < 2 % |
@@ -33,4 +34,4 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 - TA-Formel am Gerät bestätigen.
 - Statistik: Frequenzdurchlauf periodischer Störungen und Monte-Carlo-Kalibrierung des driftkorrigierten SE (pausiert bis nach der Platinenanalyse).
 - Fall 63 (Browser im Hintergrund) mit echtem Gerät beobachten.
-- ChatGPT-Zugang: eigener Business-Platz oder geteiltes Konto? (siehe ki-team/README.md, Abschnitt 4)
+- ChatGPT-Zugang: eigener Business-Platz oder geteiltes Konto? (siehe ki-team/README.md, Abschnitt 4). Kontingent am 17.12.: nur noch 17 % Wochenlimit → ChatGPT sparsam einsetzen.

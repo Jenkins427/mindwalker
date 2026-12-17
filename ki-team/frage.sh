@@ -18,7 +18,7 @@ git clone --quiet "$REPO" "$WORK/repo" 2>/dev/null || cp -R "$REPO/." "$WORK/rep
 if command -v rsync >/dev/null 2>&1; then rsync -a --exclude .git "$REPO/" "$WORK/repo/" 2>/dev/null
 else (cd "$REPO" && tar --exclude=.git -cf - .) | (cd "$WORK/repo" && tar -xf -) 2>/dev/null; fi
 TEXT="$(cat "$PROMPT")"
-run(){ "$@" & local pid=$!; ( sleep "$SECS"; kill -TERM "$pid" 2>/dev/null ) & local w=$!; wait "$pid"; local rc=$?; kill "$w" 2>/dev/null; return $rc; }
+run(){ "$@" & local pid=$!; ( sleep "$SECS"; kill -TERM "$pid" 2>/dev/null ) & local w=$!; wait "$pid"; local rc=$?; { kill "$w"; wait "$w"; } 2>/dev/null; return $rc; }
 cd "$WORK/repo" || exit 4
 case "$WER" in
   chatgpt)     run codex exec --sandbox read-only --output-last-message "$OUT" "$TEXT" >/dev/null 2>>"$ERR"; RC=$? ;;
