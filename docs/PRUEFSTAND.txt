@@ -1,4 +1,4 @@
-Geprüfter Stand r5
-App-Version: 2026-12-17-r5
-Commit (Code und Dokumentation): 15718a0f7f5a4a91b69ce0fb6592f94aa7a75f1b
-Tests: meas_suite 69/69, stat_validation 10000 je Modell, realtime_30min bestanden (siehe PROJEKTSTAND.md Abschnitt 6)
+Geprüfter Stand r6
+App-Version: 2026-12-17-r6
+Commit (Code und Dokumentation): 06f63ad0d4e926f78cc69431378b8ba9083b3a55
+Tests: meas_suite 87/87 (siehe PROJEKTSTAND.md Abschnitt 6); stat_validation und realtime_30min für r6 nicht erneut ausgeführt (pausiert)
