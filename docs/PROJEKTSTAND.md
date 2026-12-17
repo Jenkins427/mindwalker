@@ -17,6 +17,7 @@ Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.
 | [`index.html`](https://github.com/Jenkins427/mindwalker/blob/main/index.html) | gesamte App inkl. Mess-Assistent (eine Datei, ohne Build) |
 | [`tests/meas_suite.js`](https://github.com/Jenkins427/mindwalker/blob/main/tests/meas_suite.js) | Testreihe des Mess-Assistenten (Playwright, 40 Prüfungen) |
 | [`ANLEITUNG.md`](https://github.com/Jenkins427/mindwalker/blob/main/ANLEITUNG.md) | Bedienung für Anwender |
+| [`docs/UEBERGABE-KI.md`](https://github.com/Jenkins427/mindwalker/blob/main/docs/UEBERGABE-KI.md) | Übergabe an weitere KIs (z. B. Google Antigravity) inkl. Prompts |
 
 ---
 
