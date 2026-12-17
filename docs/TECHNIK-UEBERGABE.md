@@ -1,6 +1,6 @@
 # mindwalker 2A – Technische Übergabe für einen gleichwertigen Nachbau
 
-Stand: 17.12.2026. Zusammengestellt aus (a) der Zerlegung des Original-Windows-Programms **mw_Analog V2.01** (Visual Basic 6, Inquisitive Instruments, 2024), (b) den Handbüchern von mindwalker.weebly.com und (c) echten Messdaten des vorhandenen Geräts.
+Stand: 17.12.2026 (Abschnitt 6 nach Gegenprüfung korrigiert). Zusammengestellt aus (a) der Zerlegung des Original-Windows-Programms **mw_Analog V2.01** (Visual Basic 6, Inquisitive Instruments, 2024), (b) den Handbüchern von mindwalker.weebly.com und (c) echten Messdaten des vorhandenen Geräts.
 
 Jede Angabe ist markiert:
 - **[Code]** aus dem disassemblierten Original-Programm, exakt
@@ -150,10 +150,13 @@ TA = (trunc(b / 2) + 8) / 20       ' Anzeigeformat "0.0#"
 ## 6. Abgeleitete Anforderungen an den Nachbau [Abgeleitet]
 
 - **Auflösung:** 1 TA ≈ 10 900 Rohwertstufen (dTA/Stufe ≈ 9,17·10⁻⁵).
-- Mit dem Industriestandard **TA 2,0 = 5 000 Ω, TA 3,0 = 12 500 Ω** (Theta-Meter-Tester, ±1 %) entspricht zwischen TA 2 und 3 **eine Stufe ≈ 0,7 Ω**.
-- **Bei Empfindlichkeit 40** (GAIN 65535): 43,3 Nadeleinheiten pro Stufe → **≈ 240 Stufen ≈ 170 Ω** von SET bis Skalenrand.
-- Bei Empfindlichkeit 1,0: ≈ 9 700 Stufen ≈ 0,9 TA für dieselbe Strecke.
-- Daraus: **Rauschen ≤ 1 bis 2 Stufen bei 64 Hz**, also ≈ 0,01 % des Widerstands → **ratiometrische Messung mit 24-Bit-Delta-Sigma-Wandler** (z. B. ADS1220), rauscharme, temperaturstabile Referenz; ein 16-Bit-Wandler (ADS1115) reicht nicht, weil der Original-16-Bit-Wert nur den TA-Bereich abdeckt.
+- Mit dem Industriestandard **TA 2,0 = 5 000 Ω, TA 3,0 = 12 500 Ω** (Theta-Meter-Tester, ±1 %; für dieses Gerät noch nicht bestätigt) entspricht zwischen TA 2 und 3 **eine Stufe im Mittel ≈ 0,69 Ω**. Sichtbare TA-Anzeige: 0,05 = ca. 545 Stufen.
+- SET liegt bei −2503, die Skala reicht von −10500 bis +10500. **Der Weg ist asymmetrisch:** von SET nach links 7 997 Einheiten, nach rechts („Fall“) 13 003 Einheiten. *(Korrigiert nach Gegenprüfung; vorher fälschlich ±10500 ab SET angesetzt.)*
+- **Bei Empfindlichkeit 40** (trunc(65535/2)/757 = 43,285 Einheiten pro Stufe): **≈ 185 Stufen nach links, ≈ 301 Stufen nach rechts** bis zum Skalenrand – mit dem Mittelwert 0,69 Ω/Stufe ≈ 127 Ω bzw. 207 Ω.
+- Bei Empfindlichkeit 1,0 (1,082 Einheiten pro Stufe): ≈ 7 393 Stufen nach links, ≈ 12 020 nach rechts.
+- Die 0,69 Ω/Stufe sind nur ein **Mittelwert zwischen TA 2 und 3**; ob die Kennlinie Rohwert↔Widerstand linear ist, ist offen (Messung 1).
+- Daraus: **Rauschen ≤ 1 bis 2 Stufen bei 64 Hz** → **ratiometrische Messung mit 24-Bit-Delta-Sigma-Wandler** (z. B. ADS1220), rauscharme, temperaturstabile Referenz. Ein 16-Bit-Wandler ist mit der naheliegenden Spannungsteiler-Schaltung zu grob (ADS1115: 62,5 µV/Schritt bei ±2,048 V gegenüber ≈ 35 µV je Original-Stufe); entscheidend ist das effektive Rauschen der Gesamtschaltung.
+- **Wichtig für die Eichung:** Original und Nachbau werden an **denselben** Widerständen vermessen. Die absolute Toleranz der Widerstände hebt sich dabei für die Gleichwertigkeit auf; es kommt auf ihre **Stabilität** an, nicht auf 0,01 % Absolutgenauigkeit.
 - **Galvanische Trennung** bzw. reiner Batteriebetrieb mit Funkübertragung.
 
 ---
