@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>mindwalker Analog</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --teal:#2ea898; --text:#111; --muted:#555; --accent:#1e7fc4; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:#d4d0c8; color:var(--text);
+    font:13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  body { display:flex; flex-direction:column; }
+  header { display:flex; gap:6px; align-items:center; padding:5px 8px; background:#ece9d8; border-bottom:1px solid #aca899; flex-wrap:wrap; }
+  header h1 { font-size:14px; margin:0 10px 0 2px; font-weight:600; }
+  button, select { background:#f4f3ee; color:#111; border:1px solid #8e8f8f; border-radius:4px; padding:4px 9px; font:inherit; cursor:pointer; }
+  button:hover:not(:disabled) { background:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.on, button.on:hover:not(:disabled) { background:var(--accent); color:#fff; border-color:var(--accent); }
+  #status { margin-left:auto; color:var(--muted); font-size:12px; }
+  main { flex:1; display:flex; flex-direction:column; min-height:0; }
+  #meterWrap { flex:3; min-height:280px; position:relative; background:var(--teal); overflow:hidden; }
+  #meter { width:100%; height:100%; display:block; cursor:pointer; }
+  #graphWrap { flex:1; min-height:90px; background:#eef2b8; overflow:hidden; }
+  #graph { width:100%; height:100%; display:block; }
+  #recPanel { background:#808080; padding:6px 8px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  #recPanel button { min-width:44px; font-size:15px; padding:4px 10px; }
+  #btnRec { color:#e00000; }
+  #progress { flex:1 1 100%; height:12px; background:#e8e8e8; border:1px solid #555; position:relative; cursor:pointer; order:-1; }
+  #progressFill { position:absolute; left:0; top:0; bottom:0; background:var(--accent); width:0; }
+  .time { font:13px Menlo, monospace; background:#000; color:#fff; border:1px solid #ccc; padding:3px 6px; min-width:110px; text-align:center; }
+  #recPanel label, #recInfo { color:#fff; font-size:12px; }
+  #help { color:#333; font-size:11px; padding:4px 10px; background:#ece9d8; }
+  kbd { background:#fff; border:1px solid #aaa; border-radius:3px; padding:0 4px; font-size:10px; }
+  dialog { background:#ece9d8; color:#111; border:1px solid #888; border-radius:6px; max-width:520px; }
+  dialog label { display:block; margin:8px 0; }
+  @media (max-width:700px){
+    header { gap:4px; padding:4px 6px; } header h1 { font-size:13px; width:100%; margin:0; }
+    header select, header button { font-size:14px; padding:6px 8px; }
+    #status { width:100%; margin:0; }
+    #meterWrap { min-height:220px; } #graphWrap { min-height:70px; }
+    #recPanel button { min-width:40px; }
+  }
+  input, select { font-size:16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>mindwalker Analog</h1>
+  <button id="btnConnect">Mit Meter verbinden</button>
+  <button id="btnDisconnect" disabled>Trennen</button>
+  <button id="btnDemo">Demo-Modus</button>
+  <select id="dialType" title="Zifferblatt">
+    <option value="autoset">Traditionell (AutoSet)</option>
+    <option value="continuous">Traditionell (Fortlaufend)</option>
+    <option value="circular1">Rund (1 Nadel)</option>
+    <option value="circular2">Rund (2 Nadeln)</option>
+  </select>
+  <select id="scaleType" title="Skala">
+    <option value="simple">Skala: einfach</option>
+    <option value="traditional">Skala: traditionell (Kästchen)</option>
+  </select>
+  <select id="clockType" title="Uhr">
+    <option value="analog">Uhr: analog</option>
+    <option value="d24">Uhr: digital 24h</option>
+    <option value="off">Uhr: aus</option>
+  </select>
+  <button id="btnSettings">Einstellungen</button>
+  <button id="btnShare">Live teilen</button>
+  <button id="btnWatch">Zuschauen</button>
+  <button id="btnDiag">Diagnose</button>
+  <span id="status">Nicht verbunden</span>
+</header>
+
+<main>
+  <div id="meterWrap"><canvas id="meter"></canvas></div>
+  <div id="graphWrap"><canvas id="graph"></canvas></div>
+  <div id="recPanel">
+    <div id="progress"><div id="progressFill"></div></div>
+    <span class="time" id="timeLbl">00:00</span>
+    <button id="btnOpen" title="Aufnahme öffnen">📂</button>
+    <button id="btnRev" disabled title="10 s zurück">«</button>
+    <button id="btnPlay" disabled title="Abspielen / Pause (P)">▶</button>
+    <button id="btnFwd" disabled title="10 s vor">»</button>
+    <button id="btnStop" disabled title="Stopp (S)">■</button>
+    <button id="btnRec" title="Aufnahme (R)">●</button>
+    <button id="btnSave" disabled title="Aufnahme speichern">💾</button>
+    <span id="recInfo">Keine Datei geladen</span>
+    <label style="margin-left:auto"><input type="checkbox" id="chkAudio" checked> Ton aufnehmen</label>
+    <input type="file" id="fileInput" accept=".mwjson,.json" hidden>
+  </div>
+</main>
+<div id="diag" style="display:none;margin:0 10px 10px;background:#0b0e13;border:1px solid #344259;border-radius:10px;padding:10px">
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
+    <b>Diagnose</b><span id="diagStats" style="color:var(--muted)"></span>
+    <button id="btnDiagCopy" style="margin-left:auto">Alles kopieren</button>
+    <button id="btnDiagCmd">Befehl senden…</button>
+    <button id="btnDiagBaud">Baudrate: 9600</button>
+  </div>
+  <pre id="diagLog" style="margin:0;max-height:220px;overflow:auto;font:12px Menlo,monospace;white-space:pre-wrap;color:#b8c4d6"></pre>
+</div>
+<div id="help">
+  <kbd>Leertaste</kbd> SET &nbsp; <kbd>↑</kbd>/<kbd>↓</kbd> Empfindlichkeit &nbsp; <kbd>R</kbd> Aufnahme &nbsp; <kbd>S</kbd> Stopp &nbsp; <kbd>P</kbd> Play/Pause &nbsp;
+  Klick aufs Zifferblatt = SET
+</div>
+
+<dialog id="dlgShare" style="max-width:560px;width:92vw">
+  <h3 style="margin-top:0">Live teilen</h3>
+  <div id="shareStart">
+    <p>Zuschauer (dein iPhone, ein Supervisor) sehen Nadel, Tonarm, BD-Zähler und Graph live. Jede Sitzung bekommt einen neuen Code, und du musst jeden Zuschauer freigeben.</p>
+    <label><input type="checkbox" id="shareAudio"> Ton (Mikrofon) mitsenden</label>
+    <div style="text-align:right;margin-top:12px"><button id="btnShareCancel">Abbrechen</button> <button id="btnShareGo" class="on">Teilen starten</button></div>
+  </div>
+  <div id="shareRun" style="display:none">
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div>
+        <div style="font-size:12px;color:#555">Sitzungscode</div>
+        <div id="shareCode" style="font:700 34px Menlo,monospace;letter-spacing:2px">––––-––––</div>
+        <div id="shareState" style="font-size:12px;color:#555">Verbinde mit Vermittlungsdienst…</div>
+      </div>
+      <div id="shareQr" style="background:#fff;padding:6px;display:none"></div>
+    </div>
+    <p id="shareHow" style="font-size:12px;color:#333"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><button id="btnShareCopy">Code/Link kopieren</button>
+      <label style="margin:0;align-self:center"><input type="checkbox" id="shareAudio2"> Ton mitsenden</label></div>
+    <h4 style="margin:12px 0 4px">Zuschauer</h4>
+    <div id="viewerList" style="min-height:40px"><i style="color:#666">Noch niemand verbunden.</i></div>
+    <div style="display:flex;justify-content:space-between;margin-top:12px"><button id="btnShareStop">Teilen beenden</button><button id="btnShareClose">Fenster schließen (Teilen läuft weiter)</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgWatch" style="max-width:480px;width:92vw">
+  <h3 style="margin-top:0">Zuschauen</h3>
+  <label>Sitzungscode <input id="watchCode" autocomplete="off" autocapitalize="characters" style="font:600 22px Menlo,monospace;width:100%;text-transform:uppercase" placeholder="ABCD-EFGH"></label>
+  <label>Dein Name (wird dem Sender angezeigt) <input id="watchName" autocomplete="off" style="font-size:16px;width:100%" placeholder="z. B. Supervisor"></label>
+  <p id="watchState" style="font-size:13px;color:#333;min-height:1.4em"></p>
+  <div style="text-align:right"><button id="btnWatchCancel">Abbrechen</button> <button id="btnWatchGo" class="on">Verbinden</button></div>
+</dialog>
+<button id="btnAudioOn" style="display:none;position:fixed;right:14px;bottom:70px;z-index:9;font-size:16px;padding:10px 14px" class="on">🔊 Ton aktivieren</button>
+
+<dialog id="dlgSettings">
+  <h3 style="margin-top:0">Einstellungen</h3>
+  <label>Graph-Zeitfenster (Sekunden)
+    <select id="setGraphSecs"><option>10</option><option selected>30</option><option>60</option><option>120</option><option>300</option></select></label>
+  <label>Nadelfarbe <input type="color" id="setNeedleColor" value="#e00000"></label>
+  <label>Nadel-Bewegung
+    <select id="setSmooth">
+      <option value="off" selected>Direkt – ohne Verzögerung (Standard)</option>
+      <option value="light">Test: flüssiger, ca. 16 ms Verzögerung</option>
+      <option value="strong">Test: sehr flüssig, ca. 32 ms Verzögerung</option>
+    </select></label>
+  <label><input type="checkbox" id="setGraphInvert"> Graph invertieren</label>
+  <p style="color:var(--muted);font-size:12px">Gerätedaten: <span id="devInfo">–</span></p>
+  <div style="text-align:right"><button id="btnCloseSettings">Schließen</button></div>
+</dialog>
+
+<script>
+"use strict";
+/* ====================================================================
+   mindwalker Analog for macOS (Chrome / Edge, Web Serial)
+   Protocol reverse-engineered from mw_Analog V2.01 (Windows / VB6):
+   - Serial 9600 baud, 8N1, FTDI USB-serial (macOS built-in driver)
+   - Commands end with CR:  "Q" probe, "V" version -> "V,MW<model>,...",
+     "U" start stream (2A / mw4), additionally "R" for 3A; "SL"/"SR" sensor.
+   - Stream lines (CR-terminated):  <T><NNNN><SS><F><BBBB>
+       T    'P' normal, 'O' meter performed needle SET (re-centre)
+       NNNN needle raw value, hex 16 bit
+       SS   sensitivity * 2, hex
+       F    flags hex: bit0 SET (green), bit1 body motion (blue), bit3 BD counter enabled
+       BBBB BD counter * 10, hex (the meter's own TA counter)
+   - Tone arm is computed from the raw needle value (Calc_Base):
+       x = round(raw/2); t = (x*61550 >> 15) + 1170; b = t >> 8; TA = (b\2 + 8) / 20
+   - Needle: pos = (centre - raw) * (gain/2) / 757 - 2503, clamp +-10500
+   ==================================================================== */
+
+const GAINS = [1638,1966,2294,2294,2621,2949,3277,3277,4096,4096,4096,4915,4915,5734,5734,5734,6554,6554,7373,7373,8192,8192,9011,9011,9830,9830,10650,10650,11469,12288,12288,13107,13926,13926,14746,15565,16384,16384,18022,18022,19661,19661,21299,21299,22938,24576,24576,26214,27853,29491,31130,32768,32768,36045,36045,39322,42598,45875,45875,49152,54067,57344,60621,65535];
+const SENS_LABELS = ["1.0","1.2","1.4","1.4","1.6","1.8","2.0","2.0","2.5","2.5","2.5","3.0","3.0","3.5","3.5","3.5","4.0","4.0","4.5","4.5","5.0","5.0","5.5","5.5","6.0","6.0","6.5","6.5","7.0","7.5","7.5","8.0","8.5","8.5","9.0","9.5","10","10","11","11","12","12","13","13","14","15","15","16","17","18","19","20","20","22","22","24","26","28","28","30","33","35","37","40"];
+const POS_MAX = 10500, POS_SET = -2503;
+
+// ---------- persistent settings ----------
+const S = Object.assign({
+  dialType:"autoset", freeze:false, lag:60, sensor:"L", graphSecs:30,
+  needleColor:"#e00000", graphInvert:false, smooth:"off", audio:true, clockType:"analog", scaleType:"simple"
+}, JSON.parse(localStorage.getItem("mwSettings") || "{}"));
+if (!S.v7){ S.lag = 60; S.v7 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
+if (!S.v6){ S.smooth = "off"; S.v6 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
+if (!S.v5){ S.dialType = "autoset"; S.scaleType = "simple"; S.v5 = true; S.v4 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
+if (!S.v4){ S.dialType = "device"; S.v4 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
+if (!S.v3){ S.freeze = false; S.needleColor = "#e00000"; S.v3 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
+function saveSettings(){ localStorage.setItem("mwSettings", JSON.stringify(S)); }
+
+// ---------- state ----------
+const st = {
+  mode:"idle",          // idle | live | demo | play
+  raw:0, centre:null, pos:POS_SET, shownPos:POS_SET,
+  sens:20, sensFromMeter:null, ta:2.0, flags:0, type:"P",
+  led:null, ledUntil:0, frozen:false, bmUntil:0,
+  bd:0, bdOn:true, sensField:null,
+  model:"", version:"",
+  inputOk:false, lastLineAt:0,
+};
+
+// ---------- DOM ----------
+const $ = id => document.getElementById(id);
+const meter = $("meter"), mctx = meter.getContext("2d");
+const graph = $("graph"), gctx = graph.getContext("2d");
+function setStatus(t){ $("status").textContent = t; }
+
+// ---------- needle calc (from Calc_Needle) ----------
+function calcNeedle(raw){
+  if (st.centre === null) st.centre = raw;
+  const gain = GAINS[Math.max(0, Math.min(63, st.sens))];
+  let p = Math.trunc(((st.centre - raw) * Math.trunc(gain / 2)) / 757) + POS_SET;
+  if (S.dialType === "autoset" || S.dialType === "device"){
+    if (p > POS_MAX || p < -POS_MAX){ st.centre = raw; p = POS_SET; flashLed("set"); needleSnap(); }
+  }
+  return p;
+}
+// VB6 CLng(): round half to even
+function vbRound(v){ const f = Math.floor(v), d = v - f; return d > 0.5 ? f+1 : d < 0.5 ? f : (f % 2 === 0 ? f : f+1); }
+// tone arm from raw needle value (Calc_Base)
+function calcTA(raw){
+  const x = vbRound(raw / 2);
+  const t = Math.trunc(x * 61550 / 32768) + 1170;
+  const b = Math.trunc(t / 256);
+  return (Math.trunc(b / 2) + 8) / 20;
+}
+const fmtTA = v => { const s = v.toFixed(2); return s.endsWith("0") ? v.toFixed(1) : s; };   // VB "0.0#"
+const fmtBD = v => v >= 100 ? String(Math.round(v)).padStart(3,"0") : v.toFixed(1);       // VB "#0.0" / "000"
+function doSet(){ if (st.mode === "remote") return; st.centre = st.raw; flashLed("set"); st.pos = POS_SET; needleSnap(); }
+
+// ---------- smooth needle: time-stamped samples, rendered slightly delayed and interpolated ----------
+// The FTDI chip delivers data in ~16 ms packets (sometimes 2 lines at once, then a gap).
+// Samples are re-spaced evenly on the time axis and the display interpolates between them.
+const nbuf = [];                 // [{t, p}]
+let sampleInt = 16, lastArr = 0, lastT = 0;
+function needleSnap(){ nbuf.length = 0; snapPending = true; }
+let snapPending = true;
+function pushNeedle(p){
+  const now = performance.now();
+  if (lastArr && now - lastArr < 200){
+    // measured interval between samples (packets with 2 lines count as 2 samples)
+    sampleInt = sampleInt*0.97 + Math.max(4, Math.min(60, now - lastArr))*0.03;
+  }
+  lastArr = now;
+  let t = Math.max(now, lastT + sampleInt*0.85);   // spread lines of one packet over time
+  t = Math.min(t, now + sampleInt*1.5);            // but never drift into the future
+  lastT = t;
+  if (snapPending){ nbuf.length = 0; snapPending = false; }
+  nbuf.push({ t, p });
+  if (nbuf.length > 400) nbuf.splice(0, nbuf.length - 400);
+}
+function needleAt(now){
+  if (S.smooth === "off" || !nbuf.length) return st.pos;
+  const delay = sampleInt * (S.smooth === "strong" ? 2.6 : 1.4);
+  const tr = now - delay;
+  while (nbuf.length > 2 && nbuf[1].t < tr) nbuf.shift();
+  const a = nbuf[0], b = nbuf[1];
+  if (!b || tr <= a.t) return a.p;
+  if (tr >= b.t) return b.p;
+  return a.p + (b.p - a.p) * (tr - a.t) / (b.t - a.t);
+}
+
+// ---------- LED ----------
+const LED_COLORS = { set:"#22c55e", bm:"#3b82f6", lag:"#ef4444" };
+function flashLed(kind, ms=250){ st.led = kind; st.ledUntil = performance.now() + ms; }
+
+// ---------- process a data sample (live, demo or playback) ----------
+function applySample(s){
+  st.type = s.t; st.raw = s.n; st.flags = s.f; st.ta = calcTA(s.n); st.bd = s.b; st.bdOn = !!(s.f & 8);
+  if (s.s !== undefined && s.s !== st.sensFromMeter){ st.sensFromMeter = s.s; st.sens = s.s; }
+  if (s.t === "O"){ st.centre = s.n; needleSnap(); }
+  if (s.f & 1) flashLed("set");
+  if (s.f & 2) { flashLed("bm", 300); st.bmUntil = performance.now() + 600; }
+  const frozenNow = S.freeze && performance.now() < st.bmUntil;
+  st.frozen = frozenNow;
+  if (!frozenNow) st.pos = calcNeedle(s.n);
+  pushNeedle(st.pos);
+  pushGraph(st.pos);
+  const smp = [Math.round(rec.active ? performance.now() - rec.t0 : 0), s.t, s.n, st.sens, s.f, Math.round(s.b*10), st.centre];
+  if (rec.active) rec.samples.push(smp);
+  liveBroadcast(smp);
+}
+
+// parse one protocol line "PNNNNSSFBBBB"
+function parseLine(line){
+  if (line.startsWith("V,MW")) { handleVersion(line); return null; }
+  if (line.length !== 12) return "err";
+  const t = line[0]; if (t !== "P" && t !== "O") return "err";
+  const d = line.slice(1);
+  const n = parseInt(d.slice(0,4),16), s2 = parseInt(d.slice(4,6),16),
+        f = parseInt(d.slice(6,7),16), b = parseInt(d.slice(7,11),16);
+  if ([n,s2,f,b].some(Number.isNaN)) return "err";
+  st.sensField = d.slice(4,6);
+  return { t, n, s: Math.max(0, Math.min(63, Math.trunc(s2/2))), f, b: b/10 };
+}
+
+function handleVersion(line){
+  const rest = line.slice(2);          // "MW2A,..."
+  st.model = rest.slice(2,4);
+  st.version = line;
+  $("devInfo").textContent = line;
+}
+
+// ---------- Web Serial ----------
+let port = null, reader = null, writer = null, readLoopDone = null;
+const enc = new TextEncoder();
+async function send(cmd){ dlog(">> " + cmd); if (writer) await writer.write(enc.encode(cmd + "\r")); }
+// ---------- diagnostics ----------
+const diag = { lines:[], bytes:0, nLines:0, nErr:0, raw:"", baud:9600 };
+function dlog(t){ const ts = new Date().toLocaleTimeString("de-DE") + "." + String(Date.now()%1000).padStart(3,"0");
+  diag.lines.push(ts + "  " + t); if (diag.lines.length > 400) diag.lines.splice(0, diag.lines.length-400); diag.dirty = true; }
+function diagRender(){
+  if ($("diag").style.display === "none") return;
+  $("diagStats").textContent = `Bytes: ${diag.bytes} · Zeilen: ${diag.nLines} · Fehler: ${diag.nErr} · Modell: ${st.model||"?"} · Nadel roh: ${st.raw} · Empf.-Feld: ${st.sensField} (= ${SENS_LABELS[st.sens]}) · Tonarm: ${fmtTA(st.ta)} · BD: ${fmtBD(st.bd)} · Zentrum: ${st.centre} · Pos: ${st.pos}`;
+  if (diag.dirty){ const el = $("diagLog"); const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 20;
+    el.textContent = diag.lines.join("\n"); if (atEnd) el.scrollTop = el.scrollHeight; diag.dirty = false; }
+}
+setInterval(diagRender, 300);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let lineBuf = "", versionWaiter = null, linesThisFrame = 0;
+let rawChunkLog = 0;
+function onText(txt){
+  diag.bytes += txt.length;
+  if (rawChunkLog < 30){ rawChunkLog++; dlog("RAW " + JSON.stringify(txt) + "  hex: " + [...txt].map(c=>c.charCodeAt(0).toString(16).padStart(2,"0")).join(" ")); }
+  for (const ch of txt){
+    if (ch === "\r" || ch === "\n"){
+      const line = lineBuf; lineBuf = "";
+      if (!line) continue;
+      if (line.startsWith("V,MW") && versionWaiter){ handleVersion(line); versionWaiter(line); versionWaiter = null; continue; }
+      if (st.mode !== "live") continue;
+      const r = parseLine(line);
+      diag.nLines++; if (diag.nLines <= 60 || diag.nLines % 50 === 0 || r === "err") dlog("<< " + line + (r === "err" ? "   [nicht erkannt]" : ""));
+      if (r === "err"){ diag.nErr++; st.inputOk = false; setStatus("Eingabefehler"); flashLed("lag", 300); continue; }
+      if (r){ linesThisFrame++; if (!st.inputOk) setStatus(`Verbunden: mindwalker ${st.model || "?"} – Eingang OK`); st.inputOk = true; st.lastLineAt = performance.now(); applySample(r); }
+    } else if (ch >= " " && ch <= "~") {
+      lineBuf += ch; if (lineBuf.length > 64) lineBuf = lineBuf.slice(-64);
+    }
+  }
+}
+
+async function connect(){
+  if (live.role === "viewer") stopWatching(true);
+  if (!("serial" in navigator)){
+    alert("Dieser Browser unterstützt keine seriellen Geräte.\nBitte die Datei in Google Chrome (oder Microsoft Edge) öffnen.");
+    return;
+  }
+  try {
+    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x0403 }] })
+      .catch(() => navigator.serial.requestPort());
+  } catch(e){ return; }
+  try {
+    rawChunkLog = 0; dlog("Port öffnen, Baud " + diag.baud + " · " + JSON.stringify(port.getInfo()));
+    await port.open({ baudRate:diag.baud, dataBits:8, stopBits:1, parity:"none", flowControl:"none", bufferSize:4096 });
+  } catch(e){ alert("Port konnte nicht geöffnet werden:\n" + e.message); port = null; return; }
+  writer = port.writable.getWriter();
+  const decoder = new TextDecoderStream();
+  readLoopDone = port.readable.pipeTo(decoder.writable).catch(()=>{});
+  reader = decoder.readable.getReader();
+  (async () => { try { while (true){ const {value, done} = await reader.read(); if (done) break; if (value) onText(value); } } catch(e){} })();
+
+  stopDemo(); stopPlayback();
+  setStatus("Suche Hardware…");
+  await send("Q"); await sleep(150);
+  const vers = await new Promise(res => { versionWaiter = res; send("V"); setTimeout(() => res(null), 1500); });
+  versionWaiter = null;
+  // start streaming according to model (from Check_Version)
+  if (st.model === "31"){ await send(S.sensor === "R" ? "SR" : "SL"); await sleep(50); await send("U"); await sleep(50); await send("R"); }
+  else if (st.model === "3A"){ await send("U"); await sleep(50); await send("R"); }
+  else { await send("U"); }
+  st.mode = "live"; st.centre = null;
+  setStatus(vers ? `Verbunden: mindwalker ${st.model || "?"} – Eingang OK` : "Verbunden (keine Versionsantwort) – warte auf Daten…");
+  $("btnConnect").disabled = true; $("btnDisconnect").disabled = false;
+}
+
+async function disconnect(){
+  st.mode = "idle";
+  try { if (reader){ await reader.cancel(); reader.releaseLock(); } } catch(e){}
+  try { if (writer){ writer.releaseLock(); } } catch(e){}
+  try { await readLoopDone; } catch(e){}
+  try { if (port) await port.close(); } catch(e){}
+  port = reader = writer = null;
+  $("btnConnect").disabled = false; $("btnDisconnect").disabled = true;
+  setStatus("Nicht verbunden");
+}
+if ("serial" in navigator) navigator.serial.addEventListener("disconnect", () => { if (st.mode === "live") { disconnect(); setStatus("Meter wurde getrennt"); } });
+
+// ---------- Demo ----------
+let demoTimer = null, demoPhase = 0, demoRaw = 30000, demoTa = 25;
+function startDemo(){
+  if (st.mode === "live" || st.mode === "remote") return;
+  stopPlayback();
+  st.mode = "demo"; st.centre = null; setStatus("Demo-Modus");
+  $("btnDemo").classList.add("on");
+  demoTimer = setInterval(() => {
+    demoPhase += 0.02;
+    demoRaw += Math.round(Math.sin(demoPhase)*18 + Math.sin(demoPhase*3.7)*9 + (Math.random()-0.5)*6);
+    if (Math.random() < 0.003) demoRaw -= 250; // a "fall" (needle to the right)
+    if (Math.random() < 0.002 && demoTa > 20) demoTa -= 1;
+    const flags = Math.random() < 0.004 ? 2 : 0;
+    applySample({ t:"P", n:demoRaw & 0xffff, s:st.sensFromMeter ?? 20, f:flags, b:demoTa/10 });
+  }, 20);
+}
+function stopDemo(){ if (demoTimer){ clearInterval(demoTimer); demoTimer = null; } $("btnDemo").classList.remove("on"); if (st.mode === "demo"){ st.mode="idle"; setStatus("Nicht verbunden"); } }
+
+// ---------- Graph ----------
+const gbuf = []; // [time, pos]
+function pushGraph(p){ gbuf.push([performance.now(), p]); const cut = performance.now() - S.graphSecs*1000 - 1000; while (gbuf.length && gbuf[0][0] < cut) gbuf.shift(); }
+function drawGraph(){
+  const w = graph.clientWidth, h = graph.clientHeight, dpr = devicePixelRatio || 1;
+  if (graph.width !== w*dpr || graph.height !== h*dpr){ graph.width = w*dpr; graph.height = h*dpr; }
+  gctx.setTransform(dpr,0,0,dpr,0,0);
+  gctx.fillStyle = "#eef2b8"; gctx.fillRect(0,0,w,h);
+  if (!gbuf.length) return;
+  const now = performance.now(), span = S.graphSecs*1000;
+  gctx.strokeStyle = "#000"; gctx.lineWidth = 1.5; gctx.lineJoin = "round"; gctx.beginPath();
+  gbuf.forEach(([t,p],i) => {
+    const x = w - (now - t)/span*w;
+    let v = (p - POS_SET)/(2*POS_MAX); if (S.graphInvert) v = -v;   // SET position = middle line
+    const y = h/2 + v*h*0.9;                                        // fall (needle right) = graph goes down
+    i ? gctx.lineTo(x,y) : gctx.moveTo(x,y);
+  });
+  gctx.stroke();
+}
+
+// ---------- Meter drawing (layout of the original mw3 Classic / mw Analog) ----------
+const DEG = Math.PI/180, FAN_DEG = 61;
+let SCALE_DEG = 53;
+const posToDeg = p => p / POS_MAX * SCALE_DEG;
+function drawMeter(){
+  const w = meter.clientWidth, h = meter.clientHeight, dpr = devicePixelRatio || 1;
+  if (meter.width !== w*dpr || meter.height !== h*dpr){ meter.width = w*dpr; meter.height = h*dpr; }
+  const c = mctx; c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle = "#2ea898"; c.fillRect(0,0,w,h);
+  const now = performance.now(); if (now > st.ledUntil) st.led = null;
+  st.shownPos = needleAt(now);
+  const circular = S.dialType.startsWith("circular");
+  let U;   // unit size for text
+  const device = S.dialType === "device";
+  SCALE_DEG = device ? 48 : 53;
+  if (device) U = drawDeviceDial(c, w, h);
+  else if (!circular) U = drawFanDial(c, w, h); else U = drawCircularDial(c, w, h);
+
+  // tone arm, top left
+  c.fillStyle = "#000"; c.textAlign = "left"; c.textBaseline = "top";
+  c.font = `bold ${Math.round(U*0.095)}px Arial, Helvetica, sans-serif`;
+  if (!device) c.fillText(fmtTA(st.ta), U*0.03, U*0.03);
+
+  // clock, top right
+  const d = st.mode === "play" && play.data?.start ? new Date(play.data.start + play.audioTime()*1000) : new Date();
+  if (S.clockType === "analog") drawClock(c, w - U*0.09, U*0.09, U*0.065, d);
+  else if (S.clockType === "d24"){
+    c.textAlign = "right"; c.font = `${Math.round(U*0.05)}px Arial`;
+    c.fillText(d.toLocaleTimeString("de-DE"), w - U*0.03, U*0.03);
+  }
+
+  // sensitivity knob, bottom left
+  if (!device) drawKnob(c, U*0.085, h - U*0.13, U*0.06, st.sens);
+
+  // BD counter, bottom right (faint when disabled on the meter)
+  c.textAlign = "right"; c.textBaseline = "alphabetic"; c.font = `${Math.round(U*0.06)}px Arial`;
+  c.fillStyle = st.bdOn ? "#000" : "rgba(0,0,0,.3)";
+  if (!device) c.fillText(fmtBD(st.bd), w - U*0.05, h - U*0.06);
+
+  // status text
+  let s = { idle:"No Hardware", demo:"Demo Mode", live: st.inputOk ? "Input OK" : "Input Error", play:"Playback", remote:"Live (Zuschauer)" }[st.mode];
+  if (rec.active) s = "Recording";
+  if (st.mode === "live" && st.lastLineAt && now - st.lastLineAt > 1500) s = "Keine Daten vom Meter!";
+  c.fillStyle = "#000"; c.textAlign = "center"; c.font = `bold ${Math.round(U*0.026)}px Arial`;
+  if (device){ c.textAlign = "left"; c.font = `bold ${Math.round(U*0.022)}px Arial`; c.fillText(s, U*0.02, h - U*0.015); }
+  else c.fillText(s, w/2, circular ? h - U*0.012 : h - U*0.09);
+}
+
+function drawFanDial(c, w, h){
+  // fan geometry: corners at +-FAN_DEG, inner teal circle r = 0.43 R
+  const top = h*0.04;
+  const R = Math.min((w*0.98) / (2*Math.sin(FAN_DEG*DEG)), (h - top - h*0.02) / 0.79);
+  const cx = w/2, pivotY = top + R;
+  const r = R*0.43;
+  // white fan
+  c.fillStyle = "#fff"; c.beginPath();
+  c.moveTo(cx, pivotY);
+  c.arc(cx, pivotY, R, (-90-FAN_DEG)*DEG, (-90+FAN_DEG)*DEG);
+  c.closePath(); c.fill();
+  c.fillStyle = "#2ea898"; c.beginPath(); c.arc(cx, pivotY, r, 0, Math.PI*2); c.fill();
+  // scale
+  drawScaleArc(c, cx, pivotY, R*0.86, R*0.93, -SCALE_DEG, SCALE_DEG);
+  // LED in the SET gap
+  drawLed(c, cx + Math.sin(posToDeg(POS_SET)*DEG)*R*0.965, pivotY - Math.cos(posToDeg(POS_SET)*DEG)*R*0.965, R*0.018);
+  // needle(s)
+  c.save(); c.beginPath(); c.moveTo(cx, pivotY); c.arc(cx, pivotY, R*0.98, (-90-FAN_DEG)*DEG, (-90+FAN_DEG)*DEG); c.closePath(); c.clip();
+  const needle = (deg, color) => {
+    const a = (deg - 90)*DEG;
+    c.strokeStyle = color; c.lineWidth = Math.max(2, R*0.009); c.lineCap = "butt";
+    c.beginPath(); c.moveTo(cx + Math.cos(a)*r*1.02, pivotY + Math.sin(a)*r*1.02);
+    c.lineTo(cx + Math.cos(a)*R*0.92, pivotY + Math.sin(a)*R*0.92); c.stroke();
+  };
+  const p = st.shownPos;
+  if (S.dialType === "continuous"){
+    const span = 2*POS_MAX*1.1;                    // one turn of the "continuous" dial
+    const p1 = (((p + span/2) % span) + span) % span - span/2;
+    needle(posToDeg(p1), S.needleColor);
+    if (Math.abs(p1) > POS_MAX*0.8) needle(posToDeg(p1 - Math.sign(p1)*span), "rgba(224,0,0,.18)");
+  } else {
+    needle(Math.max(-FAN_DEG, Math.min(FAN_DEG, posToDeg(p))), S.needleColor);
+  }
+  c.restore();
+  return Math.min(w, h*1.55);
+}
+
+function drawCircularDial(c, w, h){
+  const R = Math.min(w*0.4, h*0.43), cx = w/2, cy = h*0.47;
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI*2); c.fill();
+  drawScaleArc(c, cx, cy, R*0.86, R*0.95, -180, 180);
+  const needle = (deg, color, inner) => {
+    const a = (deg - 90)*DEG;
+    c.strokeStyle = color; c.lineWidth = Math.max(2, R*0.014);
+    c.beginPath(); c.moveTo(cx + Math.cos(a)*R*inner, cy + Math.sin(a)*R*inner);
+    c.lineTo(cx + Math.cos(a)*R*0.92, cy + Math.sin(a)*R*0.92); c.stroke();
+  };
+  const deg = posToDeg(st.shownPos);
+  needle(deg, S.needleColor, 0.12);
+  if (S.dialType === "circular2") needle(deg + 180, "rgba(224,0,0,.35)", 0.12);   // second needle opposite
+  // SET mark + LED in the centre
+  const a = (posToDeg(POS_SET) - 90)*DEG;
+  c.fillStyle = "#1e7fc4"; c.beginPath(); c.arc(cx + Math.cos(a)*R*0.97, cy + Math.sin(a)*R*0.97, R*0.015, 0, Math.PI*2); c.fill();
+  drawLed(c, cx, cy, R*0.08);
+  return Math.min(w, h*1.55);
+}
+
+function drawScaleArc(c, cx, cy, r1, r2, fromDeg, toDeg, color){
+  if (S.scaleType === "simple") return drawSimpleScale(c, cx, cy, r1, r2, fromDeg, toDeg, color);
+  c.strokeStyle = color || "#1e7fc4"; c.lineWidth = 1.5;
+  const setDeg = posToDeg(POS_SET), gap = 2.2, box = 5.3;
+  const segs = (toDeg - fromDeg >= 360) ? [[setDeg + gap, setDeg + 360 - gap]] : [[fromDeg, setDeg - gap], [setDeg + gap, toDeg]];
+  const P = (deg, r) => [cx + Math.sin(deg*DEG)*r, cy - Math.cos(deg*DEG)*r];
+  for (const [a0, a1] of segs){
+    c.beginPath(); c.arc(cx, cy, r1, (a0-90)*DEG, (a1-90)*DEG); c.stroke();
+    c.beginPath(); c.arc(cx, cy, r2, (a0-90)*DEG, (a1-90)*DEG); c.stroke();
+    // box dividers measured from SET, small tick in the middle of each box
+    const k0 = Math.ceil((a0 - setDeg)/box), k1 = Math.floor((a1 - setDeg)/box);
+    const lines = [a0, a1];
+    for (let k = k0; k <= k1; k++) lines.push(setDeg + k*box);
+    for (const dg of lines){ const [x1,y1] = P(dg, r1), [x2,y2] = P(dg, r2); c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); }
+    for (let k = k0 - 1; k <= k1; k++){
+      const dg = setDeg + (k + 0.5)*box; if (dg <= a0 || dg >= a1) continue;
+      const [x1,y1] = P(dg, r1), [x2,y2] = P(dg, r1 + (r2-r1)*0.45); c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
+    }
+  }
+  // small SET mark in the gap
+  const [x1,y1] = P(setDeg, r2), [x2,y2] = P(setDeg, r2 - (r2-r1)*0.4);
+  c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
+}
+
+// "Simple" scale (as printed on the mw2A dial and offered by the original software):
+// tick spacing = distance from centre to SET, i.e. ticks at SET+k*step; from SET to the right
+// 4 ticks, the 5th position is the "<" mark; to the left 2 ticks, the 3rd is ">".
+function drawSimpleScale(c, cx, cy, r1, r2, fromDeg, toDeg, color){
+  const col = color || "#333", setDeg = posToDeg(POS_SET), step = Math.abs(setDeg);
+  const P = (deg, r) => [cx + Math.sin(deg*DEG)*r, cy - Math.cos(deg*DEG)*r];
+  const full = toDeg - fromDeg >= 360, len = (r2 - r1);
+  c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(1.5, len*0.12); c.lineCap = "butt";
+  const kMin = full ? -13 : -3, kMax = full ? 14 : 3;          // multiples of step, relative to centre (0 deg)
+  for (let k = kMin; k <= kMax; k++){
+    const dg = k*step; if (k === -1) continue;                  // k=-1 is the SET position
+    if (full && (dg <= setDeg - 180 || dg >= setDeg + 180)) continue;
+    const [x1,y1] = P(dg, r2), [x2,y2] = P(dg, r2 - len*0.75); c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke();
+  }
+  // SET: small filled square
+  const q = len*0.55, [sx,sy] = P(setDeg, r2 - q*0.6);
+  c.save(); c.translate(sx, sy); c.rotate(setDeg*DEG); c.fillRect(-q/2, -q/2, q, q); c.restore();
+  if (!full){
+    c.lineWidth = Math.max(1.5, len*0.12);
+    const chev = (deg, dir) => {   // upright ">" at the left end, "<" at the right end (as on the meter)
+      const [x,y] = P(deg, r2 - len*0.4), sz = len*0.45;
+      c.beginPath(); c.moveTo(x - dir*sz*0.8, y - sz); c.lineTo(x + dir*sz*0.2, y); c.lineTo(x - dir*sz*0.8, y + sz); c.stroke();
+    };
+    chev(-4*step, 1); chev(4*step, -1);
+  }
+}
+
+// View that copies the physical mindwalker 2A: rectangular dial face + black panel with 2 LCDs and knob
+function drawDeviceDial(c, w, h){
+  const bodyW = Math.min(w*0.8, (h*0.9) / 0.67), faceW = bodyW*0.9;
+  const faceH = faceW*0.43, panelH = faceW*0.24;
+  const bx = (w - bodyW)/2, by = Math.max(h*0.03, (h - (faceH + panelH + bodyW*0.07)) / 2);
+  // housing
+  c.fillStyle = "#1b1b1d"; roundRect(c, bx, by, bodyW, faceH + panelH + bodyW*0.07, bodyW*0.025); c.fill();
+  const fx = bx + (bodyW - faceW)/2, fy = by + bodyW*0.035;
+  // face (slight grey like the real meter window)
+  const grad = c.createLinearGradient(0, fy, 0, fy + faceH);
+  grad.addColorStop(0, "#f2f2ee"); grad.addColorStop(1, "#dcdcd6");
+  c.fillStyle = grad; c.fillRect(fx, fy, faceW, faceH);
+  // geometry from the photo: radius 0.57 face width, pivot 0.2 face width below the face, span +-48 deg
+  const R = faceW*0.57, cx = fx + faceW/2, pivotY = fy + faceH*0.18 + R;
+  drawScaleArc(c, cx, pivotY, R*0.9, R*0.97, -48, 48, "#3b4a6b");
+  // screw dot
+  c.fillStyle = "#555"; c.beginPath(); c.arc(cx, fy + faceH*0.53, faceW*0.012, 0, Math.PI*2); c.fill();
+  // needle, clipped to the face window (pivot is hidden below like on the meter)
+  c.save(); c.beginPath(); c.rect(fx, fy, faceW, faceH); c.clip();
+  const deg = Math.max(-70, Math.min(70, posToDeg(st.shownPos))), a = (deg - 90)*DEG;
+  c.strokeStyle = S.needleColor; c.lineWidth = Math.max(2, faceW*0.005);
+  c.beginPath(); c.moveTo(cx + Math.cos(a)*R*0.3, pivotY + Math.sin(a)*R*0.3);
+  c.lineTo(cx + Math.cos(a)*R*0.985, pivotY + Math.sin(a)*R*0.985); c.stroke();
+  c.restore();
+  // inner shadow of the window
+  c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 2; c.strokeRect(fx, fy, faceW, faceH);
+  // lower panel
+  const py = fy + faceH + bodyW*0.015, ph = panelH;
+  c.fillStyle = "#2a2a2d"; c.fillRect(fx, py, faceW, ph);
+  const lcd = (x, txt, faint) => {
+    const lw = faceW*0.2, lh = ph*0.62, ly = py + (ph - lh)/2;
+    c.fillStyle = "#b9c2a8"; c.fillRect(x, ly, lw, lh);
+    c.strokeStyle = "#111"; c.lineWidth = 2; c.strokeRect(x, ly, lw, lh);
+    c.fillStyle = faint ? "rgba(20,25,15,.35)" : "#14190f"; c.textAlign = "right"; c.textBaseline = "middle";
+    c.font = `${Math.round(Math.min(lh*0.7, lw*0.3))}px "DSEG7 Classic", Menlo, monospace`;
+    c.fillText(txt, x + lw*0.93, ly + lh*0.54);
+  };
+  lcd(fx + faceW*0.05, fmtTA(st.ta), false);
+  lcd(fx + faceW*0.75, fmtBD(st.bd), !st.bdOn);
+  // knob in the middle with sensitivity label
+  const kx = cx, ky = py + ph*0.4, kr = ph*0.3;
+  c.fillStyle = "#cfcfcf"; c.beginPath(); c.arc(kx, ky, kr, 0, Math.PI*2); c.fill();
+  const ka = (140 + st.sens/63*260)*DEG;
+  c.strokeStyle = "#222"; c.lineWidth = kr*0.18; c.beginPath();
+  c.moveTo(kx - Math.cos(ka)*kr*0.85, ky - Math.sin(ka)*kr*0.85); c.lineTo(kx + Math.cos(ka)*kr*0.85, ky + Math.sin(ka)*kr*0.85); c.stroke();
+  c.fillStyle = "#ddd"; c.textAlign = "center"; c.textBaseline = "middle"; c.font = `${Math.round(ph*0.15)}px Arial`;
+  c.fillText("Empfindlichkeit " + (SENS_LABELS[st.sens] ?? "-"), kx, py + ph*0.86);
+  // LED (left of the knob)
+  const lx = kx - faceW*0.13;
+  c.fillStyle = "#333"; c.beginPath(); c.arc(lx, ky, ph*0.1, 0, Math.PI*2); c.fill();
+  drawLed(c, lx, ky, ph*0.1);
+  return Math.min(w, h*1.55);
+}
+
+function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+
+function drawLed(c, x, y, r){
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI*2);
+  if (st.led){ c.fillStyle = LED_COLORS[st.led]; c.shadowColor = LED_COLORS[st.led]; c.shadowBlur = r*3; c.fill(); c.shadowBlur = 0; }
+}
+
+function drawClock(c, x, y, r, d){
+  c.fillStyle = "#000";
+  for (let i = 0; i < 12; i++){ const a = i*30*DEG; c.beginPath(); c.arc(x + Math.sin(a)*r, y - Math.cos(a)*r, r*0.035 + (i%3===0 ? r*0.01 : 0), 0, Math.PI*2); c.fill(); }
+  const hand = (frac, len, wid) => { const a = frac*2*Math.PI; c.beginPath();
+    c.moveTo(x + Math.cos(a)*wid, y + Math.sin(a)*wid); c.lineTo(x + Math.sin(a)*len, y - Math.cos(a)*len);
+    c.lineTo(x - Math.cos(a)*wid, y - Math.sin(a)*wid); c.closePath(); c.fill(); };
+  const hh = d.getHours()%12, mm = d.getMinutes(), ss = d.getSeconds();
+  hand((hh + mm/60)/12, r*0.55, r*0.07);
+  hand((mm + ss/60)/60, r*0.85, r*0.05);
+}
+
+function drawKnob(c, x, y, r, sens){
+  c.strokeStyle = "#000"; c.fillStyle = "#000"; c.lineWidth = Math.max(1.5, r*0.04);
+  c.beginPath(); c.arc(x, y, r, 140*DEG, 40*DEG); c.stroke();
+  for (let i = 0; i <= 10; i++){ const a = (140 + i*26)*DEG; c.beginPath();
+    c.moveTo(x + Math.cos(a)*r, y + Math.sin(a)*r); c.lineTo(x + Math.cos(a)*r*0.8, y + Math.sin(a)*r*0.8); c.stroke(); }
+  const a = (140 + sens/63*260)*DEG;
+  c.beginPath(); c.arc(x, y, r*0.55, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.moveTo(x + Math.cos(a)*r*0.85, y + Math.sin(a)*r*0.85);
+  c.lineTo(x + Math.cos(a+1.1)*r*0.5, y + Math.sin(a+1.1)*r*0.5); c.lineTo(x + Math.cos(a-1.1)*r*0.5, y + Math.sin(a-1.1)*r*0.5); c.fill();
+  c.textAlign = "center"; c.textBaseline = "top"; c.font = `${Math.round(r*0.55)}px Arial`;
+  c.fillText(SENS_LABELS[sens] ?? "-", x, y + r*0.65);
+}
+
+// ---------- lag detection (Com_Input: too many lines per tick) ----------
+function frame(){
+  linesThisFrame = 0;
+  if (st.mode === "play") playbackTick();
+  drawMeter(); drawGraph(); updateRecUi();
+  requestAnimationFrame(frame);
+}
+
+// ---------- Recording ----------
+const rec = { active:false, t0:0, samples:[], start:0, media:null, chunks:[], audioBlob:null, durMs:0, unsaved:false };
+async function startRecording(){
+  if (rec.active) return;
+  if (st.mode !== "live" && st.mode !== "demo"){ alert("Bitte zuerst mit dem Meter verbinden (oder Demo-Modus starten)."); return; }
+  if (rec.unsaved && !confirm("Vorherige Aufnahme ist nicht gespeichert. Trotzdem fortfahren?")) return;
+  rec.samples = []; rec.chunks = []; rec.audioBlob = null; rec.media = null;
+  if ($("chkAudio").checked){
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:true } });
+      const mime = ["audio/webm;codecs=opus","audio/mp4","audio/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+      rec.media = new MediaRecorder(stream, mime ? { mimeType:mime, audioBitsPerSecond:64000 } : undefined);
+      rec.media.ondataavailable = e => e.data.size && rec.chunks.push(e.data);
+      rec.media.start(1000);
+    } catch(e){
+      if (!confirm("Mikrofon nicht verfügbar (" + e.message + ").\nOhne Ton aufnehmen?")) return;
+    }
+  }
+  rec.t0 = performance.now(); rec.start = Date.now(); rec.active = true; rec.unsaved = true;
+  $("btnRec").disabled = true; $("btnStop").disabled = false; $("btnSave").disabled = true;
+}
+async function stopRecording(){
+  if (!rec.active) { stopPlayback(); return; }
+  rec.active = false; rec.durMs = performance.now() - rec.t0;
+  if (rec.media){
+    await new Promise(r => { rec.media.onstop = r; rec.media.stop(); });
+    rec.media.stream.getTracks().forEach(t => t.stop());
+    rec.audioBlob = new Blob(rec.chunks, { type: rec.media.mimeType || "audio/webm" });
+  }
+  $("btnRec").disabled = false; $("btnStop").disabled = true; $("btnSave").disabled = false;
+}
+const blobToB64 = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(",")[1]); fr.readAsDataURL(b); });
+async function saveRecording(){
+  const pad = n => String(n).padStart(2,"0"), d = new Date(rec.start);
+  const name = `mw_${String(d.getFullYear()).slice(2)}-${pad(d.getMonth()+1)}-${pad(d.getDate())}__${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.mwjson`;
+  const data = { format:"mindwalker-mac-1", start:rec.start, durationMs:Math.round(rec.durMs), model:st.model, dialType:S.dialType,
+    fields:["ms","type","raw","sens","flags","ta10","centre"], samples:rec.samples,
+    audio: rec.audioBlob ? { mime: rec.audioBlob.type, base64: await blobToB64(rec.audioBlob) } : null };
+  const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
+  if (window.showSaveFilePicker){
+    try {
+      const h = await showSaveFilePicker({ suggestedName:name, types:[{ description:"mindwalker Aufnahme", accept:{ "application/json":[".mwjson"] } }] });
+      const ws = await h.createWritable(); await ws.write(blob); await ws.close(); rec.unsaved = false; return;
+    } catch(e){ if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  rec.unsaved = false;
+}
+
+// ---------- Playback ----------
+const play = { data:null, audio:null, idx:0, playing:false, t:0, lastTick:0,
+  audioTime(){ return this.audio ? this.audio.currentTime : this.t; } };
+async function openRecording(file){
+  const data = JSON.parse(await file.text());
+  if (data.format !== "mindwalker-mac-1"){ alert("Unbekanntes Dateiformat."); return; }
+  stopDemo(); if (st.mode === "live") await disconnect();
+  stopPlayback();
+  play.data = data; play.idx = 0; play.t = 0;
+  if (play.audio){ URL.revokeObjectURL(play.audio.src); }
+  play.audio = null;
+  if (data.audio){
+    const bin = Uint8Array.from(atob(data.audio.base64), ch => ch.charCodeAt(0));
+    play.audio = new Audio(URL.createObjectURL(new Blob([bin], { type:data.audio.mime })));
+    play.audio.onended = () => { play.playing = false; $("btnPlay").textContent = "▶"; };
+  }
+  st.mode = "play"; S.dialType = data.dialType || S.dialType; $("dialType").value = S.dialType;
+  gbuf.length = 0; st.centre = null;
+  ["btnPlay","btnRev","btnFwd"].forEach(id => $(id).disabled = false);
+  setStatus("Geladen: " + file.name); $("recInfo").textContent = file.name;
+  seekTo(0);
+}
+function togglePlay(){
+  if (st.mode !== "play" || !play.data) return;
+  play.playing = !play.playing;
+  $("btnPlay").textContent = play.playing ? "❚❚" : "▶";
+  play.lastTick = performance.now();
+  if (play.audio){ play.playing ? play.audio.play() : play.audio.pause(); }
+}
+function stopPlayback(){ if (play.audio) play.audio.pause(); play.playing = false; $("btnPlay").textContent = "▶"; }
+function seekTo(sec){
+  if (!play.data) return;
+  const dur = play.data.durationMs/1000; sec = Math.max(0, Math.min(dur, sec));
+  if (play.audio) play.audio.currentTime = sec; play.t = sec;
+  // re-apply state up to this point
+  const ms = sec*1000, sm = play.data.samples;
+  let i = 0; while (i < sm.length && sm[i][0] <= ms) i++;
+  play.idx = Math.max(0, i-1);
+  needleSnap();
+  if (sm[play.idx]) applyRecorded(sm[play.idx]);
+}
+function applyRecorded(r){
+  const [, t, n, sens, f, ta10, centre] = r;
+  if (centre !== st.centre) needleSnap();
+  st.centre = centre; st.sensFromMeter = sens; st.sens = sens;
+  st.raw = n; st.type = t; st.ta = calcTA(n); st.bd = ta10/10; st.bdOn = !!(f & 8);
+  if (f & 1) flashLed("set"); if (f & 2) { flashLed("bm",300); st.bmUntil = performance.now()+600; }
+  st.frozen = S.freeze && performance.now() < st.bmUntil;
+  if (!st.frozen){
+    const gain = GAINS[sens];
+    st.pos = Math.trunc(((centre - n) * Math.trunc(gain/2)) / 757) + POS_SET;
+  }
+  pushNeedle(st.pos);
+  pushGraph(st.pos);
+  if (st.mode === "play") liveBroadcast(r);
+}
+function playbackTick(){
+  if (!play.data) return;
+  if (play.playing && !play.audio){ const now = performance.now(); play.t += (now - play.lastTick)/1000; play.lastTick = now; if (play.t*1000 >= play.data.durationMs) togglePlay(); }
+  const ms = play.audioTime()*1000, sm = play.data.samples;
+  while (play.idx + 1 < sm.length && sm[play.idx+1][0] <= ms){ play.idx++; applyRecorded(sm[play.idx]); }
+}
+
+// ---------- UI glue ----------
+const fmt = s => { s = Math.max(0, Math.floor(s)); return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; };
+function updateRecUi(){
+  if (rec.active){ $("timeLbl").textContent = "● " + fmt((performance.now()-rec.t0)/1000); $("progressFill").style.width = "0"; }
+  else if (st.mode === "play" && play.data){
+    const dur = play.data.durationMs/1000, t = play.audioTime();
+    $("timeLbl").textContent = `${fmt(t)} / ${fmt(dur)}`; $("progressFill").style.width = (100*t/dur) + "%";
+  }
+}
+$("btnConnect").onclick = connect;
+$("btnDisconnect").onclick = disconnect;
+$("btnDemo").onclick = () => st.mode === "demo" ? stopDemo() : startDemo();
+$("dialType").value = S.dialType; $("dialType").onchange = e => { S.dialType = e.target.value; saveSettings(); };
+$("scaleType").value = S.scaleType; $("scaleType").onchange = e => { S.scaleType = e.target.value; saveSettings(); };
+$("clockType").value = S.clockType; $("clockType").onchange = e => { S.clockType = e.target.value; saveSettings(); };
+$("btnRec").onclick = startRecording;
+$("btnStop").onclick = stopRecording;
+$("btnSave").onclick = saveRecording;
+$("btnOpen").onclick = () => $("fileInput").click();
+$("fileInput").onchange = e => { if (e.target.files[0]) openRecording(e.target.files[0]); e.target.value = ""; };
+$("btnPlay").onclick = togglePlay;
+$("btnRev").onclick = () => seekTo(play.audioTime() - 10);
+$("btnFwd").onclick = () => seekTo(play.audioTime() + 10);
+$("progress").onclick = e => { if (!play.data) return; const r = e.currentTarget.getBoundingClientRect(); seekTo((e.clientX - r.left)/r.width * play.data.durationMs/1000); };
+$("chkAudio").checked = S.audio; $("chkAudio").onchange = e => { S.audio = e.target.checked; saveSettings(); };
+meter.onclick = () => doSet();
+
+$("btnDiag").onclick = () => { const d = $("diag"); d.style.display = d.style.display === "none" ? "block" : "none"; diag.dirty = true; diagRender(); };
+$("btnDiagCopy").onclick = async () => { const txt = "mindwalker Diagnose\n" + $("diagStats").textContent + "\nVersion: " + (st.version||"-") + "\n\n" + diag.lines.join("\n");
+  try { await navigator.clipboard.writeText(txt); $("btnDiagCopy").textContent = "Kopiert ✓"; setTimeout(()=>$("btnDiagCopy").textContent="Alles kopieren",1500); } catch(e){ prompt("Text kopieren:", txt); } };
+$("btnDiagCmd").onclick = () => { const c = prompt("Befehl an das Meter (ohne Enter), z. B. V, U, R, Q:"); if (c) send(c); };
+$("btnDiagBaud").onclick = () => { const order=[9600,19200,38400,57600,115200]; diag.baud = order[(order.indexOf(diag.baud)+1)%order.length];
+  $("btnDiagBaud").textContent = "Baudrate: " + diag.baud + (port ? " (neu verbinden!)" : ""); };
+$("btnSettings").onclick = () => {
+  $("setGraphSecs").value = S.graphSecs;
+  $("setNeedleColor").value = S.needleColor; $("setGraphInvert").checked = S.graphInvert; $("setSmooth").value = S.smooth;
+  $("dlgSettings").showModal();
+};
+$("btnCloseSettings").onclick = () => {
+  S.graphSecs = +$("setGraphSecs").value; S.needleColor = $("setNeedleColor").value;
+  S.graphInvert = $("setGraphInvert").checked; S.smooth = $("setSmooth").value; needleSnap();
+  saveSettings(); $("dlgSettings").close();
+};
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || $("dlgSettings").open) return;
+  const k = e.key.toLowerCase();
+  if (e.key === " "){ e.preventDefault(); doSet(); }
+  else if (e.key === "ArrowUp"){ e.preventDefault(); st.sens = Math.min(63, st.sens+1); }
+  else if (e.key === "ArrowDown"){ e.preventDefault(); st.sens = Math.max(0, st.sens-1); }
+  else if (k === "r") startRecording();
+  else if (k === "s") stopRecording();
+  else if (k === "p") togglePlay();
+
+});
+window.addEventListener("beforeunload", e => { if (rec.unsaved || rec.active){ e.preventDefault(); e.returnValue = ""; } });
+
+// ---------- phones/tablets (no Web Serial): show only what works there ----------
+if (!("serial" in navigator)){
+  document.body.classList.add("noserial");
+  ["btnConnect","btnDisconnect","btnShare","btnDiag","btnRec","btnSave"].forEach(id => { const e = $(id); if (e) e.style.display = "none"; });
+  $("chkAudio").parentElement.style.display = "none";
+  $("help").style.display = "none";
+}
+// ====================================================================
+// Live sharing (WebRTC, peer to peer). The PeerJS broker only introduces the
+// devices; needle data and audio go directly and encrypted between them.
+// Security: random 8-character session code + every viewer must be approved.
+// ====================================================================
+const live = {
+  role:null,            // "sender" | "viewer" | null
+  peer:null, code:"", viewers:new Map(),   // sender: peerId -> {conn, name, approved, call}
+  conn:null, lastData:0, seq:0, lastSeq:-1, audioStream:null, audioEl:null, watchdog:null,
+};
+const LIVE_PREFIX = "mindwalker-live-";
+const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const ICE = { iceServers:[ { urls:"stun:stun.l.google.com:19302" }, { urls:"stun:stun1.l.google.com:19302" } ] };
+function loadScript(src){ return new Promise((res, rej) => { if ([...document.scripts].some(s => s.src === src)) return res();
+  const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Konnte " + src + " nicht laden (Internet?)")); document.head.appendChild(s); }); }
+const loadPeer = () => window.Peer ? Promise.resolve() : loadScript("https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js");
+const loadQr = () => window.QRCode ? Promise.resolve() : loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js");
+function newCode(){ const a = new Uint32Array(8); crypto.getRandomValues(a); return [...a].map(x => CODE_ABC[x % CODE_ABC.length]).join(""); }
+const fmtCode = c => c.slice(0,4) + "-" + c.slice(4);
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+function shareLink(){ return /^https?:/.test(location.protocol) ? location.href.split("#")[0] + "#join-" + live.code : ""; }
+
+// ---------- sender ----------
+async function startSharing(){
+  if (live.role === "viewer") stopWatching();
+  live.role = "sender"; live.code = newCode(); live.viewers.clear(); live.seq = 0;
+  $("shareStart").style.display = "none"; $("shareRun").style.display = "block";
+  $("shareCode").textContent = fmtCode(live.code); $("shareState").textContent = "Verbinde mit Vermittlungsdienst…";
+  $("shareAudio2").checked = $("shareAudio").checked;
+  const link = shareLink();
+  $("shareHow").innerHTML = link
+    ? "Zuschauer öffnen diesen Link oder scannen den QR-Code und geben den Code ein:<br><b>" + esc(link) + "</b>"
+    : "Zuschauer öffnen dieselbe Datei <b>mindwalker.html</b> in Chrome, klicken auf <b>„Zuschauen“</b> und geben den Code ein. (Für iPhone/QR-Code muss die Seite später online liegen.)";
+  renderViewers();
+  try { await loadPeer(); } catch(e){ $("shareState").textContent = e.message; live.role = null; return; }
+  live.peer = new Peer(LIVE_PREFIX + live.code.toLowerCase(), { config:ICE, debug:0 });
+  live.peer.on("open", () => { $("shareState").textContent = "Bereit – warte auf Zuschauer."; setStatus("Live-Teilen aktiv: " + fmtCode(live.code)); $("btnShare").classList.add("on"); });
+  live.peer.on("error", e => { $("shareState").textContent = "Fehler: " + (e.type || e.message); });
+  live.peer.on("disconnected", () => { if (live.role === "sender") { $("shareState").textContent = "Vermittlung getrennt – verbinde neu…"; try { live.peer.reconnect(); } catch(_){} } });
+  live.peer.on("connection", conn => {
+    const id = conn.peer;
+    const v = { conn, name: String(conn.metadata?.name || "Unbekannt").slice(0, 40), approved:false, call:null };
+    live.viewers.set(id, v);
+    conn.on("open", () => { renderViewers(); flashLed("set", 400); });
+    conn.on("close", () => { if (v.call) try { v.call.close(); } catch(_){} live.viewers.delete(id); renderViewers(); });
+    conn.on("error", () => {});
+    conn.on("data", () => {});   // viewers only receive
+  });
+  if ($("shareAudio").checked) setShareAudio(true);
+  if (link) loadQr().then(() => { const q = $("shareQr"); q.innerHTML = ""; q.style.display = "block"; new QRCode(q, { text:link, width:140, height:140 }); }).catch(()=>{});
+}
+function renderViewers(){
+  const el = $("viewerList"); if (!el) return;
+  if (!live.viewers.size){ el.innerHTML = '<i style="color:#666">Noch niemand verbunden.</i>'; return; }
+  el.innerHTML = [...live.viewers.entries()].map(([id, v]) => `
+    <div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #ccc">
+      <span style="flex:1"><b>${esc(v.name)}</b> ${v.approved ? '<span style="color:#0a7d2c">● sieht zu</span>' : '<span style="color:#b45309">möchte zuschauen</span>'}</span>
+      ${v.approved ? `<button data-kick="${esc(id)}">Trennen</button>` : `<button data-ok="${esc(id)}" class="on">Zulassen</button> <button data-kick="${esc(id)}">Ablehnen</button>`}
+    </div>`).join("");
+  el.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => approveViewer(b.dataset.ok));
+  el.querySelectorAll("[data-kick]").forEach(b => b.onclick = () => kickViewer(b.dataset.kick));
+  const n = [...live.viewers.values()].filter(v => v.approved).length;
+  $("btnShare").textContent = n ? `Live teilen (${n})` : "Live teilen";
+  const pending = [...live.viewers.values()].some(v => !v.approved);
+  if (pending && !$("dlgShare").open) $("dlgShare").showModal();
+}
+function approveViewer(id){
+  const v = live.viewers.get(id); if (!v) return;
+  v.approved = true;
+  v.conn.send({ k:"welcome", model:st.model, dial:S.dialType, scale:S.scaleType });
+  if (live.audioStream) callViewer(id);
+  renderViewers();
+}
+function kickViewer(id){
+  const v = live.viewers.get(id); if (!v) return;
+  try { v.conn.send({ k:"bye" }); } catch(_){}
+  setTimeout(() => { try { v.conn.close(); } catch(_){} }, 200);
+  if (v.call) try { v.call.close(); } catch(_){}
+  live.viewers.delete(id); renderViewers();
+}
+function callViewer(id){
+  const v = live.viewers.get(id); if (!v || !live.audioStream || !live.peer) return;
+  if (v.call) try { v.call.close(); } catch(_){}
+  v.call = live.peer.call(id, live.audioStream);
+}
+async function setShareAudio(on){
+  if (on && !live.audioStream){
+    try { live.audioStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); }
+    catch(e){ $("shareAudio2").checked = $("shareAudio").checked = false; $("shareState").textContent = "Mikrofon nicht verfügbar: " + e.message; return; }
+    for (const [id, v] of live.viewers) if (v.approved) callViewer(id);
+  } else if (!on && live.audioStream){
+    for (const v of live.viewers.values()) if (v.call){ try { v.call.close(); } catch(_){} v.call = null; }
+    live.audioStream.getTracks().forEach(t => t.stop()); live.audioStream = null;
+  }
+}
+// called for every sample (live meter, demo, playback): [ms, type, raw, sens, flags, bd10, centre]
+function liveBroadcast(r){
+  if (live.role !== "sender" || !live.viewers.size) return;
+  const msg = { k:"s", q:++live.seq, r:[0, r[1], r[2], r[3], r[4], r[5], r[6]] };
+  for (const v of live.viewers.values()) if (v.approved && v.conn.open) { try { v.conn.send(msg); } catch(_){} }
+}
+function stopSharing(){
+  for (const id of [...live.viewers.keys()]) kickViewer(id);
+  setShareAudio(false);
+  if (live.peer) try { live.peer.destroy(); } catch(_){}
+  live.peer = null; live.role = null; live.code = "";
+  $("btnShare").classList.remove("on"); $("btnShare").textContent = "Live teilen";
+  $("shareStart").style.display = "block"; $("shareRun").style.display = "none"; $("shareQr").style.display = "none";
+  if ($("dlgShare").open) $("dlgShare").close();
+  setStatus(st.mode === "live" ? "Verbunden" : "Nicht verbunden");
+}
+// keepalive so viewers can tell "no data" from "connection lost"
+setInterval(() => { if (live.role === "sender") for (const v of live.viewers.values()) if (v.approved && v.conn.open) try { v.conn.send({ k:"p" }); } catch(_){} }, 1000);
+
+// ---------- viewer ----------
+async function startWatching(code, name){
+  code = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 8){ $("watchState").textContent = "Der Code hat 8 Zeichen (z. B. ABCD-EFGH)."; return; }
+  if (live.role === "sender") stopSharing();
+  if (st.mode === "live") await disconnect();
+  stopDemo(); stopPlayback();
+  try { localStorage.setItem("mwViewerName", name); } catch(_){}
+  $("watchState").textContent = "Verbinde…";
+  try { await loadPeer(); } catch(e){ $("watchState").textContent = e.message; return; }
+  stopWatching(true);
+  live.role = "viewer"; live.lastSeq = -1;
+  // a user gesture is happening now: prepare audio playback (needed on iPhone)
+  live.audioEl = live.audioEl || Object.assign(document.createElement("audio"), { autoplay:true, playsInline:true });
+  live.peer = new Peer(undefined, { config:ICE, debug:0 });
+  live.peer.on("error", e => { $("watchState").textContent = e.type === "peer-unavailable" ? "Keine Sitzung mit diesem Code gefunden. Läuft „Live teilen“ beim Sender?" : "Fehler: " + (e.type || e.message); });
+  live.peer.on("open", () => {
+    const conn = live.peer.connect(LIVE_PREFIX + code.toLowerCase(), { reliable:false, serialization:"json", metadata:{ name: name || "Zuschauer" } });
+    live.conn = conn;
+    conn.on("open", () => { $("watchState").textContent = "Verbunden – warte auf Freigabe durch den Sender…"; });
+    conn.on("data", onLiveData);
+    conn.on("close", () => { if (live.role === "viewer"){ setStatus("Live-Verbindung beendet"); st.mode = "idle"; live.role = null; $("btnWatch").classList.remove("on"); } });
+  });
+  live.peer.on("call", call => {
+    call.answer();
+    call.on("stream", s => { live.audioEl.srcObject = s; live.audioEl.play().catch(() => { $("btnAudioOn").style.display = "block"; }); });
+  });
+}
+function onLiveData(m){
+  live.lastData = performance.now();
+  if (m.k === "welcome"){
+    st.mode = "remote"; st.model = m.model || ""; gbuf.length = 0; needleSnap(); st.centre = null;
+    $("btnWatch").classList.add("on"); setStatus("Live: zugeschaltet bei Sitzung " + fmtCode(live.code || ""));
+    if ($("dlgWatch").open) $("dlgWatch").close();
+  } else if (m.k === "s" && st.mode === "remote"){
+    if (m.q <= live.lastSeq) return;            // late packet, a newer one was already shown
+    live.lastSeq = m.q; applyRecorded(m.r);
+  } else if (m.k === "bye"){
+    stopWatching(); setStatus("Der Sender hat die Verbindung beendet.");
+    $("watchState").textContent = "Abgelehnt oder vom Sender getrennt.";
+  }
+}
+function stopWatching(silent){
+  if (live.conn) try { live.conn.close(); } catch(_){}
+  if (live.peer && live.role === "viewer") try { live.peer.destroy(); } catch(_){}
+  if (live.audioEl) live.audioEl.srcObject = null;
+  live.conn = null; if (live.role === "viewer") live.peer = null;
+  live.role = null; $("btnWatch").classList.remove("on"); $("btnAudioOn").style.display = "none";
+  if (st.mode === "remote"){ st.mode = "idle"; }
+  if (!silent) setStatus("Nicht verbunden");
+}
+
+// ---------- UI ----------
+$("btnShare").onclick = () => { if (live.role === "sender") $("dlgShare").showModal(); else { $("shareStart").style.display = "block"; $("shareRun").style.display = "none"; $("dlgShare").showModal(); } };
+$("btnShareGo").onclick = () => { if (st.mode !== "live" && st.mode !== "demo" && st.mode !== "play") { $("shareStart").querySelector("p").textContent = "Bitte zuerst mit dem Meter verbinden (oder Demo-Modus bzw. eine Aufnahme starten), dann teilen."; return; } startSharing(); };
+$("btnShareCancel").onclick = () => $("dlgShare").close();
+$("btnShareStop").onclick = stopSharing;
+$("btnShareClose").onclick = () => $("dlgShare").close();
+$("shareAudio2").onchange = e => setShareAudio(e.target.checked);
+$("btnShareCopy").onclick = async () => { const t = (shareLink() ? shareLink() + "\n" : "") + "Code: " + fmtCode(live.code);
+  try { await navigator.clipboard.writeText(t); $("btnShareCopy").textContent = "Kopiert ✓"; setTimeout(() => $("btnShareCopy").textContent = "Code/Link kopieren", 1500); } catch(_){} };
+$("btnWatch").onclick = () => { if (live.role === "viewer"){ stopWatching(); return; }
+  try { $("watchName").value = localStorage.getItem("mwViewerName") || ""; } catch(_){}
+  $("watchState").textContent = ""; $("dlgWatch").showModal(); };
+$("btnWatchGo").onclick = () => { live.code = $("watchCode").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); startWatching($("watchCode").value, $("watchName").value.trim()); };
+$("btnWatchCancel").onclick = () => { if (live.role === "viewer" && st.mode !== "remote") stopWatching(); $("dlgWatch").close(); };
+$("btnAudioOn").onclick = () => { live.audioEl?.play().then(() => $("btnAudioOn").style.display = "none").catch(()=>{}); };
+// watchdog for viewers
+setInterval(() => { if (live.role === "viewer" && st.mode === "remote" && performance.now() - live.lastData > 3000) setStatus("Live: keine Daten vom Sender…"); }, 1000);
+// link with #join-CODE opens the viewer dialog directly (once the page is online)
+{ const m = location.hash.match(/^#join-([A-Za-z0-9]{8})$/); if (m){ $("watchCode").value = fmtCode(m[1].toUpperCase()); setTimeout(() => $("btnWatch").click(), 300); } }
+window.addEventListener("beforeunload", () => { if (live.role === "sender") stopSharing(); if (live.role === "viewer") stopWatching(true); });
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
