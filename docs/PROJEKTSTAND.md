@@ -1,113 +1,116 @@
 # mindwalker-Projekt – Gesamtstand für die technische Prüfung
 
-Stand: 17.12.2026. Rollen: **Claude** entwickelt Web-App, Firmware-/Protokollwissen und Mess-Software; **ChatGPT** ist unabhängiger technischer Prüfer. Der Besitzer führt die Messungen am Original durch.
+Stand: 17.12.2026, App-Version **2026-12-17-r4** (nach Gegenprüfung Nr. 3).
 
 Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.github.io/mindwalker/
 
+## Zusammenarbeit
+- **Claude** pflegt den Quellcode und die zentrale Projektdokumentation auf GitHub.
+- **ChatGPT** prüft unabhängig technische Annahmen, mathematische Modelle, die Implementierung und später die echten Messdaten.
+- **Der Besitzer** führt die Messungen am Original durch und gibt Exporte an beide.
+- Gemeinsame Grundlage ist dieses Repository. Gefundene Fehler werden hier korrigiert und im Änderungsprotokoll (Abschnitt 6) vermerkt.
+
 | Dokument | Inhalt |
 |---|---|
-| [`docs/TECHNIK-UEBERGABE.md`](https://github.com/Jenkins427/mindwalker/blob/main/docs/TECHNIK-UEBERGABE.md) | Protokoll, Formeln, Messdaten, Anforderungen an den Nachbau (Abschnitt 6 nach ChatGPT-Prüfung korrigiert) |
-| [`docs/MESSUNG.md`](https://github.com/Jenkins427/mindwalker/blob/main/docs/MESSUNG.md) | Einkaufsliste, Aufbau, Messablauf |
+| [`docs/TECHNIK-UEBERGABE.md`](https://github.com/Jenkins427/mindwalker/blob/main/docs/TECHNIK-UEBERGABE.md) | Protokoll, Formeln, Messdaten, Anforderungen an den Nachbau |
+| [`docs/MESSUNG.md`](https://github.com/Jenkins427/mindwalker/blob/main/docs/MESSUNG.md) | Einkaufsliste, Aufbau, Messablauf, Kennlinienmodelle |
 | [`index.html`](https://github.com/Jenkins427/mindwalker/blob/main/index.html) | gesamte App inkl. Mess-Assistent (eine Datei, ohne Build) |
+| [`tests/meas_suite.js`](https://github.com/Jenkins427/mindwalker/blob/main/tests/meas_suite.js) | Testreihe des Mess-Assistenten (Playwright, 40 Prüfungen) |
 | [`ANLEITUNG.md`](https://github.com/Jenkins427/mindwalker/blob/main/ANLEITUNG.md) | Bedienung für Anwender |
 
 ---
 
 ## 1. Ziel
 
-1. **Erledigt:** Windows-Software „mw Analog V2.01“ des mindwalker 2A als Web-App für Mac/iPhone nachgebaut, inkl. Live-Übertragung an Supervisor.
-2. **In Arbeit:** **messtechnisch gleichwertiger Nachbau** des Meters (Batterie + Bluetooth), damit Kunden zu Hause messen können. Kriterium: Original und Nachbau sind an derselben Widerstandsquelle anhand der Rohwerte praktisch nicht unterscheidbar. Akkulaufzeit darf abweichen. Analogschaltung und ADC werden **erst nach Auswertung der Messdaten** festgelegt.
-3. **Verworfen:** Messung über die Kopfhörerbuchse (Wechselstrom, soundkartenabhängig, blockiert das Gesprächsmikrofon, keine Trennung) und Kopie der mw3A-Schaltung (rechtliche Risiken). Ein eigener Entwurf, der nur das **Verhalten** des Originals nachbildet, ist der gewählte Weg.
-
----
+1. **Erledigt:** Windows-Software „mw Analog V2.01“ des mindwalker 2A als Web-App (Mac, iPhone als Zuschauer), inkl. Live-Übertragung an Supervisor.
+2. **In Arbeit:** messtechnisch **gleichwertiger Nachbau** (Batterie + Bluetooth). Kriterium: Original und Nachbau sind an derselben Widerstandsquelle anhand der Rohwerte praktisch nicht unterscheidbar. Akkulaufzeit darf abweichen. Analogschaltung und ADC erst nach Auswertung der Messdaten.
+3. **Verworfen:** Messung über die Kopfhörerbuchse; Kopie der mw3A-Schaltung. Gewählt: eigener Entwurf, der nur das **Verhalten** des Originals nachbildet.
 
 ## 2. Was die Web-App heute kann
+Meter-Anbindung über Web Serial; Anzeige wie mw3 Classic (Zifferblätter, Skala „einfach“ wie auf dem mw2A-Zifferblatt oder „traditionell“, TA nach Original-Formel, BD und Empfindlichkeit vom Gerät); Nadel standardmäßig ohne Verzögerung; Aufnahme/Wiedergabe; Live teilen per WebRTC (Code, Freigabe, Prüfcode aus DTLS-Fingerabdrücken, Sperre, Ton und Kamera); Ansichten wie Zoom/Meet; **Mess-Assistent**.
 
-- **Meter-Anbindung:** Web Serial (Chrome/Edge), FTDI 9600 8N1, Startsequenz und Zeilenformat wie im Original.
-- **Anzeige wie mw3 Classic:** Zifferblätter Traditional (AutoSet), Traditional Continuous, Circular 1/2; Skala „einfach“ (wie auf dem mw2A-Zifferblatt: „>“, 2 Striche, SET-Quadrat, 4 Striche, „<“, Abstand = Abstand Mitte→SET) oder „traditionell“ (Kästchen); TA berechnet nach Original-Formel; BD-Zähler vom Gerät; Empfindlichkeit vom Gerät; LEDs; Graph; Uhr.
-- **Nadel standardmäßig ohne Verzögerung**; Interpolation nur als Test-Option.
-- **Aufnahme/Wiedergabe** (`.mwjson`: Nadeldaten + Ton).
-- **Live teilen** (WebRTC über PeerJS-Vermittlung): 8-stelliger Zufallscode, Freigabe je Zuschauer, **Prüfcode** aus DTLS-Fingerabdrücken beider Seiten, Sperre, Ton und Kamera zuschaltbar, Zuschauer übernehmen Anzeige-Einstellungen. Bibliotheken liegen im Repo (`lib/`), CDN nur als Fallback mit SRI; Content-Security-Policy.
-- **Ansichten wie Zoom/Meet**, Vollbild.
-- **Mess-Assistent** (Abschnitt 4).
-
----
-
-## 3. Gesicherte Fakten zum Original (Kurzfassung, Details in TECHNIK-UEBERGABE)
-
-- Gerät: mindwalker 2A, Seriennr. 0064, Firmware 1.20, FTDI FT232R (VID 0x0403 / PID 0x6001).
-- Datenzeile: `T NNNN SS F BBBB` + CR. T = P/O (O = Meter hat SET ausgeführt), NNNN = 16-Bit-Rohwert, SS = Empfindlichkeitsindex × 2, F = Flags (Bit 0 SET, Bit 1 Körperbewegung, Bit 3 BD-Zähler aktiv), BBBB = BD × 10.
-- **Rate ≈ 64 Zeilen/s gemessen** (Ankunftsabstand ≈ 15,6 ms; FTDI bündelt in ≈ 16-ms-Paketen). Exakter Wert (64 vs. 62,5) wird mit dem Messraten-Test bestimmt. Maximal möglich bei 9600 Baud: 73,85 Zeilen/s.
-- Ruherauschen ±1–3 Rohwertstufen, 0 Fehlzeilen von 1 390.
-- Nadel: `pos = trunc((zentrum − raw)·trunc(GAIN[s]/2)/757) − 2503`, Skala ±10 500, SET −2503 → **asymmetrisch**: bei Empfindlichkeit 40 ca. **185 Stufen nach links, 301 nach rechts** bis zum Rand.
-- TA: `x = CLng(raw/2); t = trunc(x·61550/32768)+1170; b = trunc(t/256); TA = (trunc(b/2)+8)/20` → linear im Rohwert, 0,5–6,5, 1 TA ≈ 10 903 Stufen, sichtbare Anzeige 0,05 ≈ 545 Stufen.
-- Im **Meter** erledigt: Messung, Empfindlichkeitsknopf, Körperbewegungs-Erkennung, Auto-SET (mit Verzögerung rechts), BD-Zähler. In der **Software**: Nadel, TA, Anzeige.
+## 3. Gesicherte Fakten zum Original (Details: TECHNIK-UEBERGABE)
+- mindwalker 2A, Seriennr. 0064, Firmware 1.20, FTDI FT232R (0x0403/0x6001), 9600 8N1.
+- Datenzeile `T NNNN SS F BBBB` + CR; **jetzt strikt geprüft** mit `^[PO][0-9A-Fa-f]{11}$`.
+- ≈ 64 Zeilen/s (Ankunft), exakte Rate per Messraten-Test offen; Ruherauschen ±1–3 Stufen.
+- Nadel `pos = trunc((zentrum − raw)·trunc(GAIN[s]/2)/757) − 2503`; asymmetrisch: bei Empfindlichkeit 40 ca. 185 Stufen nach links, 301 nach rechts.
+- TA linear im Rohwert, 0,5–6,5, 1 TA ≈ 10 903 Stufen.
+- Im Meter: Messung, Empfindlichkeitsknopf, Körperbewegung, Auto-SET, BD-Zähler. In der Software: Nadel, TA, Anzeige.
 
 ---
 
-## 4. Mess-Assistent (in `index.html`, Knopf „Mess-Assistent“)
+## 4. Mess-Assistent (Format v2)
 
-Nur mit echtem Meter (`st.mode === "live"`). Erfassung direkt im seriellen Empfangspfad: **jede Zeile wird unverändert gespeichert**, keine Glättung, keine Umrechnung; nicht lesbare Zeilen separat.
+Nur mit echtem Meter. Erfassung im seriellen Empfangspfad; **jede Zeile unverändert**, keine Glättung.
 
-### 4.1 Modi
-| Modus | Eingaben | Ergebnis |
-|---|---|---|
-| **Kennlinie** | Nennwiderstand, gemessener Widerstand, Multimeter angeschlossen ja/nein, Messspannung (V), Eingangswiderstand Multimeter (Ω), TA-Anzeige am Gerät, Einschwingzeit (Std. 10 s), Messdauer (Std. 30 s), Bemerkung | Statistik je Messpunkt; Knopf „↻ ohne/mit DMM“ wiederholt denselben Widerstand mit umgekehrtem Multimeterstatus |
-| **Sprünge / Auflösung** | Grund- und Sprungwiderstand (nominal + gemessen), Empfindlichkeit am Gerät, Dauer (Std. 120 s); Marker per Knopf/Taste M | automatische Sprungerkennung, Δ Rohwert je Sprung, Ω pro Stufe, Anstiegszeit |
-| **Messraten-Test** | Dauer (Std. 10 min), angeklemmter Widerstand | Zeilen/s über die Gesamtdauer, Lücken > 100 ms, Fehlzeilen |
+### 4.1 Funktionen
+- **Messbedingungen** (je Messung gespeichert): Batteriespannung, Temperatur, Aufwärmzeit, Auto-SET am Meter, Körperbewegungs-Stufe, Multimeter-Modell.
+- **Kennlinie:** Last `resistor` / `open` / `short` (offen ohne Nennwert, kurz = 0 Ω mit Warnung), Widerstands-ID, Nenn- und gemessener Wert, Multimeter ja/nein, **Messbereich** (DC mV / DC V / anderer) mit Vorschlag Eingangswiderstand (UT61E+: 1 GΩ / 10 MΩ, überschreibbar), Spannung, TA am Gerät, Empfindlichkeit am Gerät, Einschwingzeit, Messdauer. „↻ ohne/mit DMM“ übernimmt Last, ID, Nenn-/Messwert, Bereich, Eingangswiderstand, Zeiten und Bemerkung, schaltet das Multimeter um und leert Spannung/TA.
+- **Sprünge:** geführter Ablauf (Ruhe – N Zyklen – Ruhe, Standard 15 s + 40 × 3 s + 15 s = 150 s) mit Countdown, Farbsignal, Signalton und **geplanten Markern**; freier Ablauf (Standard 150 s) mit manuellen Markern (Taste M). Kontaktwiderstand optional; effektiver Sprung ΔR = Rs − Rs·Rk/(Rs+Rk).
+- **Messraten-Test** (Standard 10 min).
+- **Robustheit:** Dauer, Watchdog (Ausfall > 1 s als Lücke, > 15 s → Abschluss `no-data`) und Verbindungsstatus werden **empfangsunabhängig** alle 200 ms geprüft; Verbindungsabbruch → `connection-lost`; manueller Abbruch fragt, ob die Teildaten gespeichert werden; laufende Aufnahmen alle 30 s zwischengespeichert und nach Absturz/Neuladen als `recovered` übernehmbar; Wiederverbindung = neue Messung.
+- **Speicherung:** IndexedDB, Metadaten und jede Messung als eigener Datensatz, Abschluss der Transaktion abgewartet, sichtbarer Speicherstatus, bei Fehler Hinweis auf JSON-Export. Import/Neue Sitzung/Löschen während laufender Aufnahme gesperrt; Warnung vor Überschreiben; Import prüft Format und Version, Version 1 wird umgewandelt.
+- **Gerätewechsel:** anderes Gerät (Versionszeile) → Angebot neue Sitzung mit automatischer JSON-Sicherung der alten; Gerätedaten zusätzlich je Messung.
 
-### 4.2 Statistik (nur auf den Original-Rohwerten)
-`n, mean, median, std (Stichprobe, n−1), min, max, p2p = max−min, driftPerMin` (Kleinste-Quadrate-Steigung Rohwert über Zeit), `durationS, rateHz = (n−1)/Dauer`, vorkommende SS-Felder und Flag-Werte, letztes BD-Feld, Anzahl O-Zeilen, `taFromMean` (Original-TA-Formel auf gerundetem Mittelwert).
+### 4.2 Statistik (nur Rohwerte)
+`n, mean, median, std (n−1; null bei n < 2), min, max, p2p, driftPerMin (Kleinste Quadrate; null ohne Zeitspanne), durationS, rateHz ((n−1)/Dauer; null bei n < 2), sensFields, ssAnomalies (ungerade oder > 0x7E), flagValues, bd10Last, oLines, taFromMean`.
 
-### 4.3 Sprungerkennung (nur Auswertung; Daten bleiben unverändert)
-Fenster W = 24 Werte, Lücke G = 6. Rauschen σ aus den ersten 24 Werten, Schwelle = max(3, 6σ). Gleitend: Median vor [i−W−G, i−G] vs. nach [i+G, i+G+W]; bei |Δ| ≥ Schwelle wird der exakte Übergang als erster Wert jenseits der Mitte beider Pegel bestimmt, Pegel dort neu berechnet, Anstieg = Werte von 10 % bis 90 % innerhalb ±G, danach weiter ab Übergang + W + G + 1. Ausgabe: Mittel Δ abwärts/aufwärts, Std Δ, Stufen/Ω, Ω/Stufe, mittlere Anstiegswerte.
-Getestet mit simuliertem Meter (64 Hz, 2 Zeilen pro Paket, Rauschen ±1, 37-Stufen-Sprünge mit 4-Stufen-Rampe): 8/8 Sprünge, Δ = 37,0, Anstieg ≈ 3 Werte.
+### 4.3 Sprungauswertung
+**Automatisch** (Vorabauswertung größerer Sprünge): W = 24 (375 ms), G = 6 (94 ms); Rauschen σ aus der Ruhephase (geführt: bis zum ersten Signal; sonst erste 2 s); Schwelle max(3, 6σ). Median-Fenster vor/nach; Übergang = erste **zwei aufeinanderfolgende** Werte jenseits der Pegelmitte (gegen Ausreißer); Pegel dort neu berechnet und **erneut gegen die Schwelle geprüft**; Division durch null ausgeschlossen; Plateaus auf Stabilität geprüft; Anstiegsfenster adaptiv ±W, fehlende Anstiegszeit = null; gleichgerichtete Teilsprünge im Abstand ≤ 2(W+G) werden **zusammengefasst** (langsame Übergänge). Ausgabe mit erwarteten/erkannten Sprüngen und Warnungen.
+**Synchron** (an bekannten Schaltzeitpunkten, auch unterhalb der Schwelle): je Schaltvorgang Mittel [T − 0,4·I, T] vs. [T + 0,4·I, T + 0,9·I] (I = Intervall); Sprunghöhe = (Δ̄_öffnen − Δ̄_schließen)/2, SE aus der Streuung der Einzeldifferenzen, t-Wert, „nachweisbar“ ab |t| ≥ 3; Lag-1-Autokorrelation des Ruherauschens dokumentiert.
 
 ### 4.4 Exportformate
-**JSON** (`format: "mindwalker-measurement", version: 1`): `created, device{version, model}, app{url, userAgent}, points[]`. Jeder Punkt: `id, kind (curve|step|rate), started (ISO), Metadaten (nominal, measured, dmm, voltage, dmmInputOhm, taDevice, note, sensAtStart, rawAtStart bzw. baseNominal, baseReal, stepNominal, stepReal, sensDevice bzw. resistor), settleS, durationSetS, stats{…}, errors[[t_ms, line]], marks[t_ms], sampleFields, samples[[t_ms, line, type, raw, ss_field, flags, bd_field]]`, bei Sprüngen `stepAnalysis{…, steps[]}`, bei Rate `rateAnalysis{…}`.
-`t_ms` = Ankunft im Browser seit Messbeginn (nach Einschwingzeit), auf µs gerundet.
+**JSON** (`format: "mindwalker-measurement", version: 2`): `sessionId, created, appVersion, device{versionRaw, model, serial}, app{url, userAgent}, points[]`.
+Punkt: `id, sessionId, appVersion, kind (curve|step|rate), started, ended, completionReason, incomplete, device{…}, batteryVoltage, temperatureC, warmupMinutes, autoSetEnabled, movementLevel, dmmModel, bdEnabled` und je Art `loadType, resistorId, nominal, measured, dmm, dmmRange, dmmInputOhm, voltage, taDevice, sensDevice, note` bzw. `guided, baseId, baseNominal, baseReal, stepId, stepNominal, stepReal, contactResistanceOhm, effectiveStepOhm, expectedSteps, cycles, intervalS, plateauS` bzw. `resistorId, resistor`; dazu `settleS, durationSetS, rxIndexStart, stats{…}, gaps[{from_ms,to_ms}], errors[[rx_index,t_ms,line]], marks[{t_ms,kind:planned|manual,action}], sampleFields, samples[[rx_index,t_ms,line,type,raw,ss_field,flags,bd_field]]`, `stepAuto{…}`, `stepSync{…}`, `rateAnalysis{…}`.
+**CSV Zusammenfassung** (Semikolon, deutsches Komma, UTF-8 mit BOM): Sitzung, App-Version, Abschluss, Gerät, Last, IDs, DMM-Modell/-Bereich/-Eingangswiderstand, Messbedingungen, alle Statistikwerte, `ankunftsluecken_ueber_100ms`, `ausfaelle_ueber_1s`, `ss_auffaellig`, automatische und synchrone Sprungwerte, Warnungen.
+**CSV Einzelwerte:** chronologisch zusammengeführt `MESSWERT`, `FEHLZEILE`, `MARKER_GEPLANT`, `MARKER_MANUELL`, `AUSFALL_BIS_…` mit `rx_index, t_ms, zeile_original, typ, raw, ss_feld, empf_index, flags, bd_feld, marker_aktion`.
 
-**CSV Zusammenfassung** (Semikolon, deutsches Komma, UTF-8 mit BOM): `id; art; start; nenn_ohm; gemessen_ohm; dmm_angeschlossen; dmm_eingangswiderstand_ohm; spannung_v; ta_geraet; ta_berechnet_aus_mittel; einschwingzeit_s; messdauer_s; anzahl; mittel_raw; median_raw; std_raw; min_raw; max_raw; spitze_spitze_raw; drift_raw_pro_min; rate_hz; ss_felder; flag_werte; bd_feld_letzter; o_zeilen; fehlzeilen; sprung_grund_ohm; sprung_ohm; spruenge_ab; spruenge_auf; delta_ab_mittel; delta_auf_mittel; std_delta; stufen_pro_ohm; ohm_pro_stufe; anstieg_10_90_werte; bemerkung`
-
-**CSV Einzelwerte**: `messung_id; art; t_ms_seit_start; zeile_original; typ; raw; ss_feld; empf_index; flags; bd_feld; marker` (Fehlzeilen mit typ = FEHLER).
+### 4.5 Testreihe (tests/meas_suite.js) – 40 von 40 bestanden
+Simuliertes Meter (64 Hz, 2 Zeilen je USB-Paket, Rauschen) bzw. synthetische Reihen:
+Parser (ungültige Hex-, Typ- und Längenfehler) · Statistik mit 0/1 Wert · offener Eingang/Kurzschluss · DMM-Bereichsvorschlag · Wiederholung mit allen Feldern · Fehlzeilen im Datenstrom · Gerätedaten/rx_index je Messung · reines Rauschen (0 Sprünge, synchron nicht nachweisbar) · Sprünge 1/2/3 Stufen (synchron nachweisbar, Betrag ±0,3) · Rampen 100/200/300/500 ms (je 40 Sprünge, Δ ≈ 37, Anstieg 5/10/15/26 Werte) · Kontaktprellen · Ausreißer · geführter Ablauf live mit simuliertem Bediener · Ausfall (no-data) · Verbindungsabbruch · Abbruch speichern/verwerfen · 0 Messwerte · chronologische CSV mit Markern · neue Exportfelder · JSON v2 · Wiederherstellung aus IndexedDB · Absturz-Wiederherstellung · Re-Import v2, Umwandlung v1, Ablehnung fremder Dateien · Gerätewechsel · 30-min-Aufnahme mit 115 200 Werten (Statistik 44 ms, Speichern 49 ms, Export 166 ms; CSV 7,7 MB, JSON 5,8 MB) inkl. Neuladen.
+**Noch nicht getestet:** mit dem echten Meter und echten Widerständen.
 
 ---
 
 ## 5. Einkaufsliste (Kurzfassung, Details in MESSUNG.md)
-
-- **Präzisionswiderstände** Metallschicht 0,1 %, ≤ 25 ppm/K (Mouser: Vishay Dale CMF55/RN55D, Yageo MFP; RS: Arcol MRA0207 ±15 ppm/K). Stufe 1: 1,00 k · 4,99 k · 10,0 k · 12,4 k (+100 Ω = 12,5 k) · 49,9 k. Stufe 2: 100 · 499 · 1,50 k · 2,00 k · 2,49 k · 3,01 k · 4,02 k · 4,87 k · 5,11 k · 6,04 k · 7,50 k · 12,1 k · 12,7 k · 15,0 k · 20,0 k · 24,9 k · 30,1 k · 40,2 k · 75,0 k · 100 k · 150 k · 221 k · 475 k · 1,00 M (E96/E192-Werte; der tatsächlich gemessene Wert wird erfasst).
-- **Kleine Widerstände** 1 · 2,2 · 4,7 · 10 · 22 · 47 · 100 · 220 · 470 Ω (1 %, Sortiment).
-- **Multimeter** ≥ 10 MΩ, ≤ 0,1 mV: UNI-T UT61E+ (220-mV-Bereich 0,01 mV, ±(0,05 % + 5)).
-- 6,35-mm-Mono-Klinkenstecker mit Schraubanschluss, Steckbrett, Krokodilklemmen, WAGO 221, Reedkontakt (Schließer) + Neodym-Magnet.
-- Kosten: 45–65 € ohne Multimeter; komplett ca. 140–195 €.
+Erweiterte Stufe 1 (0,1 %, ≤ 25 ppm/K): 499 · 1,00 k ×2 · 2,49 k · 4,99 k ×2 · 7,50 k · 10,0 k ×2 · 12,4 k ×2 · 20,0 k · 24,9 k · 49,9 k · 100 k · 1,00 M; dazu 10 Ω ×2 und 100 Ω ×2 mit 0,1 %. Kleine Sprungwiderstände 1–470 Ω (1 %). UT61E+ (DC mV ≈ 1 GΩ, DC V ≈ 10 MΩ). 2 Klinkenstecker mit Schraubanschluss, 3 Reedkontakte, 2 Magnete, Kippschalter, Steckbrett, Klemmen, AA-Batterien, optional Thermometer. Stufe 2 bei geringen Mehrkosten mitbestellen. Keine ADC-/Analog-Hardware, kein Oszilloskop kaufen. Kosten komplett ca. 160–230 €.
 
 ---
 
-## 6. Bisherige Abstimmung Claude ↔ ChatGPT
+## 6. Änderungsprotokoll
 
-| Punkt | Stand |
-|---|---|
-| Asymmetrischer Nadelweg ab SET | ChatGPT hat Claudes Fehler gefunden → korrigiert |
-| 0,69 Ω/Stufe | nur Mittelwert TA 2–3; Kennlinie offen |
-| 24-Bit-ΔΣ-ADC (z. B. ADS1220), ratiometrisch | Konsens; Endauswahl nach Messung |
-| 16-Bit-ADC | mit naheliegender Spannungsteilerschaltung zu grob (Formulierung präzisiert) |
-| Widerstandsgenauigkeit | Konsens 0,1 %; Original und Nachbau an **denselben** Widerständen → Absoluttoleranz hebt sich für die Gleichwertigkeit auf, Stabilität zählt |
-| Labortechnik (Keysight, Oszilloskop) | nicht für den Start nötig; Oszilloskop nur für „DC oder Pulse?“ (Makerspace/USB-Oszi) |
-| Akkulaufzeit wie Original | keine Anforderung |
-| Bluetooth + Batterie, Strombegrenzung an beiden Elektroden, Einzelfehlerbetrachtung (IEC 60601-1 als Orientierung) | Konsens |
-| Platinenfotos | optional, nur zerstörungsfrei; Schaltung nicht kopieren |
+### Gegenprüfung Nr. 3 (ChatGPT) – Umsetzung in r4
+| Nr. | Befund | Umsetzung |
+|---|---|---|
+| 1 | UT61E+-Eingangswiderstand bereichsabhängig; Wiederholung übernahm Felder unvollständig | Felder dmmModel/dmmRange/dmmInputOhm, Vorschlag 1 GΩ/10 MΩ (überschreibbar), Wiederholung übernimmt alle Felder |
+| 2 | Einkaufsliste erweitern | MESSUNG.md 1.1–1.5 |
+| 3 | Kontaktwiderstand | contactResistanceOhm, effectiveStepOhm, Warnung bei unbekanntem Rk |
+| 4 | Exportfelder | appVersion, sessionId, Gerät (versionRaw/model/serial) je Sitzung und Messung, loadType, resistorId, Messbedingungen, bdEnabled, completionReason, rx_index; Format v2, v1 importierbar |
+| 5 | offener Eingang | loadType open/short, 99999999 entfernt, 0 Ω erlaubt |
+| 6 | Parser akzeptierte „EF3Z“ | strikte Regex, SS-Auffälligkeiten gezählt, Fehlzeilen mit Originalzeile |
+| 7 | Messende hing an gültigen Zeilen | Timer, Watchdog, connection-lost, Teilmessungen, Zwischenspeicherung, Abbruch mit Speicherfrage |
+| 8 | IndexedDB | Transaktion überwacht, Statusanzeige, Einzel-Datensätze, Sperren während Aufnahme, Import-Prüfung und -Warnung |
+| 9 | Marker/Fehlzeilen im CSV | Ereigniszeilen, chronologisch; longGapsOver100ms in Zusammenfassung |
+| 10 | Sprungerkennung | Nachprüfung, Stabilität, adaptives Fenster, Zusammenfassen, Ausreißerschutz, Warnungen, erwartet/erkannt, synchrone Auswertung |
+| 11 | Sprungdauer | 150 s, geführter Ablauf mit geplanten Markern |
+| 12 | Kennlinienmodelle | MESSUNG.md Abschnitt 4 |
+| 13 | Empfindlichkeitsreihe | MESSUNG.md 3.2, Feld „Empfindlichkeit am Gerät“ |
+| 14 | Rate/Oszilloskop | Hinweise in App und MESSUNG.md 3.4/3.6 |
+| 15 | USB-Masse | Aussage korrigiert (App-Hinweis + MESSUNG.md) |
+| 16 | Testfälle | tests/meas_suite.js, 40/40 |
+
+### Frühere Prüfungen
+Nr. 2: asymmetrischer Nadelweg ab SET korrigiert; 0,69 Ω/Stufe als Mittelwert gekennzeichnet; 16-Bit-Aussage präzisiert; gleiche Widerstände für Original und Nachbau.
 
 ---
 
 ## 7. Nächste Schritte
-
-1. Besitzer bestellt Teile (Stufe 1 + kleine Widerstände + Verbindungsmaterial; Multimeter falls nötig).
-2. **Erste Messrunde:** Kennlinie offen, 1 k, 4,99 k, 10 k, 12,5 k, 49,9 k – je mit und ohne Multimeter inkl. Spannung; Messraten-Test 10 min; Sprünge 12,4 k + 100 Ω.
+1. Teile bestellen (MESSUNG.md 1).
+2. Erste Messrunde: offen; erweiterte Stufe 1 auf- und absteigend, je mit/ohne DMM; 30-min-Rauschmessung bei 12,5 k; Empfindlichkeitsreihe; Messraten-Test; Sprünge 12,4 k + 100 Ω geführt.
 3. Export (JSON + beide CSV) an ChatGPT und Claude.
-4. Auswertung: Messprinzip (Leerlaufspannung, Innenwiderstand, DC/Puls), Kennlinienmodell, lokale Auflösung, Rauschen → Auswahl der Analogschaltung.
-5. Danach Stufe 2, Körperbewegung, Auto-SET, BD-Zähler.
+4. Auswertung: Messprinzip (Leerlaufspannung, Innenwiderstand), Kennlinienmodell, lokale Auflösung, Rauschen → Auswahl der Analogschaltung; danach Oszilloskop (Makerspace), Körperbewegung, Auto-SET, BD-Zähler.
 
 Offene Fragen an den Prüfer:
-- Sind Exportformat und Statistik für die Auswertung vollständig, oder fehlen Felder?
-- Ist die Sprungerkennung (4.3) geeignet, oder sollen Rohdaten ausschließlich offline ausgewertet werden?
-- Welche zusätzlichen Messpunkte sind für die Unterscheidung der Kennlinienmodelle am aussagekräftigsten?
+- Ist die synchrone Sprungauswertung (Fenster 0,4·I vor / 0,4–0,9·I nach dem Signal, SE aus Einzeldifferenzen) methodisch ausreichend, oder soll die Autokorrelation in den Standardfehler eingehen?
+- Sind die Testfälle in `tests/meas_suite.js` aus Prüfersicht vollständig?
+- Ist die Reihenfolge der ersten Messrunde sinnvoll?

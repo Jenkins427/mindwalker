@@ -52,7 +52,7 @@ Modellkennungen im Programm: `2A`, `3A`, `40` (= mw4), `31`.
 Startsequenz: `2A`/`40` → `U`; `3A` → `U`, `R`; `31` → `SL` oder `SR`, dann `U`, `R`.
 
 ### Datenstrom Meter → PC [Code] [Gemessen]
-Jede Zeile hat **12 Zeichen + CR**:
+Jede Zeile hat **12 Zeichen + CR**. Die App prüft jede Zeile strikt mit `^[PO][0-9A-Fa-f]{11}$` (Prüfung jeder Zeile; `parseInt` allein würde z. B. „EF3Z“ teilweise akzeptieren):
 
 ```
 T NNNN SS F BBBB

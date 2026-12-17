@@ -202,7 +202,7 @@
 <button id="btnChrome" title="Bedienleisten ein-/ausblenden">☰</button>
 <button id="btnAudioOn" style="display:none;position:fixed;right:14px;bottom:70px;z-index:9;font-size:16px;padding:10px 14px" class="on">🔊 Ton/Video aktivieren</button>
 
-<dialog id="dlgMeas" style="width:96vw;max-width:1100px;height:92vh;padding:0">
+<dialog id="dlgMeas" style="width:97vw;max-width:1150px;height:94vh;padding:0">
  <div style="display:flex;flex-direction:column;height:100%">
   <div style="display:flex;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid #aaa;flex-wrap:wrap">
     <b style="font-size:16px;margin-right:8px">Mess-Assistent</b>
@@ -213,22 +213,40 @@
     <span id="measLive" style="margin-left:auto;font:12px Menlo,monospace"></span>
     <button id="btnMeasClose">Schließen</button>
   </div>
-  <div style="padding:6px 12px;background:#fde68a;font-size:13px"><b>Nur mit Ersatzwiderständen messen – keine Person an den Dosen.</b> Die Web-App speichert die Originalzeilen des Meters unverändert (keine Glättung). Messungen nur bei Batteriebetrieb des Meters.</div>
+  <div style="padding:6px 12px;background:#fde68a;font-size:13px"><b>Nur mit Ersatzwiderständen messen – keine Person an den Dosen.</b> Die Originalzeilen des Meters werden unverändert gespeichert (keine Glättung). Hinweis: Eine USB-Verbindung führt auch Masse – der Mac ist <b>nicht</b> galvanisch getrennt.
+    <span id="measSaveState" style="float:right;font-weight:600"></span></div>
   <div style="flex:1;overflow:auto;padding:12px">
 
+  <details id="measEnv" open style="margin-bottom:10px;border:1px solid #bbb;border-radius:6px;padding:6px 10px">
+    <summary><b>Messbedingungen</b> (gelten für alle folgenden Messungen, werden je Messung gespeichert)</summary>
+    <div class="mgrid" style="margin-top:8px">
+      <label>Batteriespannung Meter (V)<input id="eBatt" inputmode="decimal" placeholder="z. B. 3,12"></label>
+      <label>Raumtemperatur (°C)<input id="eTemp" inputmode="decimal" placeholder="z. B. 21,5"></label>
+      <label>Aufwärmzeit seit Einschalten (min)<input id="eWarm" inputmode="decimal" placeholder="z. B. 10"></label>
+      <label>Auto-SET am Meter<select id="eAutoSet"><option value="">unbekannt</option><option value="on">ein</option><option value="off">aus (Key_R beim Einschalten)</option></select></label>
+      <label>Körperbewegungs-Stufe<select id="eMove"><option value="">unbekannt</option><option value="b1">b1</option><option value="b2">b2</option><option value="b3">b3</option><option value="off">aus</option></select></label>
+      <label>Multimeter-Modell<input id="eDmmModel" value="UNI-T UT61E+"></label>
+    </div>
+  </details>
+
   <section class="mpane" id="pane-curve">
-    <p style="margin-top:0">Für jeden Widerstand: Werte eintragen, anklemmen, „Messpunkt aufnehmen“. Empfehlung: jeden Widerstand <b>einmal mit</b> angeschlossenem Multimeter (Spannung ablesen und eintragen) und <b>einmal ohne</b> messen – das Multimeter belastet den Messkreis.</p>
+    <p style="margin-top:0">Jeden Widerstand <b>einmal mit</b> angeschlossenem Multimeter (Spannung ablesen) und <b>einmal ohne</b> messen. Messbereich am Multimeter <b>manuell fest</b> einstellen. Der Eingangswiderstand hängt vom Bereich ab (UT61E+: DC mV ca. 1 GΩ, DC V ca. 10 MΩ) – Vorschlag prüfen und ggf. überschreiben.</p>
     <div class="mgrid">
+      <label>Last<select id="mLoad"><option value="resistor">Widerstand</option><option value="open">offen (nichts angeschlossen)</option><option value="short">Kurzschluss (0 Ω)</option></select></label>
+      <label>Widerstands-ID<input id="mResId" placeholder="z. B. R12k4-A"></label>
       <label>Nennwiderstand (Ω)<input id="mNom" inputmode="decimal" placeholder="z. B. 12400"></label>
-      <label>Gemessener Widerstand (Ω)<input id="mReal" inputmode="decimal" placeholder="mit Multimeter, ohne Meter"></label>
+      <label>Gemessener Widerstand (Ω)<input id="mReal" inputmode="decimal" placeholder="vorher, ausgebaut gemessen"></label>
       <label>Multimeter angeschlossen?<select id="mDmm"><option value="0">nein</option><option value="1">ja</option></select></label>
-      <label>Messspannung an der Buchse (V)<input id="mVolt" inputmode="decimal" placeholder="z. B. 0,8123"></label>
-      <label>Eingangswiderstand Multimeter (Ω)<input id="mDmmR" inputmode="decimal" value="10000000"></label>
+      <label>Multimeter-Messbereich<select id="mDmmRange"><option value="DC mV">DC mV (manuell)</option><option value="DC V">DC V (manuell)</option><option value="other">anderer</option></select></label>
+      <label>Eingangswiderstand Multimeter (Ω)<input id="mDmmR" inputmode="decimal" value="1000000000"></label>
+      <label>Messspannung an der Buchse (V)<input id="mVolt" inputmode="decimal" placeholder="z. B. 0,81234"></label>
       <label>TA-Anzeige am Gerät<input id="mTa" inputmode="decimal" placeholder="z. B. 3,05"></label>
+      <label>Empfindlichkeit am Gerät (Anzeige)<input id="mSensDev" inputmode="decimal" placeholder="nur zur Doku"></label>
       <label>Einschwingzeit (s)<input id="mSettle" inputmode="decimal" value="10"></label>
       <label>Messdauer (s)<input id="mDur" inputmode="decimal" value="30"></label>
-      <label style="grid-column:1/-1">Bemerkung<input id="mNote" placeholder="z. B. Batterien frisch, Raumtemperatur 21 °C"></label>
+      <label style="grid-column:1/-1">Bemerkung<input id="mNote" placeholder="z. B. 1. Durchgang aufsteigend"></label>
     </div>
+    <p id="mShortWarn" style="display:none;color:#b91c1c;font-weight:600">Kurzschluss erst messen, nachdem Leerlaufspannung und Innenwiderstand (offen + mehrere Widerstände) bestimmt sind.</p>
     <div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
       <button id="btnMeasPoint" class="on">Messpunkt aufnehmen</button>
       <button id="btnMeasAbort" disabled>Abbrechen</button>
@@ -238,30 +256,42 @@
   </section>
 
   <section class="mpane" id="pane-step" style="display:none">
-    <p style="margin-top:0">Aufbau: Grundwiderstand in Reihe mit einem kleinen Sprungwiderstand, der Reedkontakt überbrückt den Sprungwiderstand. Starten, dann mit dem Magneten im Abstand von einigen Sekunden schalten (z. B. 20× zu, 20× auf). Die Auswertung erkennt die Sprünge automatisch aus den Rohdaten.</p>
+    <p style="margin-top:0">Aufbau: Grundwiderstand in Reihe mit dem Sprungwiderstand; der Reedkontakt überbrückt den Sprungwiderstand. Im <b>geführten Ablauf</b> zeigt die App an, wann geschlossen/geöffnet wird; die vorgesehenen Zeitpunkte werden als Marker gespeichert (sie sind <i>nicht</i> die exakten physischen Schaltzeitpunkte).</p>
     <div class="mgrid">
+      <label>Ablauf<select id="sMode"><option value="guided">geführt (empfohlen)</option><option value="free">frei</option></select></label>
+      <label>Grundwiderstand-ID<input id="sBaseId" placeholder="z. B. R12k4-A"></label>
       <label>Grundwiderstand nominal (Ω)<input id="sBase" inputmode="decimal" placeholder="z. B. 12400"></label>
       <label>Grundwiderstand gemessen (Ω)<input id="sBaseReal" inputmode="decimal"></label>
+      <label>Sprungwiderstand-ID<input id="sStepId" placeholder="z. B. R100-A"></label>
       <label>Sprungwiderstand nominal (Ω)<input id="sStep" inputmode="decimal" placeholder="z. B. 100"></label>
       <label>Sprungwiderstand gemessen (Ω)<input id="sStepReal" inputmode="decimal"></label>
-      <label>Empfindlichkeit am Gerät (Anzeige)<input id="sSens" inputmode="decimal" placeholder="nur zur Doku"></label>
-      <label>Messdauer (s)<input id="sDur" inputmode="decimal" value="120"></label>
+      <label>Kontaktwiderstand Reed (Ω, optional)<input id="sRk" inputmode="decimal" placeholder="unbekannt lassen, wenn nicht gemessen"></label>
+      <label>Empfindlichkeit am Gerät (Anzeige)<input id="sSens" inputmode="decimal"></label>
+      <label class="sg">Zyklen (je 1× schließen + 1× öffnen)<input id="sCycles" inputmode="numeric" value="20"></label>
+      <label class="sg">Abstand zwischen Schaltvorgängen (s)<input id="sInt" inputmode="decimal" value="3"></label>
+      <label class="sg">Ruhephase am Anfang/Ende (s)<input id="sPlat" inputmode="decimal" value="15"></label>
+      <label class="sg">Signalton<select id="sBeep"><option value="1">ja</option><option value="0">nein</option></select></label>
+      <label class="sf">Messdauer (s)<input id="sDur" inputmode="decimal" value="150"></label>
+      <label class="sf">Erwartete Anzahl Sprünge<input id="sExp" inputmode="numeric" value="40"></label>
       <label style="grid-column:1/-1">Bemerkung<input id="sNote"></label>
     </div>
+    <p id="sInfo" style="font-size:13px;color:#333"></p>
     <div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
       <button id="btnStepStart" class="on">Aufzeichnung starten</button>
       <button id="btnStepMark">Markierung setzen (M)</button>
       <button id="btnStepStop" disabled>Stopp &amp; auswerten</button>
       <span id="sState" style="align-self:center;font-weight:600"></span>
     </div>
+    <div id="sCue" style="display:none;text-align:center;font:700 40px Arial;padding:18px;border-radius:10px;margin:6px 0"></div>
     <div id="sResult"></div>
     <div style="overflow:auto"><table class="mtab-t" id="mStepTable"></table></div>
   </section>
 
   <section class="mpane" id="pane-rate" style="display:none">
-    <p style="margin-top:0">Ermittelt die tatsächliche Datenrate des Meters (z. B. 62,5 oder 64 Zeilen/s). Ein beliebiger fester Widerstand angeklemmt lassen und das Gerät nicht berühren.</p>
+    <p style="margin-top:0">Ermittelt die mittlere Datenrate des Meters über die Gesamtdauer (z. B. 62,5 oder 64 Zeilen/s). Festen Widerstand angeklemmt lassen, Gerät nicht berühren. Zeitstempel = Ankunft im Browser; die interne ADC-Abtastrate ist daraus nicht ableitbar.</p>
     <div class="mgrid">
       <label>Dauer (min)<input id="rDur" inputmode="decimal" value="10"></label>
+      <label>Widerstands-ID<input id="rResId"></label>
       <label>Angeklemmter Widerstand (Ω)<input id="rRes" inputmode="decimal"></label>
     </div>
     <div style="display:flex;gap:8px;margin:10px 0">
@@ -273,13 +303,13 @@
   </section>
 
   <section class="mpane" id="pane-data" style="display:none">
-    <p style="margin-top:0">Alle Messungen dieser Sitzung (werden im Browser zwischengespeichert). Export enthält sämtliche Einzelwerte mit Zeitstempel, Originalzeile, Typ, Rohwert, Empfindlichkeitsfeld, Flags und BD-Zähler sowie alle Metadaten.</p>
+    <p style="margin-top:0">Alle Messungen dieser Sitzung. Jede Messung wird nach Abschluss einzeln im Browser gespeichert, laufende Aufnahmen alle 30 s zwischengespeichert. Trotzdem nach jeder Messrunde exportieren.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button id="btnExpJson" class="on">Alles als JSON</button>
       <button id="btnExpSumCsv">Zusammenfassung als CSV</button>
       <button id="btnExpRawCsv">Alle Einzelwerte als CSV</button>
       <button id="btnMeasImport">JSON laden…</button>
-      <button id="btnMeasClear">Sitzung leeren</button>
+      <button id="btnMeasNew">Neue Sitzung</button>
       <input type="file" id="measImportFile" accept=".json" hidden>
     </div>
     <div id="mSessionInfo" style="font-size:13px"></div>
@@ -436,8 +466,9 @@ function applySample(s){
 // parse one protocol line "PNNNNSSFBBBB"
 function parseLine(line){
   if (line.startsWith("V,MW")) { handleVersion(line); return null; }
-  if (line.length !== 12) return "err";
-  const t = line[0]; if (t !== "P" && t !== "O") return "err";
+  // strict check of the whole line: type P/O and exactly 11 hex digits (parseInt alone would accept "EF3Z")
+  if (!/^[PO][0-9A-Fa-f]{11}$/.test(line)) return "err";
+  const t = line[0];
   const d = line.slice(1);
   const n = parseInt(d.slice(0,4),16), s2 = parseInt(d.slice(4,6),16),
         f = parseInt(d.slice(6,7),16), b = parseInt(d.slice(7,11),16);
@@ -471,7 +502,7 @@ setInterval(diagRender, 300);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 let lineBuf = "", versionWaiter = null, linesThisFrame = 0;
-let rawChunkLog = 0;
+let rawChunkLog = 0, rxCounter = 0;   // rxCounter: running number of every received meter line
 function onText(txt){
   diag.bytes += txt.length;
   if (rawChunkLog < 30){ rawChunkLog++; dlog("RAW " + JSON.stringify(txt) + "  hex: " + [...txt].map(c=>c.charCodeAt(0).toString(16).padStart(2,"0")).join(" ")); }
@@ -482,7 +513,8 @@ function onText(txt){
       if (line.startsWith("V,MW") && versionWaiter){ handleVersion(line); versionWaiter(line); versionWaiter = null; continue; }
       if (st.mode !== "live") continue;
       const r = parseLine(line);
-      measCapture(line, r);
+      rxCounter++;
+      measCapture(line, r, rxCounter);
       diag.nLines++; if (diag.nLines <= 60 || diag.nLines % 50 === 0 || r === "err") dlog("<< " + line + (r === "err" ? "   [nicht erkannt]" : ""));
       if (r === "err"){ diag.nErr++; st.inputOk = false; setStatus("Eingabefehler"); flashLed("lag", 300); continue; }
       if (r){ linesThisFrame++; if (!st.inputOk) setStatus(`Verbunden: mindwalker ${st.model || "?"} – Eingang OK`); st.inputOk = true; st.lastLineAt = performance.now(); applySample(r); }
@@ -527,6 +559,7 @@ async function connect(){
 }
 
 async function disconnect(){
+  if (typeof meas !== "undefined" && meas.cap) measFinish("connection-lost");
   st.mode = "idle";
   try { if (reader){ await reader.cancel(); reader.releaseLock(); } } catch(e){}
   try { if (writer){ writer.releaseLock(); } } catch(e){}
@@ -1344,242 +1377,514 @@ setInterval(() => { if (live.role === "viewer" && st.mode === "remote" && perfor
 window.addEventListener("beforeunload", () => { if (live.role === "sender") stopSharing(); if (live.role === "viewer") stopWatching(true); });
 
 // ====================================================================
-// Measurement assistant: characterises the original meter with test resistors.
-// It records the meter's lines exactly as received (no smoothing, no conversion);
-// statistics are computed from the unchanged 16-bit raw values.
+// Measurement assistant (format version 2): characterises the original meter with
+// test resistors. Every meter line is stored exactly as received (no smoothing,
+// no conversion). Statistics and step analyses only read these raw values.
 // ====================================================================
-const MEAS_VERSION = 1;
-const meas = {
-  session:null,        // { version, created, device, app, points:[] }
-  cap:null,            // running capture { kind, t0, samples:[], errors, marks:[], until, settleUntil, ... }
-};
-function measNewSession(){
-  return { format:"mindwalker-measurement", version:MEAS_VERSION, created:new Date().toISOString(),
-    device:{ version:st.version || "", model:st.model || "" }, app:{ url:location.href.split("#")[0], userAgent:navigator.userAgent }, points:[] };
+const APP_VERSION = "2026-12-17-r4";
+const MEAS_FORMAT = "mindwalker-measurement", MEAS_VERSION = 2;
+const SAMPLE_FIELDS = ["rx_index","t_ms","line","type","raw","ss_field","flags","bd_field"];
+const meas = { session:null, cap:null, saveOk:true };
+const num = v => { if (v === null || v === undefined) return null; const t = String(v).trim().replace(",", "."); if (t === "") return null; const x = Number(t); return Number.isFinite(x) ? x : null; };
+const f2 = (v, d=2) => v === null || v === undefined || !Number.isFinite(v) ? "–" : v.toFixed(d);
+const uid = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return [...a].map(x => x.toString(16).padStart(2,"0")).join(""); };
+function deviceInfo(){
+  const v = st.version || "", m = v.match(/^V,MW([0-9A-Z]{2})([0-9A-Za-z]*)/);
+  return { versionRaw:v || null, model:m ? m[1] : (st.model || null), serial:m && m[2] ? m[2] : null };
 }
-// --- persistence (IndexedDB, falls back silently) ---
-function measDb(){ return new Promise((res, rej) => { const r = indexedDB.open("mindwalker-meas", 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-async function measSave(){ try { const db = await measDb(); db.transaction("s","readwrite").objectStore("s").put(meas.session, "current"); } catch(_){} }
-async function measLoad(){ try { const db = await measDb(); return await new Promise(res => { const q = db.transaction("s").objectStore("s").get("current"); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(_){ return null; } }
+function measNewSession(){
+  return { format:MEAS_FORMAT, version:MEAS_VERSION, sessionId:uid(), created:new Date().toISOString(), appVersion:APP_VERSION,
+    device:deviceInfo(), app:{ url:location.href.split("#")[0], userAgent:navigator.userAgent }, points:[] };
+}
+function envMeta(){
+  return { batteryVoltage:num($("eBatt").value), temperatureC:num($("eTemp").value), warmupMinutes:num($("eWarm").value),
+    autoSetEnabled:$("eAutoSet").value === "" ? null : $("eAutoSet").value === "on", movementLevel:$("eMove").value || null, dmmModel:$("eDmmModel").value.trim() || null };
+}
 
-// --- capture hook, called for every line from the meter (also unparseable ones) ---
-function measCapture(line, r){
+// ---------- storage: IndexedDB, one record per measurement, errors shown ----------
+let measDbP = null;
+function measDb(){
+  return measDbP ||= new Promise((res, rej) => { const r = indexedDB.open("mindwalker-meas-v2", 1);
+    r.onupgradeneeded = () => { const db = r.result; db.createObjectStore("meta"); db.createObjectStore("points"); db.createObjectStore("partial"); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+function measTx(store, fn){
+  return measDb().then(db => new Promise((res, rej) => {
+    const tx = db.transaction(store, "readwrite"); fn(tx.objectStore(store));
+    tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error || new Error("Schreibfehler")); tx.onabort = () => rej(tx.error || new Error("Transaktion abgebrochen"));
+  }));
+}
+function setSaveState(ok, text){
+  meas.saveOk = ok; const el = $("measSaveState"); if (!el) return;
+  el.textContent = text; el.style.color = ok ? "#166534" : "#b91c1c";
+}
+async function measSaveMeta(){
+  const { points, ...meta } = meas.session;
+  try { await measTx("meta", s => s.put(meta, "session")); setSaveState(true, "Gespeichert ✓"); }
+  catch(e){ setSaveState(false, "Speichern fehlgeschlagen – bitte „Alles als JSON“ exportieren (" + e.message + ")"); }
+}
+async function measSavePoint(p){
+  try { await measTx("points", s => s.put(p, p.id)); setSaveState(true, "Gespeichert ✓ (Messung #" + p.id + ")"); }
+  catch(e){ setSaveState(false, "Speichern fehlgeschlagen – bitte „Alles als JSON“ exportieren (" + e.message + ")"); }
+}
+async function measDeletePoint(id){ try { await measTx("points", s => s.delete(id)); } catch(e){ setSaveState(false, "Löschen nicht gespeichert: " + e.message); } }
+async function measReplaceAll(){
+  try { await measTx("points", s => { s.clear(); for (const p of meas.session.points) s.put(p, p.id); }); await measSaveMeta(); }
+  catch(e){ setSaveState(false, "Speichern fehlgeschlagen – bitte JSON exportieren (" + e.message + ")"); }
+}
+async function measLoadAll(){
+  try {
+    const db = await measDb();
+    const get = (store, key) => new Promise(res => { const q = db.transaction(store).objectStore(store).get(key); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); });
+    const all = store => new Promise(res => { const q = db.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); });
+    const meta = await get("meta", "session"); if (!meta) return null;
+    const pts = (await all("points")).sort((a,b) => a.id - b.id);
+    return { ...meta, points:pts };
+  } catch(e){ setSaveState(false, "Gespeicherte Messungen nicht lesbar: " + e.message); return null; }
+}
+async function measSavePartial(){
+  const c = meas.cap; if (!c) return;
+  try { await measTx("partial", s => s.put({ sessionId:meas.session.sessionId, savedAt:new Date().toISOString(), cap:measCapSnapshot(c) }, "current"));
+        setSaveState(true, "Zwischengespeichert ✓ (" + c.samples.length + " Werte)"); }
+  catch(e){ setSaveState(false, "Zwischenspeichern fehlgeschlagen: " + e.message); }
+}
+async function measClearPartial(){ try { await measTx("partial", s => s.delete("current")); } catch(_){} }
+async function measGetPartial(){ try { const db = await measDb(); return await new Promise(res => { const q = db.transaction("partial").objectStore("partial").get("current"); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(_){ return null; } }
+function measCapSnapshot(c){ const { timer, ...rest } = c; return rest; }
+
+// ---------- capture ----------
+// called for every received meter line (valid or not) with its running receive number
+function measCapture(line, r, rx){
   const c = meas.cap; if (!c) return;
   const now = performance.now();
+  c.lastRxAt = now;
+  if (c.gapOpen){ c.gaps.push({ from_ms:c.gapOpen, to_ms:+(now - c.t0).toFixed(3) }); c.gapOpen = null; }
   if (now < c.settleUntil) return;
-  if (r === "err" || !r){ c.errors.push([Math.round((now - c.t0) * 1000) / 1000, line]); return; }
-  // fields exactly as sent: type, raw, SS (sens*2), flags, BD*10
-  c.samples.push([Math.round((now - c.t0) * 1000) / 1000, line, line[0], parseInt(line.slice(1,5),16), parseInt(line.slice(5,7),16), parseInt(line.slice(7,8),16), parseInt(line.slice(8,12),16)]);
-  if (c.until && now >= c.until) measFinish();
+  const t = Math.round((now - c.t0) * 1000) / 1000;
+  if (r === "err" || !r){ c.errors.push([rx, t, line]); return; }
+  c.samples.push([rx, t, line, line[0], parseInt(line.slice(1,5),16), parseInt(line.slice(5,7),16), parseInt(line.slice(7,8),16), parseInt(line.slice(8,12),16)]);
 }
-// --- statistics on the raw values (no filtering) ---
-function measStats(samples){
-  const raw = samples.map(s => s[3]), n = raw.length;
-  if (!n) return { n:0 };
-  const sorted = [...raw].sort((a,b) => a-b);
-  const mean = raw.reduce((a,b) => a+b, 0) / n;
-  const median = n % 2 ? sorted[(n-1)/2] : (sorted[n/2-1] + sorted[n/2]) / 2;
-  const std = Math.sqrt(raw.reduce((a,b) => a + (b-mean)**2, 0) / Math.max(1, n-1));
-  // drift: least squares slope raw over time, in raw steps per minute
-  const t = samples.map(s => s[0] / 60000), tm = t.reduce((a,b) => a+b, 0) / n;
-  let sxy = 0, sxx = 0; for (let i = 0; i < n; i++){ sxy += (t[i]-tm)*(raw[i]-mean); sxx += (t[i]-tm)**2; }
-  const drift = sxx ? sxy / sxx : 0;
-  const dur = (samples[n-1][0] - samples[0][0]) / 1000;
-  const rate = dur > 0 ? (n - 1) / dur : 0;
-  const sens = [...new Set(samples.map(s => s[4]))], flags = [...new Set(samples.map(s => s[5]))];
-  const bd = samples[n-1][6], oLines = samples.filter(s => s[2] === "O").length;
-  return { n, mean, median, std, min:sorted[0], max:sorted[n-1], p2p:sorted[n-1]-sorted[0], driftPerMin:drift, durationS:dur, rateHz:rate,
-    sensFields:sens, flagValues:flags, bd10Last:bd, oLines, taFromMean:calcTA(Math.round(mean)) };
-}
-const num = v => { const x = parseFloat(String(v).replace(",", ".")); return Number.isFinite(x) ? x : null; };
-const f2 = (v, d=2) => v === null || v === undefined || !Number.isFinite(v) ? "–" : v.toFixed(d);
-
-// --- start/stop ---
-function measStart(kind, opts){
-  if (st.mode !== "live"){ alertMeas("Bitte zuerst „Mit Meter verbinden“. Der Mess-Assistent arbeitet nur mit dem echten Gerät."); return false; }
-  if (meas.cap){ alertMeas("Es läuft bereits eine Messung."); return false; }
+// timer independent of incoming data: duration, watchdog, connection, autosave
+setInterval(() => {
+  const c = meas.cap; if (!c) return;
   const now = performance.now();
-  meas.cap = { kind, opts, t0: now + (opts.settleS || 0) * 1000, settleUntil: now + (opts.settleS || 0) * 1000,
-    until: opts.durS ? now + ((opts.settleS || 0) + opts.durS) * 1000 : 0, samples:[], errors:[], marks:[], startedIso:new Date().toISOString() };
+  if (st.mode !== "live"){ measFinish("connection-lost"); return; }
+  if (now >= c.settleUntil){
+    const silent = now - c.lastRxAt;
+    if (silent > 1000 && !c.gapOpen) c.gapOpen = +((c.lastRxAt - c.t0)).toFixed(3);
+    if (silent > 15000){ measFinish("no-data"); return; }
+  }
+  if (c.until && now >= c.until){ measFinish("completed"); return; }
+  if (now - c.lastPartialSave > 30000){ c.lastPartialSave = now; measSavePartial(); }
+}, 200);
+
+function measStart(kind, opts){
+  if (st.mode !== "live"){ measMsg("Bitte zuerst „Mit Meter verbinden“. Der Mess-Assistent arbeitet nur mit dem echten Gerät."); return false; }
+  if (meas.cap){ measMsg("Es läuft bereits eine Messung."); return false; }
+  if (!measCheckDevice()) return false;
+  const now = performance.now(), settle = (opts.settleS || 0) * 1000;
+  meas.cap = { kind, opts, t0: now + settle, settleUntil: now + settle, until: opts.durS ? now + settle + opts.durS * 1000 : 0,
+    samples:[], errors:[], marks:[], gaps:[], gapOpen:null, lastRxAt:now, lastPartialSave:now, startedIso:new Date().toISOString(), rxStart:rxCounter };
+  measButtons(true);
   return true;
 }
-function alertMeas(t){ const el = $("mState"); el.textContent = t; $("sState").textContent = t; $("rState").textContent = t; }
-function measFinish(aborted){
+function measButtons(running){
+  ["btnMeasPoint","btnStepStart","btnRateStart","btnMeasImport","btnMeasNew"].forEach(id => $(id).disabled = running);
+  ["btnMeasAbort","btnStepStop","btnRateStop"].forEach(id => $(id).disabled = !running);
+}
+function measMsg(t){ for (const id of ["mState","sState","rState"]) $(id).textContent = t; }
+// reasons: completed · stopped-manually · aborted-saved · aborted-discarded · connection-lost · no-data · recovered
+function measFinish(reason){
   const c = meas.cap; if (!c) return; meas.cap = null;
-  ["btnMeasPoint","btnStepStart","btnRateStart"].forEach(id => $(id).disabled = false);
-  ["btnMeasAbort","btnStepStop","btnRateStop"].forEach(id => $(id).disabled = true);
-  if (aborted){ alertMeas("Abgebrochen."); return; }
-  const stats = measStats(c.samples);
-  const point = { id: (meas.session.points.at(-1)?.id || 0) + 1, kind:c.kind, started:c.startedIso, ...c.opts.meta,
-    settleS:c.opts.settleS || 0, durationSetS:c.opts.durS || null, stats, errors:c.errors, marks:c.marks,
-    sampleFields:["t_ms","line","type","raw","ss_field","flags","bd_field"], samples:c.samples };
-  if (c.kind === "step") point.stepAnalysis = measStepAnalysis(c.samples, point);
-  if (c.kind === "rate") point.rateAnalysis = measRateAnalysis(c.samples);
-  meas.session.points.push(point); measSave(); measRender();
-  const msg = `Fertig: ${stats.n} Werte, Mittel ${f2(stats.mean)} · Std ${f2(stats.std)} · ${f2(stats.rateHz)} Zeilen/s`;
-  alertMeas(msg);
+  guidedStop(); measButtons(false); measClearPartial();
+  if (c.gapOpen) c.gaps.push({ from_ms:c.gapOpen, to_ms:+(performance.now() - c.t0).toFixed(3) });
+  if (reason === "aborted-discarded"){ measMsg("Abgebrochen, nichts gespeichert."); return; }
+  const point = measBuildPoint(c, reason);
+  meas.session.points.push(point); measSavePoint(point); measSaveMeta(); measRender();
+  const s = point.stats;
+  measMsg((point.incomplete ? "Unvollständig (" + reason + "): " : "Fertig: ") + `${s.n} Werte, Mittel ${f2(s.mean)} · Std ${f2(s.std)} · ${f2(s.rateHz)} Zeilen/s`);
+  if (point.kind === "step") showStepResult(point);
 }
-// --- step detection (on raw values, analysis only – the stored data stay unchanged) ---
-function measStepAnalysis(s, point){
-  const raw = s.map(x => x[3]), n = raw.length, W = 24, G = 6;
-  if (n < 2*W + 2*G + 4) return { steps:[] };
-  const med = a => { const b = [...a].sort((x,y) => x-y), m = b.length; return m % 2 ? b[(m-1)/2] : (b[m/2-1] + b[m/2]) / 2; };
-  // noise from the first plateau
-  const noise = Math.max(0.5, Math.sqrt(raw.slice(0, W).reduce((a,v,_,arr) => { const m = arr.reduce((p,q)=>p+q,0)/arr.length; return a + (v-m)**2; }, 0) / W));
-  const thr = Math.max(3, 6 * noise);
-  const steps = []; let i = W + G;
-  while (i < n - W - G){
-    const before0 = med(raw.slice(i - W - G, i - G)), after0 = med(raw.slice(i + G, i + G + W));
-    const d0 = after0 - before0;
-    if (Math.abs(d0) >= thr){
-      // exact transition = first sample beyond the midpoint between the two levels
-      let tIdx = -1;
-      for (let k = Math.max(1, i - G); k < Math.min(n, i + W + 2*G); k++){ if ((raw[k] - before0) / d0 >= 0.5){ tIdx = k; break; } }
-      if (tIdx < W + G || tIdx > n - W - G - 1){ i++; continue; }
-      const before = med(raw.slice(tIdx - W - G, tIdx - G)), after = med(raw.slice(tIdx + G, tIdx + G + W)), d = after - before;
-      let k10 = -1, k90 = -1;
-      for (let k = tIdx - G; k <= tIdx + G; k++){ const fr = (raw[k] - before) / d; if (k10 < 0 && fr >= 0.1) k10 = k; if (k90 < 0 && fr >= 0.9){ k90 = k; break; } }
-      steps.push({ index:tIdx, t_ms:s[tIdx][0], before, after, delta:d, direction: d < 0 ? "Rohwert sinkt" : "Rohwert steigt",
-        rise10to90Samples: (k10 >= 0 && k90 >= 0) ? k90 - k10 : null });
-      i = tIdx + W + G + 1;   // next "before" window starts after this transition
-      continue;
-    } else i++;
-  }
-  const stepOhm = num(point.stepReal) ?? num(point.stepNominal);
-  const down = steps.filter(x => x.delta < 0).map(x => -x.delta), up = steps.filter(x => x.delta > 0).map(x => x.delta);
-  const avg = a => a.length ? a.reduce((p,q) => p+q, 0) / a.length : null;
-  const sd = a => { if (a.length < 2) return null; const m = avg(a); return Math.sqrt(a.reduce((p,q) => p + (q-m)**2, 0) / (a.length - 1)); };
-  const all = [...down, ...up], mAll = avg(all);
-  const rise = steps.map(x => x.rise10to90Samples).filter(x => x !== null);
-  return { threshold:thr, noiseStd:noise, steps, nDown:down.length, nUp:up.length, meanDeltaDown:avg(down), meanDeltaUp:avg(up), sdDelta:sd(all),
-    rawStepsPerOhm: (mAll && stepOhm) ? mAll / stepOhm : null, ohmPerRawStep: (mAll && stepOhm) ? stepOhm / mAll : null, meanRiseSamples:avg(rise) };
-}
-function measRateAnalysis(s){
-  const n = s.length; if (n < 2) return {};
-  const dur = (s[n-1][0] - s[0][0]) / 1000;
-  // arrival gaps show the USB packet timing, not the meter's internal timing
-  const gaps = []; for (let i = 1; i < n; i++) gaps.push(s[i][0] - s[i-1][0]);
-  const big = gaps.filter(g => g > 100).length;
-  return { lines:n, durationS:dur, rateHz:(n-1)/dur, longGapsOver100ms:big,
-    note:"Zeitstempel = Ankunft im Browser (USB-Pakete ca. 16 ms). Die mittlere Rate über die gesamte Dauer ist trotzdem genau." };
+function measBuildPoint(c, reason){
+  const flagsBd = c.samples.filter(x => x[6] & 8).length;
+  const point = { id:(meas.session.points.at(-1)?.id || 0) + 1, sessionId:meas.session.sessionId, appVersion:APP_VERSION, kind:c.kind,
+    started:c.startedIso, ended:new Date().toISOString(), completionReason:reason, incomplete:!["completed","stopped-manually"].includes(reason),
+    device:deviceInfo(), ...envMeta(), ...c.opts.meta,
+    bdEnabled: c.samples.length ? flagsBd > c.samples.length / 2 : null,
+    settleS:c.opts.settleS || 0, durationSetS:c.opts.durS || null, rxIndexStart:c.rxStart,
+    stats:measStats(c.samples), gaps:c.gaps, errors:c.errors, marks:c.marks, sampleFields:SAMPLE_FIELDS, samples:c.samples };
+  if (c.kind === "step"){ point.stepAuto = measStepAuto(c.samples, point); point.stepSync = measStepSync(c.samples, point); }
+  if (c.kind === "rate") point.rateAnalysis = measRateAnalysis(c.samples, c.gaps);
+  return point;
 }
 
-// --- rendering ---
+// ---------- statistics (raw values only) ----------
+function measStats(samples){
+  const n = samples.length;
+  const base = { n, mean:null, median:null, std:null, min:null, max:null, p2p:null, driftPerMin:null, durationS:null, rateHz:null,
+    sensFields:[], flagValues:[], bd10Last:null, oLines:0, ssAnomalies:0, taFromMean:null };
+  if (!n) return base;
+  const raw = samples.map(s => s[4]);
+  let sum = 0, mn = Infinity, mx = -Infinity; for (const v of raw){ sum += v; if (v < mn) mn = v; if (v > mx) mx = v; }
+  const mean = sum / n, sorted = Float64Array.from(raw).sort();
+  const median = n % 2 ? sorted[(n-1)/2] : (sorted[n/2-1] + sorted[n/2]) / 2;
+  let ss = 0; for (const v of raw) ss += (v - mean) ** 2;
+  const dur = (samples[n-1][1] - samples[0][1]) / 1000;
+  let drift = null;
+  if (n >= 2 && dur > 0){
+    let tm = 0; for (const s of samples) tm += s[1]; tm /= n;
+    let sxy = 0, sxx = 0; for (let i = 0; i < n; i++){ const dt = (samples[i][1] - tm) / 60000; sxy += dt * (raw[i] - mean); sxx += dt * dt; }
+    drift = sxx > 0 ? sxy / sxx : null;
+  }
+  const sens = new Set(), flags = new Set(); let o = 0, anom = 0;
+  for (const s of samples){ sens.add(s[5]); flags.add(s[6]); if (s[3] === "O") o++; if ((s[5] & 1) || s[5] > 0x7E) anom++; }
+  return { n, mean, median, std: n >= 2 ? Math.sqrt(ss / (n-1)) : null, min:mn, max:mx, p2p:mx - mn, driftPerMin:drift,
+    durationS:dur, rateHz: n >= 2 && dur > 0 ? (n - 1) / dur : null, sensFields:[...sens], flagValues:[...flags], bd10Last:samples[n-1][7],
+    oLines:o, ssAnomalies:anom, taFromMean:calcTA(Math.round(mean)) };
+}
+
+// ---------- step analysis ----------
+function stepOhms(p){
+  const Rs = num(p.stepReal) ?? num(p.stepNominal), Rk = num(p.contactResistanceOhm);
+  if (Rs === null) return { Rs:null, eff:null, rkKnown:false };
+  return { Rs, eff: Rk !== null ? Rs - (Rs * Rk) / (Rs + Rk) : Rs, rkKnown: Rk !== null };
+}
+const median = a => { if (!a.length) return null; const b = Float64Array.from(a).sort(), m = b.length; return m % 2 ? b[(m-1)/2] : (b[m/2-1] + b[m/2]) / 2; };
+const mean = a => a.length ? a.reduce((p,q) => p+q, 0) / a.length : null;
+const sdev = a => { if (a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((p,q) => p + (q-m)**2, 0) / (a.length - 1)); };
+// automatic detection of larger steps (pre-evaluation only; small steps -> synchronous analysis or offline)
+function measStepAuto(s, p){
+  const raw = s.map(x => x[4]), n = raw.length, W = 24, G = 6, warnings = [];
+  const exp = p.expectedSteps ?? null;
+  const out = { method:"auto", window:W, gap:G, steps:[], warnings, expectedSteps:exp };
+  if (n < 2*W + 2*G + 4){ warnings.push("zu wenige Messwerte"); return out; }
+  // noise from the initial quiet phase (guided: up to the first planned switch, else first 2 s)
+  const firstEv = (p.marks || []).find(m => m.kind === "planned");
+  const quietEnd = firstEv ? s.findIndex(x => x[1] >= firstEv.t_ms) : Math.min(n >> 2, 128);
+  const quiet = raw.slice(0, Math.max(16, quietEnd > 0 ? quietEnd : 128));
+  const noise = Math.max(0.5, sdev(quiet) ?? 0.5);
+  const thr = Math.max(3, 6 * noise);
+  Object.assign(out, { noiseStd:noise, threshold:thr, quietSamples:quiet.length });
+  let i = W + G;
+  while (i < n - W - G){
+    const b0 = median(raw.slice(i - W - G, i - G)), a0 = median(raw.slice(i + G, i + G + W)), d0 = a0 - b0;
+    if (Math.abs(d0) < thr || d0 === 0){ i++; continue; }
+    let tIdx = -1;
+    // two consecutive values beyond the midpoint, so a single outlier cannot fix the transition point
+    for (let k = Math.max(1, i - G); k < Math.min(n - 1, i + W + 2*G); k++){ if ((raw[k] - b0) / d0 >= 0.5 && (raw[k+1] - b0) / d0 >= 0.5){ tIdx = k; break; } }
+    if (tIdx < W + G || tIdx > n - W - G - 1){ i++; continue; }
+    const bw = raw.slice(tIdx - W - G, tIdx - G), aw = raw.slice(tIdx + G, tIdx + G + W);
+    const before = median(bw), after = median(aw), d = after - before;
+    if (Math.abs(d) < thr || d === 0){ i++; continue; }                     // re-check after re-centring
+    const stable = (sdev(bw) ?? 0) <= 3 * noise + 1 && (sdev(aw) ?? 0) <= 3 * noise + 1;
+    let k10 = null, k90 = null;                                              // adaptive rise window ±W
+    for (let k = Math.max(0, tIdx - W); k <= Math.min(n - 1, tIdx + W); k++){ const fr = (raw[k] - before) / d; if (k10 === null && fr >= 0.1) k10 = k; if (k10 !== null && fr >= 0.9){ k90 = k; break; } }
+    out.steps.push({ index:tIdx, rx_index:s[tIdx][0], t_ms:s[tIdx][1], before, after, delta:d, stablePlateaus:stable, rise10to90Samples: k10 !== null && k90 !== null ? k90 - k10 : null });
+    i = tIdx + W + G + 1;
+  }
+  // slow transitions (longer than the window) appear as several partial steps in the same direction: merge them
+  const merged = [];
+  for (const st1 of out.steps){
+    const last = merged.at(-1);
+    if (last && Math.sign(last.delta) === Math.sign(st1.delta) && st1.index - last.index <= 2 * (W + G)){
+      last.after = st1.after; last.delta = last.after - last.before; last.mergedParts = (last.mergedParts || 1) + 1; last.endIndex = st1.index;
+      last.stablePlateaus = last.stablePlateaus && st1.stablePlateaus;
+      let k10 = null, k90 = null;
+      for (let k = Math.max(0, last.index - W); k <= Math.min(n - 1, st1.index + W); k++){ const fr = (raw[k] - last.before) / last.delta; if (k10 === null && fr >= 0.1) k10 = k; if (k10 !== null && fr >= 0.9){ k90 = k; break; } }
+      last.rise10to90Samples = k10 !== null && k90 !== null ? k90 - k10 : null;
+    } else merged.push({ ...st1 });
+  }
+  if (merged.some(x => x.mergedParts)) warnings.push("langsame Übergänge zusammengefasst");
+  out.steps = merged;
+  const down = out.steps.filter(x => x.delta < 0).map(x => -x.delta), up = out.steps.filter(x => x.delta > 0).map(x => x.delta), all = [...down, ...up];
+  const { Rs, eff, rkKnown } = stepOhms(p), mAll = mean(all);
+  Object.assign(out, { detected:out.steps.length, nDown:down.length, nUp:up.length, meanDeltaDown:mean(down), meanDeltaUp:mean(up), sdDelta:sdev(all),
+    stepOhm:Rs, effectiveStepOhm:eff, contactResistanceKnown:rkKnown,
+    rawStepsPerOhm: mAll && eff ? mAll / eff : null, ohmPerRawStep: mAll && eff ? eff / mAll : null,
+    meanRiseSamples: mean(out.steps.map(x => x.rise10to90Samples).filter(x => x !== null)) });
+  if (exp !== null && out.detected !== exp) warnings.push(`erwartet ${exp}, erkannt ${out.detected} Sprünge`);
+  if (out.steps.some(x => !x.stablePlateaus)) warnings.push("unruhige Plateaus bei einzelnen Sprüngen");
+  if (!rkKnown) warnings.push("Kontaktwiderstand unbekannt – Sprung als Nennwert angesetzt, nicht als nachgewiesene 0 Ω");
+  if (Rs !== null && thr > 0) warnings.push(`Erkennungsschwelle ${thr.toFixed(1)} Stufen: kleinere Sprünge werden automatisch nicht erkannt – das bedeutet NICHT, dass das Meter sie nicht auflöst (siehe synchrone Auswertung)`);
+  return out;
+}
+// synchronous analysis at known switching times (planned cues or manual markers):
+// compares the means of stable sections before and after each switch; works below the auto threshold
+function measStepSync(s, p){
+  const ev = (p.marks || []).filter(m => m.kind === "planned");
+  const evs = ev.length ? ev : (p.marks || []).filter(m => m.kind === "manual").map((m, k) => ({ ...m, action: k % 2 ? "open" : "close" }));
+  const out = { method:"sync", source: ev.length ? "planned" : "manual", events:[] };
+  if (evs.length < 2) { out.note = "keine Schaltzeitpunkte – synchrone Auswertung nicht möglich"; return out; }
+  const iv = p.intervalS ? p.intervalS * 1000 : median(evs.slice(1).map((e, k) => e.t_ms - evs[k].t_ms));
+  const t = s.map(x => x[1]), raw = s.map(x => x[4]);
+  const win = (a, b) => { const v = []; for (let k = 0; k < t.length; k++) if (t[k] >= a && t[k] < b) v.push(raw[k]); return v; };
+  for (const e of evs){
+    const bv = win(e.t_ms - 0.4 * iv, e.t_ms), av = win(e.t_ms + 0.4 * iv, e.t_ms + 0.9 * iv);
+    if (bv.length < 5 || av.length < 5) continue;
+    out.events.push({ t_ms:e.t_ms, action:e.action, nBefore:bv.length, nAfter:av.length, meanBefore:mean(bv), meanAfter:mean(av), delta:mean(av) - mean(bv) });
+  }
+  const dc = out.events.filter(x => x.action === "close").map(x => x.delta), dop = out.events.filter(x => x.action === "open").map(x => x.delta);
+  const st1 = a => ({ n:a.length, mean:mean(a), sd:sdev(a), se: a.length >= 2 ? sdev(a) / Math.sqrt(a.length) : null });
+  out.close = st1(dc); out.open = st1(dop);
+  // magnitude of one step from both directions; t-value against zero
+  const mag = (out.open.mean !== null && out.close.mean !== null) ? (out.open.mean - out.close.mean) / 2 : null;
+  const se = (out.open.se !== null && out.close.se !== null) ? Math.sqrt(out.open.se ** 2 + out.close.se ** 2) / 2 : null;
+  const { eff, rkKnown } = stepOhms(p);
+  Object.assign(out, { intervalMs:iv, stepMagnitude:mag, stepMagnitudeSE:se, tValue: mag !== null && se ? mag / se : null,
+    detectable: mag !== null && se ? Math.abs(mag / se) >= 3 : null, effectiveStepOhm:eff, contactResistanceKnown:rkKnown,
+    rawStepsPerOhm: mag !== null && eff ? Math.abs(mag) / eff : null, ohmPerRawStep: mag && eff ? eff / Math.abs(mag) : null,
+    note:"Fenster: 0,4 Intervalle vor dem Schaltzeitpunkt bis zum Zeitpunkt; 0,4–0,9 Intervalle danach (Reaktionszeit des Bedieners). SE aus der Streuung der Einzeldifferenzen; Ereignisse als unabhängig angenommen." });
+  // lag-1 autocorrelation of the raw values in the quiet phase (documents correlated noise)
+  const q = raw.slice(0, Math.max(16, t.findIndex(x => x >= evs[0].t_ms)));
+  if (q.length > 16){ const m = mean(q); let num1 = 0, den = 0; for (let k = 0; k < q.length; k++){ den += (q[k]-m)**2; if (k) num1 += (q[k]-m)*(q[k-1]-m); } out.noiseLag1Autocorr = den ? num1 / den : null; }
+  return out;
+}
+function measRateAnalysis(s, gaps){
+  const n = s.length; if (n < 2) return { lines:n, durationS:null, rateHz:null, longGapsOver100ms:0, gapsOver1s:gaps.length };
+  const dur = (s[n-1][1] - s[0][1]) / 1000;
+  let big = 0; for (let i = 1; i < n; i++) if (s[i][1] - s[i-1][1] > 100) big++;
+  const rxSpan = s[n-1][0] - s[0][0] + 1;
+  return { lines:n, durationS:dur, rateHz: dur > 0 ? (n-1)/dur : null, longGapsOver100ms:big, gapsOver1s:gaps.length, rxIndexSpan:rxSpan,
+    note:"Zeitstempel = Ankunft im Browser (USB-Pakete ca. 16 ms). Die mittlere Rate über die Gesamtdauer ist genau; interne ADC-Rate und Latenz sind daraus nicht ableitbar." };
+}
+
+// ---------- guided step sequence ----------
+let guided = null, audioCtx = null;
+function beep(freq){ if ($("sBeep").value !== "1") return; try { audioCtx ||= new AudioContext(); const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.frequency.value = freq; g.gain.value = 0.15; o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.12); } catch(_){} }
+function guidedStart(cycles, intervalS, platS){
+  const c = meas.cap, events = [];
+  for (let k = 0; k < 2 * cycles; k++) events.push({ at:(platS + k * intervalS) * 1000, action: k % 2 ? "open" : "close" });
+  guided = { events, next:0, timer:setInterval(() => {
+    const cc = meas.cap; if (!cc || cc !== c){ guidedStop(); return; }
+    const tNow = performance.now() - c.t0, ev = events[guided.next], cue = $("sCue");
+    if (ev && tNow >= ev.at){
+      c.marks.push({ t_ms:ev.at, kind:"planned", action:ev.action });
+      beep(ev.action === "close" ? 880 : 440); guided.flash = { until:tNow + 900, action:ev.action }; guided.next++;
+    }
+    cue.style.display = "block";
+    if (guided.flash && tNow < guided.flash.until){
+      const cl = guided.flash.action === "close";
+      cue.textContent = cl ? "JETZT SCHLIESSEN (Magnet ran)" : "JETZT ÖFFNEN (Magnet weg)"; cue.style.background = cl ? "#16a34a" : "#ea580c"; cue.style.color = "#fff";
+    } else {
+      const nx = events[guided.next];
+      cue.style.background = "#e5e7eb"; cue.style.color = "#111";
+      cue.textContent = nx ? `${nx.action === "close" ? "Schließen" : "Öffnen"} in ${Math.max(0, (nx.at - tNow) / 1000).toFixed(1)} s  ·  ${guided.next}/${events.length}` : "Endphase – nicht mehr schalten";
+    }
+  }, 50) };
+}
+function guidedStop(){ if (guided){ clearInterval(guided.timer); guided = null; } const cue = $("sCue"); if (cue) cue.style.display = "none"; }
+function stepInfo(){
+  const g = $("sMode").value === "guided";
+  document.querySelectorAll("#pane-step .sg").forEach(e => e.style.display = g ? "" : "none");
+  document.querySelectorAll("#pane-step .sf").forEach(e => e.style.display = g ? "none" : "");
+  const cyc = Math.max(1, Math.round(num($("sCycles").value) ?? 20)), iv = num($("sInt").value) ?? 3, pl = num($("sPlat").value) ?? 15;
+  $("sInfo").textContent = g ? `Gesamtdauer ${(2*pl + 2*cyc*iv).toFixed(0)} s: ${pl} s Ruhe, ${2*cyc} Schaltvorgänge im Abstand von ${iv} s, ${pl} s Ruhe. Erwartet: ${2*cyc} Sprünge.`
+    : "Freier Ablauf: Marker (M) bei jedem Schaltvorgang setzen, dann ist auch die synchrone Auswertung möglich (abwechselnd schließen/öffnen, beginnend mit schließen).";
+}
+
+// ---------- rendering ----------
 function measRender(){
   const P = meas.session.points;
   const head = cols => "<tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr>";
-  const curve = P.filter(p => p.kind === "curve");
-  $("mCurveTable").innerHTML = head(["#","Nenn Ω","Gem. Ω","DMM","U (V)","TA Gerät","TA ber.","n","Mittel","Median","Std","Min","Max","Sp-Sp","Drift/min","Hz",""]) +
-    curve.map(p => `<tr><td>${p.id}</td><td>${esc(p.nominal ?? "")}</td><td>${esc(p.measured ?? "")}</td><td>${p.dmm ? "ja" : "nein"}</td><td>${esc(p.voltage ?? "")}</td><td>${esc(p.taDevice ?? "")}</td>
-      <td>${fmtTA(p.stats.taFromMean ?? 0)}</td><td>${p.stats.n}</td><td>${f2(p.stats.mean)}</td><td>${f2(p.stats.median,1)}</td><td>${f2(p.stats.std)}</td><td>${p.stats.min ?? "–"}</td><td>${p.stats.max ?? "–"}</td>
-      <td>${p.stats.p2p ?? "–"}</td><td>${f2(p.stats.driftPerMin)}</td><td>${f2(p.stats.rateHz)}</td>
-      <td><button data-redo="${p.id}" title="Gleiche Werte, Multimeter umgekehrt">↻ ${p.dmm ? "ohne" : "mit"} DMM</button> <button data-del="${p.id}">✕</button></td></tr>`).join("");
-  const steps = P.filter(p => p.kind === "step");
-  $("mStepTable").innerHTML = head(["#","Grund Ω","Sprung Ω","Sprünge ↓/↑","Δ↓ Mittel","Δ↑ Mittel","Std Δ","Stufen/Ω","Ω/Stufe","Anstieg (Werte)","Rauschen","",""]) +
-    steps.map(p => { const a = p.stepAnalysis || {}; return `<tr><td>${p.id}</td><td>${esc(p.baseReal || p.baseNominal || "")}</td><td>${esc(p.stepReal || p.stepNominal || "")}</td>
-      <td>${a.nDown ?? 0}/${a.nUp ?? 0}</td><td>${f2(a.meanDeltaDown)}</td><td>${f2(a.meanDeltaUp)}</td><td>${f2(a.sdDelta)}</td><td>${f2(a.rawStepsPerOhm,3)}</td><td>${f2(a.ohmPerRawStep,3)}</td>
-      <td>${f2(a.meanRiseSamples,1)}</td><td>${f2(a.noiseStd)}</td><td><button data-del="${p.id}">✕</button></td><td></td></tr>`; }).join("");
-  $("mAllTable").innerHTML = head(["#","Art","Start","Werte","Fehlzeilen","Mittel","Std","Hz","Beschreibung",""]) +
-    P.map(p => `<tr><td>${p.id}</td><td>${{curve:"Kennlinie",step:"Sprung",rate:"Messrate"}[p.kind]}</td><td>${esc(p.started.replace("T"," ").slice(0,19))}</td><td>${p.stats.n}</td><td>${p.errors.length}</td>
-      <td>${f2(p.stats.mean)}</td><td>${f2(p.stats.std)}</td><td>${f2(p.stats.rateHz,3)}</td><td>${esc(p.nominal ? p.nominal + " Ω" : p.baseNominal ? p.baseNominal + " Ω + " + (p.stepNominal || "?") + " Ω" : p.resistor ? p.resistor + " Ω" : "")}</td><td><button data-del="${p.id}">✕</button></td></tr>`).join("");
-  $("mSessionInfo").textContent = `Sitzung vom ${meas.session.created.slice(0,19).replace("T"," ")} · Gerät: ${meas.session.device.version || "unbekannt"} · ${P.length} Messungen · ${P.reduce((a,p) => a + p.samples.length, 0)} Einzelwerte`;
-  for (const b of document.querySelectorAll("#dlgMeas [data-del]")) b.onclick = () => { if (!confirm("Messung #" + b.dataset.del + " löschen?")) return; meas.session.points = meas.session.points.filter(p => p.id !== +b.dataset.del); measSave(); measRender(); };
-  for (const b of document.querySelectorAll("#dlgMeas [data-redo]")) b.onclick = () => { const p = meas.session.points.find(x => x.id === +b.dataset.redo); if (!p) return;
-    $("mNom").value = p.nominal ?? ""; $("mReal").value = p.measured ?? ""; $("mDmm").value = p.dmm ? "0" : "1"; $("mVolt").value = p.dmm ? "" : (p.voltage ?? ""); $("mTa").value = ""; $("mNote").value = p.note ?? "";
-    $("mState").textContent = "Felder übernommen – Multimeter " + (p.dmm ? "abklemmen" : "anklemmen") + ", dann „Messpunkt aufnehmen“."; };
+  const loadTxt = p => p.loadType === "open" ? "offen" : p.loadType === "short" ? "kurz (0 Ω)" : esc(p.nominal ?? "");
+  const inc = p => p.incomplete ? ` <span title="${esc(p.completionReason)}" style="color:#b91c1c">⚠</span>` : "";
+  $("mCurveTable").innerHTML = head(["#","Last / Nenn Ω","ID","Gem. Ω","DMM","Bereich","Ri DMM","U (V)","TA Gerät","TA ber.","n","Mittel","Median","Std","Min","Max","Sp-Sp","Drift/min","Hz","SS",""]) +
+    P.filter(p => p.kind === "curve").map(p => `<tr><td>${p.id}${inc(p)}</td><td>${loadTxt(p)}</td><td>${esc(p.resistorId ?? "")}</td><td>${esc(p.measured ?? "")}</td><td>${p.dmm ? "ja" : "nein"}</td>
+      <td>${p.dmm ? esc(p.dmmRange ?? "") : ""}</td><td>${p.dmm ? esc(p.dmmInputOhm ?? "") : ""}</td><td>${esc(p.voltage ?? "")}</td><td>${esc(p.taDevice ?? "")}</td>
+      <td>${p.stats.taFromMean !== null ? fmtTA(p.stats.taFromMean) : "–"}</td><td>${p.stats.n}</td><td>${f2(p.stats.mean)}</td><td>${f2(p.stats.median,1)}</td><td>${f2(p.stats.std)}</td><td>${p.stats.min ?? "–"}</td><td>${p.stats.max ?? "–"}</td>
+      <td>${p.stats.p2p ?? "–"}</td><td>${f2(p.stats.driftPerMin)}</td><td>${f2(p.stats.rateHz)}</td><td>${p.stats.sensFields.map(x => x.toString(16).toUpperCase().padStart(2,"0")).join(",")}</td>
+      <td><button data-redo="${p.id}">↻ ${p.dmm ? "ohne" : "mit"} DMM</button> <button data-del="${p.id}">✕</button></td></tr>`).join("");
+  $("mStepTable").innerHTML = head(["#","Grund Ω","Sprung Ω","eff. Ω","erw./erk.","Δ↓ auto","Δ↑ auto","Ω/Stufe auto","Δ sync","SE","t","Ω/Stufe sync","Anstieg","Rauschen","Warnungen",""]) +
+    P.filter(p => p.kind === "step").map(p => { const a = p.stepAuto || {}, y = p.stepSync || {}; return `<tr><td>${p.id}${inc(p)}</td><td>${esc(p.baseReal ?? p.baseNominal ?? "")}</td><td>${esc(p.stepReal ?? p.stepNominal ?? "")}</td>
+      <td>${f2(a.effectiveStepOhm,3)}${a.contactResistanceKnown ? "" : "*"}</td><td>${a.expectedSteps ?? "–"}/${a.detected ?? 0}</td><td>${f2(a.meanDeltaDown)}</td><td>${f2(a.meanDeltaUp)}</td><td>${f2(a.ohmPerRawStep,3)}</td>
+      <td>${f2(y.stepMagnitude,2)}</td><td>${f2(y.stepMagnitudeSE,2)}</td><td>${f2(y.tValue,1)}</td><td>${f2(y.ohmPerRawStep,3)}</td><td>${f2(a.meanRiseSamples,1)}</td><td>${f2(a.noiseStd)}</td>
+      <td style="text-align:left;white-space:normal;min-width:200px">${esc((a.warnings || []).slice(0,2).join(" · "))}</td><td><button data-del="${p.id}">✕</button></td></tr>`; }).join("");
+  $("mAllTable").innerHTML = head(["#","Art","Start","Ende","Grund","Werte","Fehlzeilen","Lücken >1 s","Mittel","Std","Hz","Beschreibung",""]) +
+    P.map(p => `<tr><td>${p.id}</td><td>${{curve:"Kennlinie",step:"Sprung",rate:"Messrate"}[p.kind]}</td><td>${esc(p.started.replace("T"," ").slice(0,19))}</td><td>${esc((p.ended || "").replace("T"," ").slice(11,19))}</td>
+      <td style="color:${p.incomplete ? "#b91c1c" : "inherit"}">${esc(p.completionReason || "")}</td><td>${p.stats.n}</td><td>${p.errors.length}</td><td>${(p.gaps || []).length}</td>
+      <td>${f2(p.stats.mean)}</td><td>${f2(p.stats.std)}</td><td>${f2(p.stats.rateHz,3)}</td>
+      <td style="text-align:left">${esc(p.kind === "curve" ? (p.loadType === "resistor" ? p.nominal + " Ω" : p.loadType) + (p.resistorId ? " [" + p.resistorId + "]" : "") : p.kind === "step" ? (p.baseNominal ?? "?") + " Ω + " + (p.stepNominal ?? "?") + " Ω" : (p.resistor ?? "") + " Ω")}</td><td><button data-del="${p.id}">✕</button></td></tr>`).join("");
+  const d = meas.session.device || {};
+  $("mSessionInfo").textContent = `Sitzung ${meas.session.sessionId} vom ${meas.session.created.slice(0,19).replace("T"," ")} · Gerät: ${d.versionRaw || "unbekannt"} (Modell ${d.model || "?"}, Seriennr. ${d.serial || "?"}) · App ${meas.session.appVersion} · ${P.length} Messungen · ${P.reduce((a,p) => a + p.samples.length, 0)} Einzelwerte`;
+  for (const b of document.querySelectorAll("#dlgMeas [data-del]")) b.onclick = () => {
+    if (meas.cap) return; if (!confirm("Messung #" + b.dataset.del + " löschen?")) return;
+    const id = +b.dataset.del; meas.session.points = meas.session.points.filter(p => p.id !== id); measDeletePoint(id); measRender(); };
+  for (const b of document.querySelectorAll("#dlgMeas [data-redo]")) b.onclick = () => measRedo(+b.dataset.redo);
+  const r = P.filter(p => p.kind === "rate").at(-1);
+  $("rResult").innerHTML = r && r.rateAnalysis ? `<p><b>Messrate: ${f2(r.rateAnalysis.rateHz,3)} Zeilen/s</b> (${r.rateAnalysis.lines} Zeilen in ${f2(r.rateAnalysis.durationS,1)} s, Fehlzeilen ${r.errors.length}, Ankunftslücken > 100 ms: ${r.rateAnalysis.longGapsOver100ms}, Ausfälle > 1 s: ${r.rateAnalysis.gapsOver1s}, Abschluss: ${esc(r.completionReason)}).<br><small>${esc(r.rateAnalysis.note)}</small></p>` : "";
+}
+function showStepResult(p){
+  const a = p.stepAuto || {}, y = p.stepSync || {};
+  $("sResult").innerHTML = `<p><b>Automatisch:</b> ${a.detected ?? 0} von ${a.expectedSteps ?? "?"} erwarteten Sprüngen erkannt, Δ ${f2(a.meanDeltaDown)} / ${f2(a.meanDeltaUp)} Stufen → ${f2(a.ohmPerRawStep,3)} Ω/Stufe, Anstieg ${f2(a.meanRiseSamples,1)} Werte, Rauschen σ ${f2(a.noiseStd)}.<br>
+    <b>Synchron</b> (${esc(y.source || "–")}): Sprung ${f2(y.stepMagnitude,2)} ± ${f2(y.stepMagnitudeSE,2)} Stufen (t = ${f2(y.tValue,1)}) → ${f2(y.ohmPerRawStep,3)} Ω/Stufe · ${y.detectable === null ? "nicht auswertbar" : y.detectable ? "<b>nachweisbar</b>" : "nicht nachweisbar (|t| < 3)"}.<br>
+    <small>${esc((a.warnings || []).join(" · "))}</small></p>`;
+}
+function measRedo(id){
+  const p = meas.session.points.find(x => x.id === id); if (!p) return;
+  const set = (el, v) => $(el).value = v === null || v === undefined ? "" : String(v).replace(".", ",");
+  $("mLoad").value = p.loadType || "resistor"; set("mResId", p.resistorId); set("mNom", p.nominal); set("mReal", p.measured);
+  $("mDmm").value = p.dmm ? "0" : "1";                       // toggled
+  $("mDmmRange").value = p.dmmRange || "DC mV"; set("mDmmR", p.dmmInputOhm ?? (p.dmmRange === "DC V" ? 10000000 : 1000000000));
+  set("mVolt", ""); set("mTa", ""); set("mSensDev", p.sensDevice); set("mSettle", p.settleS); set("mDur", p.durationSetS); set("mNote", p.note);
+  loadTypeUi();
+  $("mState").textContent = `Felder von #${id} übernommen (Messbereich, Ri, Zeiten). Spannung und TA neu ablesen. Multimeter jetzt ${p.dmm ? "ABKLEMMEN" : "ANKLEMMEN"}.`;
+}
+function loadTypeUi(){
+  const lt = $("mLoad").value;
+  $("mNom").disabled = lt !== "resistor"; $("mReal").disabled = lt !== "resistor";
+  if (lt === "short"){ $("mNom").value = "0"; } else if (lt === "open"){ $("mNom").value = ""; $("mReal").value = ""; }
+  $("mShortWarn").style.display = lt === "short" ? "block" : "none";
 }
 // live line in the header
 setInterval(() => {
   if (!$("dlgMeas").open) return;
   const c = meas.cap, now = performance.now();
   let t = st.mode === "live" ? `raw ${st.raw} · TA ${fmtTA(st.ta)} · SS ${st.sensField ?? "–"}` : "kein Meter verbunden";
-  if (c){ t += now < c.settleUntil ? ` · Einschwingen ${Math.ceil((c.settleUntil - now)/1000)} s` : ` · Aufnahme ${c.samples.length} Werte` + (c.until ? `, noch ${Math.max(0, Math.ceil((c.until - now)/1000))} s` : ""); }
+  if (c){ t += now < c.settleUntil ? ` · Einschwingen ${Math.ceil((c.settleUntil - now)/1000)} s` : ` · Aufnahme ${c.samples.length} Werte` + (c.until ? `, noch ${Math.max(0, Math.ceil((c.until - now)/1000))} s` : "") + (c.gapOpen ? " · KEINE DATEN!" : ""); }
   $("measLive").textContent = t;
 }, 250);
 
-// --- export ---
-function measDownload(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+// ---------- device change / session handling ----------
+function measCheckDevice(){
+  const cur = deviceInfo(), sd = meas.session.device || {};
+  if (!cur.versionRaw) return true;
+  if (!sd.versionRaw){ meas.session.device = cur; measSaveMeta(); return true; }
+  if (sd.versionRaw === cur.versionRaw) return true;
+  if (confirm(`Anderes Gerät angeschlossen:\nSitzung: ${sd.versionRaw}\nJetzt: ${cur.versionRaw}\n\nNeue Sitzung anlegen? (Empfohlen. Die bisherige Sitzung vorher unter „Daten & Export“ sichern!)\nAbbrechen = in dieser Sitzung weitermessen (Gerätedaten werden je Messung gespeichert).`)){
+    measDownload(`mindwalker-messung_${measStamp()}_sicherung.json`, JSON.stringify(meas.session), "application/json");
+    meas.session = measNewSession(); measReplaceAll(); measRender();
+  }
+  return true;
+}
+function migrateSession(d){
+  if (!d || d.format !== MEAS_FORMAT || !Array.isArray(d.points)) throw new Error("keine mindwalker-Messdatei");
+  if (d.version === 2) return d;
+  if (d.version !== 1) throw new Error("unbekannte Version " + d.version);
+  // version 1 -> 2: sample [t,line,type,raw,ss,flags,bd] -> [null,t,...]; errors [t,line] -> [null,t,line]; marks numbers -> objects
+  const n = { ...d, version:2, migratedFrom:1, sessionId:d.sessionId || uid(), appVersion:d.appVersion || "v1",
+    device:{ versionRaw:d.device?.version || null, model:d.device?.model || null, serial:null } };
+  n.points = d.points.map(p => ({ ...p, loadType:p.loadType || (p.kind === "curve" ? "resistor" : undefined), completionReason:p.completionReason || "unknown-v1", incomplete:false,
+    sampleFields:SAMPLE_FIELDS, samples:p.samples.map(s => [null, ...s]), errors:(p.errors || []).map(e => [null, ...e]),
+    marks:(p.marks || []).map(m => typeof m === "number" ? { t_ms:m, kind:"manual" } : m), gaps:p.gaps || [] }));
+  return n;
+}
+
+// ---------- export ----------
+function measDownload(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 const csvCell = v => { if (v === null || v === undefined) return ""; const s = String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-const csvNum = v => v === null || v === undefined || v === "" ? "" : String(v).replace(".", ",");   // German Excel
+const csvNum = (v, d) => v === null || v === undefined || v === "" || (typeof v === "number" && !Number.isFinite(v)) ? "" : (d !== undefined && typeof v === "number" ? v.toFixed(d) : String(v)).replace(".", ",");
 function measStamp(){ const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
 function measSummaryCsv(){
-  const cols = ["id","art","start","nenn_ohm","gemessen_ohm","dmm_angeschlossen","dmm_eingangswiderstand_ohm","spannung_v","ta_geraet","ta_berechnet_aus_mittel",
-    "einschwingzeit_s","messdauer_s","anzahl","mittel_raw","median_raw","std_raw","min_raw","max_raw","spitze_spitze_raw","drift_raw_pro_min","rate_hz",
-    "ss_felder","flag_werte","bd_feld_letzter","o_zeilen","fehlzeilen","sprung_grund_ohm","sprung_ohm","spruenge_ab","spruenge_auf","delta_ab_mittel","delta_auf_mittel","std_delta","stufen_pro_ohm","ohm_pro_stufe","anstieg_10_90_werte","bemerkung"];
-  const rows = meas.session.points.map(p => { const s = p.stats, a = p.stepAnalysis || {};
-    return [p.id, p.kind, p.started, csvNum(p.nominal ?? p.resistor ?? ""), csvNum(p.measured ?? ""), p.kind === "curve" ? (p.dmm ? 1 : 0) : "", csvNum(p.dmmInputOhm ?? ""), csvNum(p.voltage ?? ""), csvNum(p.taDevice ?? ""), csvNum(s.taFromMean),
-      p.settleS, csvNum(s.durationS?.toFixed(3)), s.n, csvNum(s.mean?.toFixed(3)), csvNum(s.median), csvNum(s.std?.toFixed(3)), s.min, s.max, s.p2p, csvNum(s.driftPerMin?.toFixed(3)), csvNum(s.rateHz?.toFixed(4)),
-      (s.sensFields || []).join("|"), (s.flagValues || []).join("|"), s.bd10Last, s.oLines, p.errors.length,
-      csvNum(p.baseReal || p.baseNominal || ""), csvNum(p.stepReal || p.stepNominal || ""), a.nDown ?? "", a.nUp ?? "", csvNum(a.meanDeltaDown?.toFixed(3)), csvNum(a.meanDeltaUp?.toFixed(3)), csvNum(a.sdDelta?.toFixed(3)),
-      csvNum(a.rawStepsPerOhm?.toFixed(4)), csvNum(a.ohmPerRawStep?.toFixed(4)), csvNum(a.meanRiseSamples?.toFixed(2)), p.note ?? ""].map(csvCell).join(";"); });
+  const cols = ["sitzung","app_version","id","art","start","ende","abschluss","unvollstaendig","geraet_version","geraet_modell","geraet_seriennr",
+    "last","widerstand_id","nenn_ohm","gemessen_ohm","dmm_angeschlossen","dmm_modell","dmm_bereich","dmm_eingangswiderstand_ohm","spannung_v","ta_geraet","empf_geraet","ta_berechnet_aus_mittel",
+    "batterie_v","temperatur_c","aufwaermzeit_min","autoset","koerperbewegung_stufe","bd_aktiv",
+    "einschwingzeit_s","messdauer_soll_s","messdauer_ist_s","anzahl","mittel_raw","median_raw","std_raw","min_raw","max_raw","spitze_spitze_raw","drift_raw_pro_min","rate_hz",
+    "ss_felder","ss_auffaellig","flag_werte","bd_feld_letzter","o_zeilen","fehlzeilen","ausfaelle_ueber_1s","ankunftsluecken_ueber_100ms",
+    "grund_id","grund_ohm","sprung_id","sprung_ohm","kontaktwiderstand_ohm","sprung_effektiv_ohm","sprung_erwartet","sprung_erkannt","delta_ab_auto","delta_auf_auto","std_delta_auto","ohm_pro_stufe_auto","anstieg_10_90_werte","rauschen_std",
+    "sync_quelle","sync_delta","sync_se","sync_t","sync_nachweisbar","ohm_pro_stufe_sync","rauschen_autokorr_lag1","warnungen","bemerkung"];
+  const rows = meas.session.points.map(p => { const s = p.stats, a = p.stepAuto || {}, y = p.stepSync || {}, r = p.rateAnalysis || {}, d = p.device || {};
+    const longGaps = r.longGapsOver100ms ?? (() => { let k = 0; for (let i = 1; i < p.samples.length; i++) if (p.samples[i][1] - p.samples[i-1][1] > 100) k++; return k; })();
+    return [meas.session.sessionId, p.appVersion, p.id, p.kind, p.started, p.ended, p.completionReason, p.incomplete ? 1 : 0, d.versionRaw, d.model, d.serial,
+      p.loadType ?? "", p.resistorId ?? p.baseId ?? "", csvNum(p.nominal ?? p.resistor ?? ""), csvNum(p.measured ?? ""), p.kind === "curve" ? (p.dmm ? 1 : 0) : "", p.dmm ? p.dmmModel ?? "" : "", p.dmm ? p.dmmRange ?? "" : "", p.dmm ? csvNum(p.dmmInputOhm) : "",
+      csvNum(p.voltage), csvNum(p.taDevice), csvNum(p.sensDevice ?? ""), csvNum(s.taFromMean),
+      csvNum(p.batteryVoltage), csvNum(p.temperatureC), csvNum(p.warmupMinutes), p.autoSetEnabled === null || p.autoSetEnabled === undefined ? "" : p.autoSetEnabled ? 1 : 0, p.movementLevel ?? "", p.bdEnabled === null ? "" : p.bdEnabled ? 1 : 0,
+      p.settleS, p.durationSetS ?? "", csvNum(s.durationS, 3), s.n, csvNum(s.mean, 3), csvNum(s.median), csvNum(s.std, 3), s.min ?? "", s.max ?? "", s.p2p ?? "", csvNum(s.driftPerMin, 3), csvNum(s.rateHz, 4),
+      s.sensFields.join("|"), s.ssAnomalies, s.flagValues.join("|"), s.bd10Last ?? "", s.oLines, p.errors.length, (p.gaps || []).length, longGaps,
+      p.baseId ?? "", csvNum(p.baseReal ?? p.baseNominal ?? ""), p.stepId ?? "", csvNum(p.stepReal ?? p.stepNominal ?? ""), csvNum(p.contactResistanceOhm ?? ""), csvNum(a.effectiveStepOhm, 4),
+      a.expectedSteps ?? "", a.detected ?? "", csvNum(a.meanDeltaDown, 3), csvNum(a.meanDeltaUp, 3), csvNum(a.sdDelta, 3), csvNum(a.ohmPerRawStep, 4), csvNum(a.meanRiseSamples, 2), csvNum(a.noiseStd, 3),
+      y.source ?? "", csvNum(y.stepMagnitude, 3), csvNum(y.stepMagnitudeSE, 3), csvNum(y.tValue, 2), y.detectable === undefined || y.detectable === null ? "" : y.detectable ? 1 : 0, csvNum(y.ohmPerRawStep, 4), csvNum(y.noiseLag1Autocorr, 3),
+      (a.warnings || []).join(" | "), p.note ?? ""].map(csvCell).join(";"); });
   return "\ufeff" + cols.join(";") + "\n" + rows.join("\n") + "\n";
 }
 function measRawCsv(){
-  const out = ["\ufeffmessung_id;art;t_ms_seit_start;zeile_original;typ;raw;ss_feld;empf_index;flags;bd_feld;marker"];
+  const out = ["\ufeffmessung_id;art;ereignis;rx_index;t_ms_seit_start;zeile_original;typ;raw;ss_feld;empf_index;flags;bd_feld;marker_aktion"];
   for (const p of meas.session.points){
-    const marks = p.marks || [];
-    for (const s of p.samples){
-      const mk = marks.some(m => Math.abs(m - s[0]) < 8) ? "M" : "";
-      out.push([p.id, p.kind, csvNum(s[0].toFixed(3)), s[1], s[2], s[3], s[4], s[4] >> 1, s[5], s[6], mk].map(csvCell).join(";"));
-    }
-    for (const e of p.errors) out.push([p.id, p.kind, csvNum(e[0].toFixed(3)), e[1], "FEHLER", "", "", "", "", "", ""].map(csvCell).join(";"));
+    const ev = [];
+    for (const s of p.samples) ev.push([s[1], 0, [p.id, p.kind, "MESSWERT", s[0], csvNum(s[1], 3), s[2], s[3], s[4], s[5], s[5] >> 1, s[6], s[7], ""]]);
+    for (const e of p.errors) ev.push([e[1], 1, [p.id, p.kind, "FEHLZEILE", e[0], csvNum(e[1], 3), e[2], "", "", "", "", "", "", ""]]);
+    for (const m of p.marks || []) ev.push([m.t_ms, 2, [p.id, p.kind, m.kind === "planned" ? "MARKER_GEPLANT" : "MARKER_MANUELL", "", csvNum(m.t_ms, 3), "", "", "", "", "", "", "", m.action ?? ""]]);
+    for (const g of p.gaps || []) ev.push([g.from_ms, 3, [p.id, p.kind, "AUSFALL_BIS_" + csvNum(g.to_ms, 3), "", csvNum(g.from_ms, 3), "", "", "", "", "", "", "", ""]]);
+    ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);            // chronological; within the same time: value, error, marker, gap
+    for (const e of ev) out.push(e[2].map(csvCell).join(";"));
   }
   return out.join("\n") + "\n";
 }
 
-// --- UI ---
+// ---------- UI ----------
 for (const b of document.querySelectorAll(".mtab")) b.onclick = () => {
   document.querySelectorAll(".mtab").forEach(x => x.classList.toggle("on", x === b));
   document.querySelectorAll(".mpane").forEach(x => x.style.display = x.id === "pane-" + b.dataset.tab ? "block" : "none");
 };
-$("btnMeas").onclick = async () => {
-  if (!meas.session) meas.session = (await measLoad()) || measNewSession();
-  if (st.version && !meas.session.device.version) meas.session.device = { version:st.version, model:st.model };
-  measRender(); $("dlgMeas").showModal();
-};
+async function measOpen(){
+  if (!meas.session) meas.session = (await measLoadAll()) || measNewSession();
+  if (!meas.session.device?.versionRaw && st.version){ meas.session.device = deviceInfo(); }
+  measSaveMeta(); measRender(); stepInfo(); loadTypeUi();
+  $("dlgMeas").showModal();
+  const part = await measGetPartial();
+  if (part && part.cap && !meas.cap){
+    if (confirm(`Eine unterbrochene Aufnahme wurde gefunden (${part.cap.samples.length} Werte, gespeichert ${part.savedAt.slice(0,19).replace("T"," ")}).\nAls unvollständige Messung übernehmen?`)){
+      const p = measBuildPoint(part.cap, "recovered"); meas.session.points.push(p); measSavePoint(p); measRender();
+    }
+    measClearPartial();
+  }
+}
+$("btnMeas").onclick = measOpen;
 $("btnMeasClose").onclick = () => $("dlgMeas").close();
+$("mLoad").onchange = loadTypeUi;
+$("mDmmRange").onchange = () => { const r = $("mDmmRange").value; if (/UT61E/i.test($("eDmmModel").value)){ if (r === "DC mV") $("mDmmR").value = "1000000000"; else if (r === "DC V") $("mDmmR").value = "10000000"; } };
 $("btnMeasPoint").onclick = () => {
+  const lt = $("mLoad").value, nom = num($("mNom").value);
+  if (lt === "resistor" && !(nom > 0)){ $("mState").textContent = "Bitte Nennwiderstand (> 0 Ω) eintragen oder Last „offen“/„Kurzschluss“ wählen."; return; }
+  const dmm = $("mDmm").value === "1";
+  const meta = { loadType:lt, resistorId:$("mResId").value.trim() || null, nominal: lt === "resistor" ? nom : lt === "short" ? 0 : null, measured: lt === "resistor" ? num($("mReal").value) : lt === "short" ? 0 : null,
+    dmm, dmmRange: dmm ? $("mDmmRange").value : null, dmmInputOhm: dmm ? num($("mDmmR").value) : null, voltage: dmm ? num($("mVolt").value) : null,
+    taDevice:num($("mTa").value), sensDevice:num($("mSensDev").value), note:$("mNote").value.trim(), sensFieldAtStart:st.sensField, rawAtStart:st.raw };
   const settleS = Math.max(0, num($("mSettle").value) ?? 10), durS = Math.max(1, num($("mDur").value) ?? 30);
-  if (!num($("mNom").value)){ $("mState").textContent = "Bitte Nennwiderstand eintragen."; return; }
-  const meta = { nominal:num($("mNom").value), measured:num($("mReal").value), dmm:$("mDmm").value === "1", voltage:num($("mVolt").value),
-    dmmInputOhm:num($("mDmmR").value), taDevice:num($("mTa").value), note:$("mNote").value.trim(), sensAtStart:st.sensField, rawAtStart:st.raw };
   if (!measStart("curve", { settleS, durS, meta })) return;
-  $("btnMeasPoint").disabled = true; $("btnMeasAbort").disabled = false;
   $("mState").textContent = `Einschwingen ${settleS} s, dann ${durS} s Aufnahme…`;
 };
-$("btnMeasAbort").onclick = () => measFinish(true);
+function measAbortAsk(){ if (!meas.cap) return; measFinish(confirm("Messung abbrechen.\n\nBisherige Daten als UNVOLLSTÄNDIGE Messung speichern?\n(OK = speichern, Abbrechen = verwerfen)") ? "aborted-saved" : "aborted-discarded"); }
+$("btnMeasAbort").onclick = measAbortAsk;
+$("btnRateStop").onclick = measAbortAsk;
+$("sMode").onchange = stepInfo; for (const id of ["sCycles","sInt","sPlat"]) $(id).oninput = stepInfo;
 $("btnStepStart").onclick = () => {
-  const meta = { baseNominal:num($("sBase").value), baseReal:num($("sBaseReal").value), stepNominal:num($("sStep").value), stepReal:num($("sStepReal").value),
-    sensDevice:$("sSens").value.trim(), note:$("sNote").value.trim() };
-  if (!meta.stepNominal && !meta.stepReal){ $("sState").textContent = "Bitte Sprungwiderstand eintragen."; return; }
-  if (!measStart("step", { settleS:0, durS:Math.max(10, num($("sDur").value) ?? 120), meta })) return;
-  $("btnStepStart").disabled = true; $("btnStepStop").disabled = false; $("sState").textContent = "Aufzeichnung läuft – jetzt mit dem Magneten schalten.";
+  const guidedMode = $("sMode").value === "guided";
+  const cyc = Math.max(1, Math.round(num($("sCycles").value) ?? 20)), iv = Math.max(1, num($("sInt").value) ?? 3), pl = Math.max(3, num($("sPlat").value) ?? 15);
+  const meta = { guided:guidedMode, baseId:$("sBaseId").value.trim() || null, baseNominal:num($("sBase").value), baseReal:num($("sBaseReal").value),
+    stepId:$("sStepId").value.trim() || null, stepNominal:num($("sStep").value), stepReal:num($("sStepReal").value), contactResistanceOhm:num($("sRk").value),
+    sensDevice:num($("sSens").value), note:$("sNote").value.trim(),
+    expectedSteps: guidedMode ? 2 * cyc : (num($("sExp").value) ?? null), cycles: guidedMode ? cyc : null, intervalS: guidedMode ? iv : null, plateauS: guidedMode ? pl : null };
+  const { eff, rkKnown } = stepOhms(meta); meta.effectiveStepOhm = rkKnown ? eff : null;
+  if (meta.stepNominal === null && meta.stepReal === null){ $("sState").textContent = "Bitte Sprungwiderstand eintragen."; return; }
+  const durS = guidedMode ? 2 * pl + 2 * cyc * iv : Math.max(10, num($("sDur").value) ?? 150);
+  if (!measStart("step", { settleS:0, durS, meta })) return;
+  if (guidedMode){ beep(660); guidedStart(cyc, iv, pl); $("sState").textContent = "Läuft – den Anweisungen folgen."; }
+  else $("sState").textContent = "Aufzeichnung läuft – bei jedem Schalten M drücken.";
 };
-$("btnStepMark").onclick = () => { if (meas.cap) meas.cap.marks.push(Math.round((performance.now() - meas.cap.t0) * 1000) / 1000); };
-$("btnStepStop").onclick = () => { measFinish(false); const p = meas.session.points.at(-1), a = p?.stepAnalysis;
-  if (a) $("sResult").innerHTML = `<p><b>${a.steps.length} Sprünge erkannt.</b> Mittlere Änderung ${f2(a.meanDeltaDown)} / ${f2(a.meanDeltaUp)} Stufen → <b>${f2(a.ohmPerRawStep,3)} Ω pro Rohwertstufe</b>, Anstieg 10–90 % ≈ ${f2(a.meanRiseSamples,1)} Werte. Rauschen ${f2(a.noiseStd)} Stufen.</p>`; };
+$("btnStepMark").onclick = () => { if (meas.cap) meas.cap.marks.push({ t_ms:Math.round((performance.now() - meas.cap.t0) * 1000) / 1000, kind:"manual" }); };
+$("btnStepStop").onclick = () => { if (meas.cap) measFinish("stopped-manually"); };
 $("btnRateStart").onclick = () => {
   const durS = Math.max(0.1, num($("rDur").value) ?? 10) * 60;
-  if (!measStart("rate", { settleS:2, durS, meta:{ resistor:num($("rRes").value) } })) return;
-  $("btnRateStart").disabled = true; $("btnRateStop").disabled = false; $("rState").textContent = "Test läuft – Gerät nicht berühren.";
+  if (!measStart("rate", { settleS:2, durS, meta:{ resistorId:$("rResId").value.trim() || null, resistor:num($("rRes").value) } })) return;
+  $("rState").textContent = "Test läuft – Gerät nicht berühren.";
 };
-$("btnRateStop").onclick = () => measFinish(true);
 $("btnExpJson").onclick = () => measDownload(`mindwalker-messung_${measStamp()}.json`, JSON.stringify(meas.session), "application/json");
 $("btnExpSumCsv").onclick = () => measDownload(`mindwalker-messung_${measStamp()}_zusammenfassung.csv`, measSummaryCsv(), "text/csv");
 $("btnExpRawCsv").onclick = () => measDownload(`mindwalker-messung_${measStamp()}_einzelwerte.csv`, measRawCsv(), "text/csv");
-$("btnMeasImport").onclick = () => $("measImportFile").click();
-$("measImportFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { const d = JSON.parse(await f.text()); if (d.format !== "mindwalker-measurement") throw new Error("kein Messdatei-Format"); meas.session = d; measSave(); measRender(); }
-  catch(err){ $("mSessionInfo").textContent = "Datei nicht lesbar: " + err.message; } };
-$("btnMeasClear").onclick = () => { if (!confirm("Alle Messungen dieser Sitzung löschen? (Vorher exportieren!)")) return; meas.session = measNewSession(); measSave(); measRender(); };
-document.addEventListener("keydown", e => { if ($("dlgMeas").open && e.key.toLowerCase() === "m" && e.target.tagName !== "INPUT" && meas.cap?.kind === "step"){ $("btnStepMark").click(); e.preventDefault(); } });
-// rate result text
-const _render = measRender;
-measRender = function(){ _render();
-  const r = meas.session?.points.filter(p => p.kind === "rate").at(-1);
-  if (r && r.rateAnalysis) $("rResult").innerHTML = `<p><b>Messrate: ${r.rateAnalysis.rateHz.toFixed(3)} Zeilen/s</b> (${r.rateAnalysis.lines} Zeilen in ${r.rateAnalysis.durationS.toFixed(1)} s, Fehlzeilen ${r.errors.length}, Lücken > 100 ms: ${r.rateAnalysis.longGapsOver100ms}).<br><small>${esc(r.rateAnalysis.note)}</small></p>`;
+$("btnMeasImport").onclick = () => { if (meas.cap) return; $("measImportFile").click(); };
+$("measImportFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || meas.cap) return;
+  try {
+    const d = migrateSession(JSON.parse(await f.text()));
+    if (meas.session.points.length && !confirm(`Die aktuelle Sitzung (${meas.session.points.length} Messungen) wird durch die Datei ersetzt.\nVorher exportiert? Fortfahren?`)) return;
+    meas.session = d; await measReplaceAll(); measRender(); $("mSessionInfo").textContent += " · importiert" + (d.migratedFrom ? " (aus Version " + d.migratedFrom + " umgewandelt)" : "");
+  } catch(err){ $("mSessionInfo").textContent = "Datei nicht übernommen: " + err.message; }
 };
+$("btnMeasNew").onclick = async () => { if (meas.cap) return; if (!confirm("Neue Sitzung anlegen? Die aktuelle wird im Browser gelöscht – vorher exportieren!")) return;
+  meas.session = measNewSession(); await measReplaceAll(); measRender(); };
+document.addEventListener("keydown", e => { if ($("dlgMeas").open && e.key.toLowerCase() === "m" && e.target.tagName !== "INPUT" && meas.cap?.kind === "step"){ $("btnStepMark").click(); e.preventDefault(); } });
+window.addEventListener("beforeunload", e => { if (meas.cap){ measSavePartial(); e.preventDefault(); e.returnValue = ""; } });
 
 requestAnimationFrame(frame);
 </script>

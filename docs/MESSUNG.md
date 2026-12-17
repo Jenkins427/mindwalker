@@ -1,8 +1,14 @@
 # Vermessung des mindwalker 2A – Einkaufsliste und Anleitung
 
-Ziel: das Original-Meter mit Ersatzwiderständen elektrisch charakterisieren, als Vorlage für einen messtechnisch gleichwertigen Nachbau. Die Akkulaufzeit darf beim Nachbau abweichen. Analogschaltung und ADC werden erst nach Auswertung dieser Messdaten festgelegt.
+Stand: 17.12.2026, nach technischer Gegenprüfung Nr. 3 (ChatGPT).
 
-> **Sicherheit:** Alle Messungen nur an Widerständen. Keine Person an den Dosen, während Multimeter, Steckbrett oder Reedkontakt angeschlossen sind. Das Meter läuft mit seinen Batterien; der Mac darf am Netzteil hängen, denn er ist nur per USB-Daten verbunden – für die Spannungsmessungen an der Dosenbuchse aber besser im Akkubetrieb.
+Ziel: das Original-Meter mit Ersatzwiderständen elektrisch charakterisieren, als Vorlage für einen messtechnisch gleichwertigen Nachbau. Die Akkulaufzeit darf abweichen. **Analogschaltung und ADC werden erst nach Auswertung der Messdaten festgelegt – vorher keine Analog-Hardware bestellen.**
+
+> **Sicherheit**
+> - Alle Messungen **ausschließlich an künstlichen Widerstandslasten**, **keine Person** an den Dosen.
+> - Eine normale USB-Verbindung führt **auch Masse**. Der Mac ist über USB **nicht** galvanisch vom Meter getrennt; eine Trennung darf ohne Nachweis nicht vorausgesetzt werden. Meter mit Batterien betreiben, Mac möglichst im Akkubetrieb.
+> - **Kurzschluss** erst messen, nachdem die Quelle charakterisiert ist (Leerlaufspannung, Innenwiderstand aus mehreren Lastmessungen).
+> - Für den späteren Nachbau bleiben Batteriebetrieb, Bluetooth, unabhängige Strombegrenzung an beiden Elektroden, Einzelfehlerbetrachtung und eine hardwareseitige Sperre des Messbetriebs während des Ladens Pflicht.
 
 ---
 
@@ -10,130 +16,154 @@ Ziel: das Original-Meter mit Ersatzwiderständen elektrisch charakterisieren, al
 
 Preise: grobe Richtwerte inkl. MwSt., Stand Dezember 2026, bitte beim Händler prüfen.
 
-### 1.1 Präzisionswiderstände (Metallschicht, 0,1 %, ≤ 25 ppm/K, Bauform 0207, 0,25 W)
+### 1.1 Präzisionswiderstände – Metallschicht, bedrahtet (0207), 0,1 %, möglichst ≤ 25 ppm/K
 
-Präzisionswiderstände gibt es nur in den Normreihen E96/E192. Deshalb stehen links die Zielwerte, rechts die erhältlichen Werte. Das ist kein Problem: Der Mess-Assistent speichert den **tatsächlich gemessenen** Wert.
+Präzisionswiderstände gibt es in den Normreihen E96/E192, daher z. B. 4,99 kΩ statt 5 kΩ. Der Mess-Assistent speichert den **tatsächlich gemessenen** Wert und eine **Widerstands-ID**, damit derselbe physische Widerstand später am Nachbau wiederverwendet werden kann.
 
-**Stufe 1 – erste Messung (unbedingt):**
+**Erweiterte Stufe 1 (bestellen):**
 
-| Zielwert | kaufen | Zweck |
+| Wert | Stück | Zweck |
 |---|---|---|
-| 1 kΩ | 1,00 kΩ | unterer Bereich |
-| 5 kΩ | 4,99 kΩ | Umgebung TA 2,0 |
-| 10 kΩ | 10,0 kΩ | Mitte |
-| 12,5 kΩ | 12,4 kΩ (+ 100 Ω aus 1.2 in Reihe = 12,5 kΩ) | Umgebung TA 3,0, Grundwiderstand für Sprünge |
-| 50 kΩ | 49,9 kΩ | oberer Bereich |
+| 499 Ω | 1 | unterer Bereich |
+| 1,00 kΩ | 2 | unterer Bereich |
+| 2,49 kΩ | 1 | Kennlinienmodell |
+| 4,99 kΩ | 2 | TA-2-Umgebung (+ 10 Ω = 5,00 kΩ) |
+| 7,50 kΩ | 1 | Kennlinienmodell |
+| 10,0 kΩ | 2 | Mitte |
+| 12,4 kΩ | 2 | TA-3-Umgebung (+ 100 Ω = 12,5 kΩ), Grundwiderstand für Sprünge |
+| 20,0 kΩ | 1 | Kennlinienmodell |
+| 24,9 kΩ | 1 | Kennlinienmodell |
+| 49,9 kΩ | 1 | oberer Bereich |
+| 100 kΩ | 1 | oberer Bereich |
+| 1,00 MΩ | 1 | Grenzbereich |
+| **10 Ω, 0,1 %** | 2 | 4,99 k + 10 Ω = 5 000 Ω; Präzisionssprung |
+| **100 Ω, 0,1 %** | 2 | 12,4 k + 100 Ω = 12 500 Ω; Präzisionssprung |
 
-**Stufe 2 – vollständige Kennlinie:**
-
-| Bereich | kaufen |
-|---|---|
-| unten | 100 Ω, 499 Ω, 1,50 kΩ, 2,00 kΩ, 2,49 kΩ |
-| TA-2-Umgebung | 3,01 kΩ, 4,02 kΩ, 4,87 kΩ, 5,11 kΩ, 6,04 kΩ |
-| Mitte | 7,50 kΩ, 12,1 kΩ, 12,7 kΩ, 15,0 kΩ |
-| oben | 20,0 kΩ, 24,9 kΩ, 30,1 kΩ, 40,2 kΩ, 75,0 kΩ |
-| Grenzbereich | 100 kΩ, 150 kΩ, 221 kΩ, 475 kΩ, 1,00 MΩ |
+**Stufe 2 (bei geringen Versandmehrkosten gleich mitbestellen):** 100 Ω · 1,50 k · 2,00 k · 3,01 k · 4,02 k · 4,87 k · 5,11 k · 6,04 k · 12,1 k · 12,7 k · 15,0 k · 30,1 k · 40,2 k · 75,0 k · 150 k · 221 k · 475 k.
 
 Bezugsquellen:
-- **Mouser (mouser.de)**: Einzelstück, z. B. Serien Vishay Dale CMF55 / RN55D oder Yageo MFP mit Toleranz 0,1 % und TK 25 ppm/K. Filter: „Toleranz 0,1 %“, „Temperaturkoeffizient 25 ppm/°C“, „Through Hole“. Ca. 0,60–1,50 € pro Stück, versandkostenfrei ab ca. 50 €.
-- **RS Components (de.rs-online.com)**: z. B. Arcol MRA0207, 0,1 %, ±15 ppm/K, im 5er-Pack ca. 4 € (die übrigen 4 Stück sind Ersatz).
-- **Reichelt / Conrad**: Suche „Metallschichtwiderstand 0,1 %“; Auswahl kleiner.
+- **Mouser (mouser.de)**: Einzelstücke, z. B. Vishay Dale CMF55 / RN55D oder Yageo MFP; Filter „Toleranz 0,1 %“, „TK 25 ppm/°C“, „Through Hole“. Ca. 0,60–1,50 € pro Stück, versandkostenfrei ab ca. 50 €.
+- **RS Components (de.rs-online.com)**: z. B. Arcol MRA0207, 0,1 %, ±15 ppm/K, 5er-Packs ca. 4 €.
+- **Reichelt / Conrad**: Suche „Metallschichtwiderstand 0,1 %“.
 
-Kosten: Stufe 1 ca. 5–20 €, Stufe 1 + 2 ca. 30–45 € (Mouser).
+### 1.2 Kleine Sprungwiderstände
 
-### 1.2 Kleine Widerstände für Sprünge und lokale Auflösung
-
-1 Ω, 2,2 Ω, 4,7 Ω, 10 Ω, 22 Ω, 47 Ω, 100 Ω, 220 Ω, 470 Ω – Metallschicht 1 % genügt, weil der tatsächliche Wert gemessen wird (1 % von 10 Ω = 0,1 Ω). Am einfachsten ein **Sortiment Metallschichtwiderstände 1 % (E12 oder E24)**, ca. 8–15 € (Reichelt, Conrad, Amazon). Den 100-Ω-Widerstand für 12,4 k + 100 Ω gibt es darin auch.
+1 · 2,2 · 4,7 · 10 · 22 · 47 · 100 · 220 · 470 Ω, Metallschicht 1 % (Sortiment E12/E24, ca. 8–15 €). Der tatsächliche Wert wird gemessen. Die kleinsten Sprünge dienen zunächst nur der Untersuchung der **Nachweisbarkeit**.
 
 ### 1.3 Multimeter
 
-Anforderung: **Eingangswiderstand ≥ 10 MΩ** im Spannungsbereich, **Auflösung ≤ 0,1 mV** im kleinsten Gleichspannungsbereich, Widerstandsmessung, µA-Bereich.
+Anforderung: ≥ 10 MΩ Eingangswiderstand, ≤ 0,1 mV Auflösung, Widerstandsmessung.
 
-- **Empfehlung: UNI-T UT61E+** – 22 000 Digits, 220-mV-Bereich mit 0,01 mV Auflösung, ≥ 10 MΩ, ±(0,05 % + 5) im 220-mV-Bereich. Ca. 70–100 € (Amazon, Conrad, Reichelt, Batronix).
-- Günstiger: ein 6000-Digit-Gerät mit 600-mV-Bereich (0,1 mV) und ≥ 10 MΩ, ca. 40–50 € – Datenblatt vor dem Kauf prüfen.
-- Ein vorhandenes Multimeter reicht, wenn es die Anforderung erfüllt.
+**Empfehlung: UNI-T UT61E+** (22 000 Digits, 220-mV-Bereich mit 0,01 mV, ±(0,05 % + 5)), ca. 70–100 €.
+**Wichtig:** Laut UT61+-Handbuch ist der Eingangswiderstand **bereichsabhängig**: **DC mV ca. 1 GΩ**, übrige DC-Spannungsbereiche **ca. 10 MΩ**. Bei 12,5 kΩ Last verfälschen 10 MΩ die Messung um ca. 15,6 Ω, 1 GΩ nur um ca. 0,16 Ω. Deshalb:
+- Messbereich **manuell fest** einstellen (nicht Auto-Range),
+- Bereich und Eingangswiderstand im Mess-Assistenten eintragen (Vorschlag: DC mV → 1 000 000 000 Ω, DC V → 10 000 000 Ω; überschreibbar, keine automatische Annahme eines exakten Werts),
+- jeden Widerstand **mit und ohne** angeschlossenes Multimeter messen.
 
-### 1.4 Verbindungsmaterial
+### 1.4 Verbindungsmaterial und Zubehör
 
-| Teil | ca. Preis | Hinweis |
+| Teil | Stück | ca. Preis |
 |---|---|---|
-| 6,35-mm-**Mono**-Klinkenstecker mit Schraubanschluss (2-polig) | 5–8 € | z. B. „Klinkenstecker 6,35 mm mono Schraubklemme“; passt in die Dosenbuchse des Meters |
-| Steckbrett (Breadboard) + Steckbrücken | 6–10 € | Widerstände schnell wechseln |
-| 2–4 Messleitungen mit Krokodilklemmen | 5–8 € | Multimeter an die Messpunkte |
-| Verbindungsklemmen (z. B. WAGO 221) | 5–7 € | Stecker an Steckbrett |
-| **Reedkontakt, Schließer** (Glasröhrchen) | 1–3 € | Sprungmessung |
-| kleiner Neodym-Magnet | 2–4 € | betätigt den Reedkontakt berührungslos |
+| 6,35-mm-**Mono**-Klinkenstecker mit Schraubanschluss | 2 | 10–16 € |
+| Steckbrett + Steckbrücken | 1 | 6–10 € |
+| Messleitungen mit Krokodilklemmen | 4 | 5–8 € |
+| Verbindungsklemmen (z. B. WAGO 221) | 1 Pack | 5–7 € |
+| **Reedkontakte**, Schließer, geringer Kontaktwiderstand | 3 | 3–10 € |
+| kleine Neodym-Magnete | 2 | 2–4 € |
+| mechanischer Kippschalter mit Signalkontakten (Vergleich zum Reed) | 1 | 2–4 € |
+| frische AA-Batterien (für das Meter) | 4 | 3–5 € |
+| Raumthermometer (optional) | 1 | 5–10 € |
 
-### 1.5 Gesamtkosten
+**Nicht kaufen:** Oszilloskop (für den Anfang Makerspace oder Leihgerät), ADC-Platinen oder sonstige Analog-Hardware.
+
+### 1.5 Gesamtkosten (Richtwerte)
 
 | Paket | ca. Kosten |
 |---|---|
-| Stufe 1 + kleine Widerstände + Verbindungsmaterial (Multimeter vorhanden) | 45–65 € |
-| zusätzlich Stufe 2 | + 25–30 € |
+| Erweiterte Stufe 1 + kleine Widerstände + Zubehör (Multimeter vorhanden) | 70–100 € |
+| zusätzlich Stufe 2 | + 20–30 € |
 | zusätzlich Multimeter UT61E+ | + 70–100 € |
-| **Alles** | **ca. 140–195 €** |
+| **Alles** | **ca. 160–230 €** |
 
 ---
 
 ## 2. Aufbau
 
 ```
-Meter-Dosenbuchse (6,35 mm)
-        │
-  Klinkenstecker mit Schraubanschluss
-   Spitze ─────────────┐        Schaft ─────────────┐
-                       │                            │
-                 [Steckbrett: Testwiderstand]───────┘
-                       │
-       (für Sprünge:)  Grundwiderstand ──[Sprungwiderstand]──┐
-                                         └──[Reedkontakt]────┘   ← Magnet schließt den Kontakt
+Meter-Dosenbuchse (6,35 mm)  ── Klinkenstecker mit Schraubanschluss
+   Spitze ──┬─────────────────────────────────┐
+            │                                 │
+   [Testwiderstand auf dem Steckbrett]        │      Multimeter (DC mV, Bereich fest)
+            │                                 │      parallel zum Testwiderstand
+   Schaft ──┴─────────────────────────────────┘
+
+Sprungmessung:  Spitze ── Grundwiderstand ──┬── Sprungwiderstand ──┬── Schaft
+                                            └──── Reedkontakt ─────┘   (Magnet schließt)
 ```
 
-- Multimeter für die **Messspannung** parallel zum Testwiderstand (Spitze ↔ Schaft), Bereich mV/V DC.
-- **Gemessener Widerstand**: den Widerstand **vorher, ausgebaut** mit dem Multimeter messen (nicht im Meterkreis).
-- Kurze Leitungen, nichts berühren während der Aufnahme.
+- **Gemessener Widerstand**: jeden Widerstand vorher **ausgebaut** mit dem Multimeter messen und mit einer **ID** beschriften (z. B. Klebeetikett „R12k4-A“).
+- Kurze Leitungen, während der Aufnahme nichts berühren.
 
 ---
 
 ## 3. Ablauf mit dem Mess-Assistenten
 
-Web-App in Chrome öffnen → „Mit Meter verbinden“ → **„Mess-Assistent“**. Meter mit frischen Batterien einschalten und 10 Minuten warmlaufen lassen; Empfindlichkeit auf 1,0.
+Web-App in Chrome → „Mit Meter verbinden“ → **„Mess-Assistent“**. Meter mit frischen Batterien einschalten, **10 Minuten** warmlaufen lassen, oben unter **„Messbedingungen“** Batteriespannung, Temperatur, Aufwärmzeit, Auto-SET-Zustand, Körperbewegungs-Stufe und Multimeter-Modell eintragen.
 
-### 3.1 Kennlinie (Messung 1 und 2)
-Für jeden Widerstand:
-1. Werte eintragen: Nennwiderstand, gemessener Widerstand, TA-Anzeige am Gerät.
-2. **Mit Multimeter:** „Multimeter angeschlossen = ja“, Spannung ablesen und eintragen, Eingangswiderstand des Multimeters eintragen (meist 10 000 000) → „Messpunkt aufnehmen“.
-3. Multimeter abklemmen → in der Tabelle „↻ ohne DMM“ → „Messpunkt aufnehmen“.
-4. Zusätzlich „offen“ (nichts angeschlossen) messen; Nennwiderstand dann z. B. 99999999 eintragen und „offen“ als Bemerkung.
+### 3.1 Kennlinie (Messung 1 + 2)
+1. **Offen**: Last „offen“ wählen (kein Nennwert), Multimeter „ja“, Bereich DC V (Leerlaufspannung kann > 220 mV sein), Spannung eintragen → aufnehmen. Danach „↻ ohne DMM“ → aufnehmen.
+2. Für jeden Widerstand der erweiterten Stufe 1 (aufsteigend, danach absteigend wiederholen):
+   Last „Widerstand“, ID, Nenn- und gemessenen Wert, TA-Anzeige am Gerät; Multimeter „ja“, **Messbereich fest** (möglichst DC mV), Eingangswiderstand prüfen, Spannung eintragen → aufnehmen; dann „↻ ohne DMM“ (übernimmt ID, Bereich, Eingangswiderstand und Zeiten; Spannung/TA neu ablesen) → aufnehmen.
+3. **Kurzschluss** (Last „Kurzschluss“) erst ganz am Schluss und nur, wenn die Auswertung der vorherigen Punkte das freigibt.
 
-Voreinstellung: 10 s Einschwingzeit, 30 s Messdauer (≈ 1 900 Werte). Für Rauschen und Drift (Messung 3) bei 12,4 k + 100 Ω die Messdauer auf 1800 s (30 min) stellen.
+Voreinstellung: 10 s Einschwingzeit, 30 s Messdauer (≈ 1 900 Werte). **Rauschen und Drift**: 12,4 k + 100 Ω mit 1 800 s (30 min) Messdauer.
 
-### 3.2 Sprünge / lokale Auflösung (Messung 4)
-1. Grundwiderstand 12,4 kΩ in Reihe mit einem kleinen Widerstand (zuerst 100 Ω); Reedkontakt parallel zum kleinen Widerstand.
-2. Werte eintragen → „Aufzeichnung starten“ → im Abstand von ca. 3 s mit dem Magneten schließen und öffnen (20× zu, 20× auf).
-3. „Stopp & auswerten“: Die App erkennt die Sprünge in den Rohwerten und berechnet **Ω pro Rohwertstufe** und die **Anstiegszeit**.
-4. Wiederholen mit 470, 220, 47, 22, 10, 4,7, 2,2 und 1 Ω – so zeigt sich, ab welcher Änderung das Meter noch reagiert.
-5. Danach dieselbe Reihe bei Empfindlichkeit 40 (nur zur Dokumentation – die Rohwerte sollten gleich bleiben).
+### 3.2 Empfindlichkeitsreihe (Messung 13)
+12,4 k + 100 Ω angeschlossen, Messdauer 60 s, je ein Messpunkt bei Empfindlichkeit **1, 2, 5, 10, 20, 40 und wieder 1** (Feld „Empfindlichkeit am Gerät“ ausfüllen). Vergleich von Mittelwert, Std, Spitze-Spitze, Spannung und Rate zeigt, ob der Knopf nur die Nadelverstärkung oder auch Messung/Filter beeinflusst.
 
-### 3.3 Messraten-Test
-Festen Widerstand anklemmen, 10 Minuten, Gerät nicht berühren. Ergebnis: exakte Zeilen pro Sekunde (64 oder 62,5?).
+### 3.3 Sprünge / lokale Auflösung (Messung 4)
+1. Grund 12,4 kΩ, Sprung 100 Ω (0,1 %), Reedkontakt parallel zum Sprungwiderstand. IDs, gemessene Werte und – falls gemessen – den **Kontaktwiderstand** des Reedkontakts eintragen. Unbekannter Kontaktwiderstand wird **nicht** als 0 Ω behandelt (Warnung im Ergebnis).
+   Effektiver Sprung: ΔR = Rs − Rs·Rk/(Rs + Rk) (z. B. Rk = 0,1 Ω: 100 Ω → 99,900 Ω; 1 Ω → 0,909 Ω).
+2. **Geführter Ablauf** (Standard): 15 s Ruhe, 20 Zyklen schließen/öffnen im Abstand von 3 s, 15 s Ruhe = **150 s**. Die App zeigt groß „JETZT SCHLIESSEN“ / „JETZT ÖFFNEN“ mit Countdown und Signalton; die vorgesehenen Zeitpunkte werden als Marker gespeichert (keine exakten physischen Schaltzeitpunkte).
+3. Ergebnis zweifach:
+   - **automatisch** (nur für größere Sprünge; Schwelle = max(3, 6σ) Stufen) mit Δ je Richtung, Ω/Stufe, Anstiegszeit, erwartete vs. erkannte Sprünge und Warnungen,
+   - **synchron** an den bekannten Schaltzeitpunkten: Mittelwert 0,4 Intervalle vor vs. 0,4–0,9 Intervalle nach dem Signal, gemittelt über alle Schaltvorgänge → Sprunghöhe ± Standardfehler, t-Wert, „nachweisbar“ ab |t| ≥ 3. **Funktioniert auch unterhalb der automatischen Schwelle.**
+   Ein automatisch nicht erkannter Sprung bedeutet **nicht**, dass das Original ihn nicht auflöst.
+4. Wiederholen mit 470, 220, 47, 22, 10, 4,7, 2,2 und 1 Ω, außerdem einmal mit dem Kippschalter statt Reed.
+5. Freier Ablauf (ohne Führung): Messdauer Standard 150 s; bei jedem Schalten Taste **M** drücken, dann ist ebenfalls die synchrone Auswertung möglich.
 
-### 3.4 Empfindlichkeitsknopf (Messung 8)
-Ohne Assistent möglich: „Diagnose“ öffnen, Knopf langsam von links nach rechts drehen; das Feld „Empf.-Feld“ zeigt jeden Index. Alternativ eine Sprungaufnahme ohne Magnet starten und dabei drehen – die Einzelwerte-CSV enthält das SS-Feld jeder Zeile.
+### 3.4 Messraten-Test
+Festen Widerstand anklemmen, 10 Minuten, Gerät nicht berühren → mittlere Zeilen/s (64 oder 62,5?). Browser-Zeitstempel erfassen nur die Ankunft; interne ADC-Rate und Latenz sind daraus nicht ableitbar.
 
-### 3.5 Export
-Reiter „Daten & Export“:
-- **Alles als JSON** – vollständige Sitzung mit allen Einzelwerten und Metadaten (für die Auswertung)
-- **Zusammenfassung als CSV** – eine Zeile pro Messung (Excel/Numbers, Semikolon, deutsches Komma)
-- **Alle Einzelwerte als CSV** – jede Zeile des Meters mit Zeitstempel, Originalzeile, Typ, Rohwert, SS-Feld, Flags, BD-Feld
+### 3.5 Empfindlichkeitsknopf (Messung 8)
+„Diagnose“ öffnen und den Knopf langsam drehen, oder eine freie Sprungaufnahme ohne Magnet starten und dabei drehen – die Einzelwerte-CSV enthält das SS-Feld jeder Zeile. Ungerade SS-Werte oder Werte über 0x7E werden als Protokollauffälligkeit gezählt (`ss_auffaellig`).
 
-Die Messungen bleiben im Browser gespeichert, bis „Sitzung leeren“ gedrückt wird. Trotzdem nach jeder Messrunde exportieren.
+### 3.6 Spätere Oszilloskopmessung
+Vor der endgültigen Festlegung der Analogschaltung: Signalform, Polarität, Pulsfrequenz/-breite, Spitzenamplitude und Restwelligkeit an der Dosenbuchse (offen und bei 12,5 kΩ). Eine stabile DC-Anzeige des Multimeters beweist keine kontinuierliche Gleichspannung. Oszilloskop für den Anfang nicht kaufen.
+
+### 3.7 Export
+Reiter „Daten & Export“: **Alles als JSON** (Format v2, vollständig), **Zusammenfassung als CSV**, **Alle Einzelwerte als CSV**. Jede Messung wird nach Abschluss einzeln im Browser gespeichert, laufende Aufnahmen alle 30 s zwischengespeichert; der Speicherstatus steht oben rechts. Trotzdem nach jeder Messrunde exportieren.
 
 ---
 
-## 4. Was die App speichert und was nicht
+## 4. Kennlinienmodelle für die spätere Auswertung
 
-- Jede Zeile des Meters **unverändert** (`line`), dazu die daraus gelesenen Felder ohne Umrechnung: Typ, Rohwert (0–65535), SS-Feld (Empfindlichkeit × 2), Flags, BD-Feld (× 10).
-- Zeitstempel = Ankunft im Browser in ms seit Messbeginn. Wegen der USB-Pakete (≈ 16 ms) sind Einzelabstände ungenau; Mittelwerte über viele Zeilen sind genau.
-- Keine Glättung, keine Nadelberechnung, kein Auto-SET der App fließt in die Messdaten ein.
-- Nicht lesbare Zeilen werden separat als Fehlzeilen gespeichert.
+Unter der **unbestätigten** Annahme TA 2 = 5 000 Ω und TA 3 = 12 500 Ω (Gegenprüfung Nr. 3):
+
+| Modell | Formel |
+|---|---|
+| A linear | TA = 2 + (R − 5000)/7500 |
+| B logarithmisch | TA = 2 + ln(R/5000)/ln(2,5) |
+| C Leitwert | TA = 2 + (1/5000 − 1/R)/(1/5000 − 1/12500) |
+| D Spannungsteiler | f(R) = R/(R + Ri); TA = 2 + (f(R) − f(5000))/(f(12500) − f(5000)) |
+
+Besonders unterscheidende Messpunkte: 2,49 k · 7,50 k · 20,0 k · 24,9 k · 49,9 k · 100 k · 1 M. Anpassung an den **Plateau-Mittelwerten der Rohwerte** (die TA-Anzeige ist zu grob), Parameter wie Ri aus den Daten bestimmen, einige Punkte zur unabhängigen Validierung zurückhalten, Modellfehler in Rohwertstufen angeben.
+
+---
+
+## 5. Was die App speichert
+
+- Jede Zeile des Meters **unverändert** mit fortlaufender Empfangsnummer (`rx_index`) und Ankunftszeit (`t_ms`), dazu die Felder ohne Umrechnung: Typ, Rohwert, SS-Feld, Flags, BD-Feld.
+- Strikte Prüfung jeder Zeile (`^[PO][0-9A-Fa-f]{11}$`); nicht passende Zeilen werden unverändert als **Fehlzeilen** gespeichert.
+- Ausfälle > 1 s als Lücken; Abschlussgrund je Messung (`completed`, `stopped-manually`, `aborted-saved`, `connection-lost`, `no-data`, `recovered`), Teilmessungen als unvollständig markiert.
+- Keine Glättung, keine Nadelberechnung, kein Auto-SET der App in den Messdaten.
