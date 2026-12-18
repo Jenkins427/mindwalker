@@ -5,6 +5,7 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 ## Getroffene Entscheidungen
 | Datum | Entscheidung | Begründung / Quelle |
 |---|---|---|
+| 18.12.2026 | Anzeige modernisiert nach Beratung mit ChatGPT (`beratungen/2026-12-18_design-anzeige`); Design „Klassisch“ aus der Auswahl genommen (Code bleibt), Nadelglättung abgeschafft – Nadel immer direkt; Demo-Knopf nur mit `?demo`; Teams-Design behält Türkis | Besitzer |
 | 18.12.2026 | **Keine Herstellerrolle für den Besitzer.** Vorrang: Supervision mit vorhandenen Geräten + Web-App. Eigenbau nur zur eigenen Nutzung (keine CE). Abgabe an Klienten/Kollegen nur über externen Hersteller mit eigener CE/EAR/Haftung. Keine medizinischen Aussagen. (Claude + ChatGPT übereinstimmend; Antigravity Limit) | Besitzer, Beratung |
 | 18.12.2026 | **Projektziel präzisiert:** günstiges, sicheres Kundengerät für Online-Sitzungen (Dosen + kleine Elektronik, Web-App, Live-Nadel beim Besitzer). Gleichwertigkeit mit dem mindwalker in TA, Empfindlichkeit, Nadelreaktion und Ruhe; Messrunde A–G bleibt **vollständig** (Besitzer: keine Abstriche an der Qualität); eingespart werden nur weitere theoretische Prüfschleifen und Statistik-Verfeinerungen ohne neue Messdaten. Für Kundengeräte später CE und Personensicherheit klären | Besitzer |
 | 18.12.2026 | Multimeter: zunächst vorhandenes **AstroAI AM33B** (10 MΩ); UT161E/UT61E+ nur bei Bedarf. Bestellung beschränkt auf Widerstände Stufe 1, Klinkenstecker, Krokodilkabel, Steckbrett, Batterien (≈ 50–75 €) | Besitzer, Empfehlung Claude |
@@ -60,5 +61,3 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 - Statistik: Frequenzdurchlauf periodischer Störungen und Monte-Carlo-Kalibrierung des driftkorrigierten SE (pausiert bis nach der Platinenanalyse).
 - Fall 63 (Browser im Hintergrund) mit echtem Gerät beobachten.
 - ChatGPT-Zugang: eigener Business-Platz oder geteiltes Konto? (siehe ki-team/README.md, Abschnitt 4). Kontingent am 17.12.: nur noch 17 % Wochenlimit → ChatGPT sparsam einsetzen.
-
-| 18.12.2026 | Anzeige modernisiert nach Beratung mit ChatGPT (`beratungen/2026-12-18_design-anzeige`); Design „Klassisch“ aus der Auswahl genommen (Code bleibt), Nadelglättung abgeschafft – Nadel immer direkt; Demo-Knopf nur mit `?demo`; Teams-Design behält Türkis | Besitzer |
