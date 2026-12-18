@@ -5,6 +5,10 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 ## Getroffene Entscheidungen
 | Datum | Entscheidung | Begründung / Quelle |
 |---|---|---|
+| 18.12.2026 | **Architektur-Arbeitshypothese Variante C**: Teiler/passive Halbbrücke → ΔΣ-ADC mit externer Referenz (ratiometrisch) → nRF52840, gleiche Datenzeilen; B nur falls C das Rauschen nicht erreicht; A (rein analog) als Produktweg verworfen | beratungen/2026-12-18_architektur-quellen/ergebnis.md, einstimmig mit Auflagen |
+| 18.12.2026 | Regel ersetzt: „keine Hardwareentscheidung vor Platinenanalyse“ → „**keine Hardwareentscheidung vor Auswertung von Messrunde A–F**“ | Folge der Besitzerentscheidung „Gerät bleibt geschlossen“; Auflage ChatGPT/Antigravity |
+| 18.12.2026 | Auflösung korrigiert: bei ≤ 50 µA im Kurzschluss und Ri ≈ 21,25 kΩ **≤ 17,5 µV je Rohwertstufe** (statt 35 µV); nötig ≈ 17–18 Bit rauschfrei im genutzten Bereich | Rechnung Claude/ChatGPT/Antigravity |
+| 18.12.2026 | Brücke und Teiler sind am geschlossenen Gerät nicht unterscheidbar (gleiche Ersatzquelle); unterscheiden: U₀/Ri vs. Konstantstrom vs. Puls, Rohwert ↔ Klemmenspannung, Offset bei Kurzschluss | ChatGPT Runde 1 |
 | 18.12.2026 | **Gerät bleibt geschlossen**; Platinenanalyse ausgesetzt, Messprinzip zuerst über Messrunde A–G am geschlossenen Gerät unterscheiden | Besitzer |
 | 18.12.2026 | Hilton-Formel TA = 0,941 + 5,559·R/(R+21250) ist **keine unabhängige Bestätigung**: folgt zwingend aus TA 2 = 5 k, TA 3 = 12,5 k, TA 6,5 = offen (Ri = 21 250 Ω); bleibt als Hypothese (Modell D mit festem Ri) mit Vorhersagen für Phase C | beratungen/2026-12-18_architektur-quellen/hilton-pruefung.md; Hinweis Cloud-Claude |
 | 18.12.2026 | Teilerprinzip mit interner Mehrpunktkalibrierung (US 8,121,676 B2, Ablauf laut Google 17.06.2027; Reissue USRE45664E1 evtl. aktiv) **nicht übernehmen**, bevor der Rechtsstatus geprüft ist | quellen.md §4 |
@@ -34,11 +38,15 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 | Keysight 34465A für den Start | unnötig teuer; Handmultimeter (z. B. UT61E+) reicht zunächst |
 | Kopie fremder Schaltungen/Firmware | rechtlich und als Projektziel ausgeschlossen; eigenständige Entwicklung |
 | Widerstand mit parallelem Kondensator als Test DC/Puls | nicht eindeutig, außerhalb „nur Widerstandslasten“ (ChatGPT Runde 2) |
+| Variante A (rein analoge Brücke nach historischem Vorbild) als Produkt | liefert keinen absoluten 16-Bit-Rohwert/Datenstrom (Beratung architektur-quellen) |
+| 12-Bit-ADC mit analoger Bereichsumschaltung | 16× zu grob, Schaltsprünge, Kalibrieraufwand |
+| Nadeldynamik aus historischen Bauplänen ableiten | Messwerkmechanik nicht übertragbar; maßgeblich ist Phase F |
 | Vorher-Referenz nur am offenen Eingang | Rohwert vermutlich am Anschlag, nicht vergleichbar |
 | API-Schlüssel für die KI-Koordination | verursacht Kosten pro Aufruf; Abo-Anmeldungen reichen |
 
 ## Offene Fragen
-- ChatGPTs Übergabe (10 Fragen, Varianten A/B/C) und Link zum exscn-Forum fehlen → Beratung `beratungen/2026-12-18_architektur-quellen/` Schritte 3–4 offen.
+- Vor der Chipwahl: Fehlerbudget (Rauschen, Drift, Leckstrom inkl. Schutzdioden, Nichtlinearität); Netzbrummen bei 64 Hz (50 Hz → 14 Hz, 60 Hz → 4 Hz) – höher abtasten und digital filtern; „±1–3 Stufen“ statistisch definieren.
+- Arbeitet das Original gepulst oder mit Offset (Hilton: Kurzschluss ≈ 4 650 statt 0)? → Phase C, DMM-AC, später Oszilloskop.
 - Ist das Öffnen des Geräts später doch nötig? Erst nach Auswertung von Phase B–D entscheiden.
 - Messprinzip (DC/Puls, Brücke/Teiler/Konstantstrom?), Referenz, Filter, ADC und Auflösung: zuerst über Messrunde A–G am geschlossenen Gerät (Platinenanalyse ausgesetzt).
 - TA-Formel am Gerät bestätigen.

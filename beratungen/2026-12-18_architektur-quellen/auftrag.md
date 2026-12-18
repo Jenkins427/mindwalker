@@ -10,4 +10,4 @@ Das Gerät bleibt geschlossen (Entscheidung des Besitzers). Keine Hardwarebestel
 ## Stand 18.12.2026
 - Schritt 1: erledigt bis auf exscn-Forum (Adresse fehlt) → `quellen.md`
 - Schritt 2: erledigt → `hilton-pruefung.md`; Vorhersagen in docs/MESSUNG.md §3.0 verlinkt
-- Schritt 3 und 4: **offen** – ChatGPTs Übergabe (10 Fragen, Varianten A/B/C) liegt nicht vor; Besitzer wurde gefragt.
+- Schritt 3 und 4: erledigt nach Einfügen der Übergabe (`uebergabe_chatgpt.md`) → `ergebnis.md`. exscn-Forum und Arduino-Seite nachträglich gelesen (ohne technischen Nutzen).

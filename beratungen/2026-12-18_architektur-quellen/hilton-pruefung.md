@@ -40,6 +40,7 @@ Werte unter TA 0,5 oder über 6,5 sind in der Software nicht darstellbar (Rohwer
 1. **Offener Eingang:** Hilton erwartet ≈ 65 260, knapp **unter** dem Anschlag. Rohwert genau 65 535 → Anschlag/Sättigung, Hilton-Kalibrierung trifft nicht exakt zu.
 2. **Kurzschluss** (nur zuletzt, wie MESSUNG.md §3.1 verlangt): Hilton erwartet ≈ 4 650 (TA 0,9). Rohwert 0 → anderer Nullpunkt.
 3. **Form der Kurve:** Ri frei aus den Plateau-Mittelwerten anpassen. Ri ≈ 21 kΩ stützt den Teiler mit Hilton-Kalibrierung; ein deutlich anderes Ri oder systematische Abweichungen an 2,49 k / 49,9 k / 100 k sprechen für ein anderes Prinzip.
-4. **Leerlauf- und Lastspannung mit Multimeter** (Phase C, mit DMM): Bei einem Teiler an fester Spannung U gilt U_last = U_offen · R/(R + Ri). Daraus folgt Ri **unabhängig von der Software-Formel** – das ist die eigentliche unabhängige Prüfung. Eine Brücke oder Konstantstromquelle verhält sich anders (Konstantstrom: U_last proportional zu R).
+4. **Leerlauf- und Lastspannung mit Multimeter** (Phase C, mit DMM): Bei einem Teiler an fester Spannung U gilt U_last = U_offen · R/(R + Ri). Daraus folgt Ri **unabhängig von der Software-Formel** – das ist die eigentliche unabhängige Prüfung. Am besten **gleichzeitig** Klemmenspannung und Rohwert aufnehmen, I = U/R berechnen und U = U₀ − Ri·I anpassen; Rohwert gegen U auf Linearität prüfen. Eine Konstantstromquelle verhält sich anders (U_last ∝ R).
+   *Korrektur nach Runde 1 (ChatGPT):* Eine spannungsgespeiste **Brücke** hat von den Elektroden aus dieselbe Ersatzquelle (U₀, Ri) wie ein Teiler und ist daher am geschlossenen Gerät **nicht** von ihm unterscheidbar.
 
 Bewertung von A/B/C gegen Hilton erfolgt erst mit Messdaten; die Tabelle ist eine Vorhersage, kein Ergebnis.

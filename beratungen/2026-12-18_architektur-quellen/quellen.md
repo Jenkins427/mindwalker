@@ -16,8 +16,8 @@ Schaltpläne sind auf allen Seiten Bilder und wurden **nicht** ausgewertet.
 | Hilton index.htm | o. D. | keine Angabe | PC in Reihe mit 21,25 kΩ an fester Spannung | Formel TA = 0,941 + 5,559·R/(R+21250) |
 | Hilton bmeter.htm (Mk3) | o. D. | keine Angabe | Wheatstone-Brücke + Instrumentenverstärker (LM324/MC33174), 1-nF-HF-Filter | – |
 | Hilton Mk4.htm | o. D. | keine Angabe | Brücke, 4,5 V (3 Zellen), Referenz LM385 1,26 V, LM324 | 6,5 offen, 3,0 bei 12,5 kΩ, Kurzschluss → TA-Poti-Anschlag |
-| Theremino/Arduino (Pavleski, DigiKey-Spiegel) | 2024 [Z] | GPL [Z] | nur 22 kΩ + 1 µF genannt, Arduino Nano oder Theremino Master | manuell auf SET |
-| exscn-Forum | – | – | **nicht gefunden – Adresse fehlt** | – |
+| Theremino/Arduino (mircemk, Arduino Project Hub) | 19.07.2024 | GPL3+ | nur 22 kΩ + 1 µF genannt, Arduino Nano oder Theremino Master | manuell auf SET |
+| exscn-Forum „Meter Circuit – This one works“ | 2018 | – | keine technischen Angaben im Text | – |
 
 ## 1. US2684670A – Mathison, „Electropsychometer or bioelectronic instrument“
 https://patents.google.com/patent/US2684670A/en · Anmeldung 01.08.1951, erteilt 27.07.1954 · „Expired - Lifetime“ [Q]
@@ -58,12 +58,17 @@ https://www.cs.cmu.edu/~dst/Secrets/E-Meter/Ralph_Hilton/index.htm · bmeter.htm
   Kalibrierung [Q]: Messwerk mechanisch auf 0,95 TA; ohne Last 6,5 einstellen; mit 12,5 kΩ 3,0 einstellen; Eingang kurzschließen und Nadel bei TA-Poti am Linksanschlag auf das Zifferblatt bringen.
 - Elektrodenspannung/-strom, DC/AC: auf keiner Seite im Text angegeben [Q].
 
-## 6. Theremino/Arduino-E-Meter (Pavleski)
-Hackster (https://www.hackster.io/mircemk/diy-sensitive-theremino-arduino-polygraph-e-meter-d35224): HTTP 403.
-Gelesen über DigiKey: https://www.digikey.com/en/maker/projects/diy-ultra-sensitive-thereminoarduino-polygraph-scientology-emeter/598b5a3ca62647d597dc1f7e44c2b809
-- Nur Bauteilwerte: Serienwiderstand 22 kΩ 1 %, Kondensator 1 µF [Z]; Theremino Master oder Arduino Nano [Z].
-- Keine Angaben zu Topologie, Spannung, Abtastrate, Auflösung oder TA-Kalibrierung [Q]. Ob das das von ChatGPT gemeinte Projekt ist: **unsicher**.
-- [I] 22 kΩ in Reihe liegt nahe an Hiltons 21,25 kΩ – ein Hinweis, dass einfache Teiler mit Ri ≈ 20 kΩ verbreitet sind, kein Beleg für das mindwalker.
+## 6. Theremino/Arduino-E-Meter (mircemk)
+https://projecthub.arduino.cc/mircemk/diy-ultra-sensitive-theremino-arduino-polygraph-scientology-e-meter-cf7b48 (HTTP 200; Spiegel bei DigiKey; Hackster: HTTP 403) · 19.07.2024 · GPL3+ [Q]
+- Stückliste: Arduino Nano, 22 kΩ, 1 µF (0603), Theremino Master [Q]. Topologie, Spannungen, ADC-Auflösung, Abtastrate, TA- oder 5k/12,5k-Kalibrierung: **nicht im Text** [Q]; Schaltpläne nur als Bild.
+- Theremino-Code mit 500 000 Baud [Q]; Empfindlichkeit nur als „Ultra Sensitive“ im Titel, ohne Zahl [Q].
+- [I] 22 kΩ in Reihe läge nahe an Hiltons 21,25 kΩ (Rolle nicht belegt). Ein 10-Bit-ADC an 5 V hat ≈ 4,9 mV/Stufe – um Größenordnungen gröber als die ≈ 20–35 µV je Rohwertstufe des Originals.
 
-## 7. exscn-Forum
-Nicht auffindbar ohne Adresse. **Offen: Link aus ChatGPTs Übergabe.**
+## 7. exscn-Forum: „Meter Circuit – This one works“
+https://forum.exscn.net/threads/meter-circuit-this-one-works.47002/ (+ page-2, HTTP 200) · Start 03.06.2018, Forum seit 10/2019 nur Archiv [Q]
+- Nachgebaut wurde eine Schaltung von der Website von Koos Nolst Trenite; „the instructions on his site are not so clear“ [Q]. Ähnlich einem „Ulric's Biometrics meter“ der frühen 1990er [Q]. Nachzeichnung nur als Bild [Q].
+- Ein anderer Nutzer hält sie für fehlerbehaftet und kein „echtes“ Gerät [Q].
+- **Keine** Angaben zu Messprinzip, Spannungen, OP-Typen, Referenz, Kalibrierung, TA-Formel, Nadeldynamik, Rauschen oder Drift [Q]. → Für uns **ohne technischen Nutzen**; „This one works“ ist ein unbelegter Erfahrungsbericht.
+
+## 8. Archiv
+https://www.scs.cmu.edu/~dst/Secrets/E-Meter/ (identisch mit www.cs.cmu.edu/~dst/…) – Sammlung; ausgewertet nur die oben genannten Seiten.

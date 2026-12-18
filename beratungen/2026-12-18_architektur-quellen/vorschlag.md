@@ -1,0 +1,21 @@
+# Entscheidungsvorschlag Runde 2 – Architektur nach Quellenrecherche (18.12.2026)
+
+Grundlage: claude_runde1.md, chatgpt.md, antigravity.md (alle drei unabhängig, weitgehend übereinstimmend).
+
+## Vorschlag
+1. **Zentrale Frage:** Das *physikalische* Messprinzip (DC-Ersatzquelle, ≈ 1 V, ≤ 50 µA, Körper in Reihe mit ≈ 20 kΩ) ist einfach und war nie das Problem. Nicht zu kompliziert gedacht war die *Digitalisierung*: Der Nachbau muss wie das Original einen **absoluten 16-Bit-Rohwert über TA 0,5–6,5** mit ±1–3 Stufen bei 64 Hz liefern; die historischen Brücken mussten nur die Abweichung vom handeingestellten TA zeigen.
+2. **Architektur für den Laborstart: Variante C** – ratiometrischer Teiler (bzw. passive Halbbrücke) direkt an einen ΔΣ-ADC mit externer Referenz (ADS1220-Klasse; 18 Bit rauschfrei würden reichen, 24 Bit nominell ist keine Garantie), nRF52840, Firmware sendet dieselben Datenzeilen. **B nur**, wenn Messungen zeigen, dass C das Rauschen nicht erreicht. **A verworfen** als Produktweg (kein Datenstrom).
+3. **Auflösung korrigiert:** Mit Ri ≈ 21,25 kΩ und ≤ 50 µA auch bei Kurzschluss ist U_exc ≤ 1,06 V → **≈ 16,5–17,5 µV je Rohwertstufe** (nicht 35 µV wie bisher in TECHNIK-UEBERGABE §6).
+4. **Neue Auslegungsgrenzen** (ChatGPT): Temperaturkoeffizient des Serienwiderstands ≤ 5 ppm/K anstreben (10 ppm/K × 10 K ≈ 1,5 Stufen Drift bei R = Ri); Eingangsleckstrom ≤ 1 nA (1 nA × 21,25 kΩ ≈ 1,3 Stufen); bei B entspräche ein DAC-Fehler von 50 µV schon 3 Stufen.
+5. **Brücke vs. Teiler ist am geschlossenen Gerät nicht unterscheidbar** (gleiche Thévenin-Ersatzquelle). hilton-pruefung.md Punkt 4 wird entsprechend korrigiert. Unterscheidbar und relevant sind: U₀/Ri-Quelle vs. Konstantstrom vs. Puls/AC; Rohwert ↔ Klemmenspannung linear (ratiometrisch) oder nicht; Kurzschluss/Leerlauf-Rohwert; Dynamik (Sprünge, langsame Rampen: Nachregelung, Hysterese, Bereichssprünge).
+6. **Entscheidende Messung:** In Phase C **gleichzeitig Klemmenspannung (DMM) und Rohwert** je Widerstand aufnehmen, I = U/R berechnen, U = U₀ − Ri·I anpassen; Rohwert gegen U auf Linearität prüfen; zusätzlich Hilton-Vorhersagen (offen ≈ 65 260, kurz ≈ 4 650).
+7. **Öffnen:** Für die Gleichwertigkeit (definiert über Rohwerte an denselben Widerständen) **voraussichtlich nicht nötig**. Erneut prüfen nur, wenn Phase C–F Widersprüche zeigen (Pulsbetrieb, Bereichsumschaltung, unerklärbare Dynamik).
+8. **Software/Firmware:** Analog bleiben nur Schutz/Strombegrenzung (zweipolig, einfehlersicher), Teiler, RC-Filter, ADC, Referenz. TA, Nadel, Empfindlichkeit, Auto-SET, Körperbewegung und BD-Zähler laufen digital (Firmware des Nachbaus bzw. App, wie beim Original).
+9. **Recht:** Teiler + interne Mux-Mehrpunktkalibrierung (US 8,121,676 B2, Google: Ablauf 17.06.2027; Reissue USRE45664E1 evtl. aktiv) **nicht übernehmen**; Kalibrierung extern mit Prüfwiderständen in Software. Vor einem kommerziellen Kit Ansprüche fachkundig prüfen lassen.
+10. **Annahmen:** Behalten – DC (Hypothese bis Phase C), 5 k = TA 2 / 12,5 k = TA 3 (Hypothese), 64 Hz, Black-Box-Gleichwertigkeit, Batterie + BLE, gleiche Datenzeilen. Korrigieren – „24 Bit nötig“ → „≈ 17–18 Bit rauschfrei über Vollbereich, ΔΣ ist der einfachste Weg“; 35 µV → ≈ 17 µV/Stufe; „Hilton bestätigt das mindwalker“ → Hypothese D mit Vorhersagen. Verwerfen – Variante A als Produkt; 12-Bit-ADC mit Bereichsumschaltung; Nadeldynamik aus historischen Bauplänen ableiten; Platinenanalyse als Voraussetzung.
+11. **Nächster Schritt:** Messrunde A–D (Schwerpunkt B, C) am geschlossenen Gerät, sobald Widerstände und Multimeter da sind. Keine Hardwarebestellung.
+
+## Offene Gegenargumente aus Runde 1
+- ChatGPT: Bei gleicher äußerer Übertragungsfunktion bleibt die interne Architektur offen – „dann entscheidet die Platinenanalyse“. Claude/Antigravity: Für unser Ziel (Black-Box-Gleichwertigkeit) ist die interne Architektur nicht nötig; Öffnen nur bei Widersprüchen.
+- Antigravity: Auto-SET/Körperbewegung/BD-Zähler bleiben „im Gerät“; Claude: digital in der Firmware des Nachbaus – kein Widerspruch, nur Ort der Software.
+- Netzbrummen: Bei 64 Zeilen/s greift die 50/60-Hz-Unterdrückung typischer ΔΣ-ADCs (meist nur bei 20 SPS) nicht automatisch – vor der Chipwahl prüfen (Claude, neu).

@@ -1,0 +1,2 @@
+Runde 2 der Beratung beratungen/2026-12-18_architektur-quellen. Lies NUR beratungen/2026-12-18_architektur-quellen/vorschlag.md (keine weiteren Dateien, kein Code, keine Webabrufe). Du hast nur Lesezugriff.
+Bewerte den Vorschlag eigenständig, nicht aus Höflichkeit. Antworte in der ersten Zeile mit genau einem von: ZUSTIMMUNG / ZUSTIMMUNG MIT AUFLAGEN / ABLEHNUNG. Danach höchstens 200 Wörter: Begründung, konkrete Auflagen oder Fehler (mit Nummer des Punkts), Stellung zu den offenen Gegenargumenten.

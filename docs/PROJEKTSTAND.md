@@ -6,7 +6,8 @@ Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.
 
 ## 0. Aktuelle Vorgehensweise (18.12.2026)
 - **Neu 18.12.2026: Das Gerät bleibt geschlossen** (Entscheidung des Besitzers). Die Platinenanalyse unten ist bis auf Weiteres ausgesetzt; Messprinzipien werden zuerst am geschlossenen Gerät mit Messrunde A–G unterschieden.
-- Quellenrecherche historische/moderne E-Meter: `beratungen/2026-12-18_architektur-quellen/` (Quellen, Prüfung Hilton-Formel, Vorhersagen für Phase C). Beratung zu ChatGPTs 10 Fragen und Varianten A/B/C offen, Übergabetext fehlt noch.
+- Quellenrecherche historische/moderne E-Meter: `beratungen/2026-12-18_architektur-quellen/` (Quellen, Prüfung Hilton-Formel, Vorhersagen für Phase C). Beratung abgeschlossen (einstimmig mit Auflagen): **Variante C als Arbeitshypothese**, ≤ 17,5 µV/Stufe, keine Hardwareentscheidung vor Auswertung von Messrunde A–F, Öffnen voraussichtlich nicht nötig → `ergebnis.md`.
+- **Nächster Schritt (Besitzer):** Messrunde A–D (Schwerpunkt B, C) am geschlossenen Gerät, sobald Widerstände und Multimeter da sind.
 
 ### Bisheriger Plan (17.12.2026, ausgesetzt)
 - Der Besitzer öffnet das Original **zerstörungsfrei** und fotografiert beide Platinenseiten sowie alle ICs (lesbare Aufdrucke, Lineal als Maßstab).
