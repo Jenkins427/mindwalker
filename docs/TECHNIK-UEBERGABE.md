@@ -138,7 +138,7 @@ TA = (trunc(b / 2) + 8) / 20       ' Anzeigeformat "0.0#"
 
 | Eigenschaft | Wert |
 |---|---|
-| Datenrate | **ca. 64 Zeilen/s** (Abstand ≈ 15,6 ms). Das alte mw3A-Handbuch nennt 50/s, gilt nicht für dieses Gerät. |
+| Datenrate | ~~ca. 64 Zeilen/s~~ – **Beobachtung 18.12.2026 (nach dem Öffnen, Diagnoseprotokoll): ≈ 50 Zeilen/s** – im Mittel ≈ 10,3 Byte je 16-ms-USB-Paket (= 645 Byte/s ÷ 13 Byte/Zeile ≈ 49,6/s), 60 Zeilen in 1,18 s. 50/s passt zum alten mw3A-Handbuch und zu einer Standard-Datenrate des MAX1415. Die Angabe 64/s stammt vermutlich aus einer Fehldeutung der USB-Pakete (1 Zeile je 16 ms); der 30-min-Test mit 64,0006/s lief mit dem Simulator. → In Phase B (10 min) endgültig bestimmen. |
 | USB-Bündelung | FTDI schickt Pakete im ≈ 16-ms-Takt (1 bis 2 Zeilen je Paket) |
 | Rauschen in Ruhe | Rohwert schwankt um **±1 bis 3 Stufen** |
 | Empfindlichkeitsfeld | ändert sich beim Drehen des Knopfs; bei Knopf „1.0“ = `00` |

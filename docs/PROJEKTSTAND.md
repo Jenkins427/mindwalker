@@ -74,7 +74,7 @@ Meter über Web Serial; Anzeige wie mw3 Classic; Nadel ohne Verzögerung; Aufnah
 
 ## 3. Gesicherte Fakten (Details: TECHNIK-UEBERGABE)
 - mindwalker 2A, Seriennr. 0064, FW 1.20, FTDI FT232R, 9600 8N1; Zeile `T NNNN SS F BBBB` + CR, geprüft mit `^[PO][0-9A-Fa-f]{11}$`; Zeilen mit Steuerzeichen oder Überlänge sind Fehlzeilen.
-- ≈ 64 Zeilen/s (Ankunft); Ruherauschen ±1–3 Stufen.
+- Zeilenrate: **Beobachtung 18.12.2026 (nach dem Öffnen, Diagnoseprotokoll): ≈ 50 Zeilen/s** – im Mittel ≈ 10,3 Byte je 16-ms-USB-Paket (= 645 Byte/s ÷ 13 Byte/Zeile ≈ 49,6/s), 60 Zeilen in 1,18 s. 50/s passt zum alten mw3A-Handbuch und zu einer Standard-Datenrate des MAX1415. Die Angabe 64/s stammt vermutlich aus einer Fehldeutung der USB-Pakete (1 Zeile je 16 ms); der 30-min-Test mit 64,0006/s lief mit dem Simulator. → In Phase B (10 min) endgültig bestimmen. Ruherauschen ±1–3 Stufen.
 - Nadel- und TA-Formel **rechnerisch aus dem Original-Programm rekonstruiert**; die TA-Formel passte zu einer nicht zeitgleichen Ablesung (6,10 berechnet / 6,05 am Gerät) – **vollständige zeitgleiche Hardwarebestätigung steht aus**.
 - Nadelweg ab SET asymmetrisch (Empfindlichkeit 40: ≈ 185 / 301 Stufen). Ohm-Angaben dazu sind **nur Illustration** unter Annahme der mittleren Steigung 0,688 Ω/Stufe, keine bestätigte lokale Auflösung.
 

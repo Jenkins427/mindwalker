@@ -153,7 +153,7 @@ Voreinstellung: 10 s Einschwingzeit, 30 s Messdauer (≈ 1 900 Werte). **Rausche
 5. Freier Ablauf (ohne Führung): Messdauer Standard 150 s; bei jedem Schalten Taste **M** drücken. Unregelmäßige Markerabstände (vergessener oder doppelter Marker) werden gemeldet; bei deutlichen Sprüngen wird die Richtung schließen/öffnen aus den Daten bestimmt, sonst abwechselnd angenommen.
 
 ### 3.4 Messraten-Test
-Festen Widerstand anklemmen, 10 Minuten, Gerät nicht berühren → mittlere Zeilen/s (64 oder 62,5?). Browser-Zeitstempel erfassen nur die Ankunft; interne ADC-Rate und Latenz sind daraus nicht ableitbar.
+Festen Widerstand anklemmen, 10 Minuten, Gerät nicht berühren → mittlere Zeilen/s (50 oder 64? Beobachtung 18.12.2026: ≈ 50). Browser-Zeitstempel erfassen nur die Ankunft; interne ADC-Rate und Latenz sind daraus nicht ableitbar.
 
 ### 3.5 Empfindlichkeitsknopf (Messung 8)
 „Diagnose“ öffnen und den Knopf langsam drehen, oder eine freie Sprungaufnahme ohne Magnet starten und dabei drehen – die Einzelwerte-CSV enthält das SS-Feld jeder Zeile. Ungerade SS-Werte oder Werte über 0x7E werden als Protokollauffälligkeit gezählt (`ss_auffaellig`).

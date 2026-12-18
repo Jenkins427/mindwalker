@@ -46,6 +46,8 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 | API-Schlüssel für die KI-Koordination | verursacht Kosten pro Aufruf; Abo-Anmeldungen reichen |
 
 ## Offene Fragen
+- Zeilenrate 50 oder 64/s? Beobachtung 18.12.2026 ≈ 50/s; in Phase B bestimmen. Alle Angaben „64 Hz“ (Anforderungen, Aliasing-Rechnung, Simulator, Tests) danach anpassen.
+- Versionsabfrage `V` blieb am 18.12.2026 ohne Antwort (Diagnose „Version: -“); früher FW 1.20 gelesen. Bei nächster Verbindung beobachten.
 - Platine (18.12.2026): MAX1415 – Taktquelle, Datenrate (64 Hz?), PGA-Stufe, Referenz und Eingangsbeschaltung; nicht identifizierte Bauteile siehe PROJEKTSTAND §0. Anforderung „17–18 Bit“ angesichts des 16-Bit-Wandlers im Original neu bewerten (nach Messdaten, ggf. kurze Expertenrunde).
 - Vor der Chipwahl: Fehlerbudget (Rauschen, Drift, Leckstrom inkl. Schutzdioden, Nichtlinearität); Netzbrummen bei 64 Hz (50 Hz → 14 Hz, 60 Hz → 4 Hz) – höher abtasten und digital filtern; „±1–3 Stufen“ statistisch definieren.
 - Arbeitet das Original gepulst oder mit Offset (Hilton: Kurzschluss ≈ 4 650 statt 0)? → Phase C, DMM-AC, später Oszilloskop.
