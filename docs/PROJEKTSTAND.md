@@ -27,6 +27,12 @@ Der Besitzer hat das Gerät vor den Messungen geöffnet. Damit fehlt die Vorher-
 - Zeigerinstrument: Sifam-Drehspulmesswerk (DC, µA), Anschluss über J4.
 - **Folgerung (vorläufig):** Das Original ist im Kern Variante B/C: OP-Pufferstufe + 16-Bit-Delta-Sigma-Wandler + Mikrocontroller. Die bisherige Annahme „≈ 17–18 Bit rauschfrei nötig“ ist neu zu bewerten: Das Original erreicht ±1–3 Stufen mit einem 16-Bit-Wandler. Keine Hardwareentscheidung vor Auswertung von Messrunde A–F.
 
+### Erste Messwerte nach dem Zusammenbau (18.12.2026, Diagnosezeile, Empfindlichkeit 1.0)
+- Übertragung: 7 217 Zeilen, 0 Fehler; Empfindlichkeitsknopf, TA- und BD-Anzeige plausibel.
+- **Stecker gezogen:** Rohwert **16 372** (TA 2,0). Hilton-Vorhersage für 5 kΩ: 16 198. *Vermutung:* Die Buchse (Schaltkontakt SW1) schaltet ohne Stecker einen internen ≈ 5-kΩ-Prüfwiderstand ein (wie in US4300574A beschrieben). Prüfen, sobald der 4,99-kΩ-Widerstand da ist: Rohwert mit Widerstand vs. ohne Stecker.
+- **Offener Eingang** (Doppeldosen eingesteckt, nicht berührt): Rohwert **65 495** (TA 6,52) – nicht am Anschlag 65 535, aber 232 über der Hilton-Vorhersage 65 263.
+- Beide Punkte liegen etwas über Hilton. Mit festem Ri = 21 250 Ω ergäbe sich Rohwert ≈ 4 814 + 60 681·R/(R+Ri) (nur 2 Punkte, 3 Unbekannte – keine Bestimmung, nur Richtung). Kurzschluss-Vorhersage damit ≈ 4 800. Endgültig erst mit Messrunde C.
+
 ### Plan Platinenanalyse (17.12.2026, wieder aktiv nach den Messungen am geschlossenen Gerät)
 - Der Besitzer öffnet das Original **zerstörungsfrei** und fotografiert beide Platinenseiten sowie alle ICs (lesbare Aufdrucke, Lineal als Maßstab).
 - **Anleitung und Checkliste: `docs/PLATINENANALYSE.md`** (Beratung 18.12.2026). Öffnen erst nach Lieferung der Widerstände (Vorher-/Nachher-Referenz).
