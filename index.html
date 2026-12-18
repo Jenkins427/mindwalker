@@ -18,6 +18,16 @@
   button:hover:not(:disabled) { background:#fff; }
   button:disabled { opacity:.45; cursor:default; }
   button.on, button.on:hover:not(:disabled) { background:var(--accent); color:#fff; border-color:var(--accent); }
+  #btnDemo { display:none; } body.demo-ok #btnDemo { display:inline-block; }
+  /* Supervisor/Zuschauer: nur was zum Zusehen gebraucht wird */
+  body.supervisor #btnConnect, body.supervisor #btnDisconnect, body.supervisor #btnDemo, body.supervisor #btnShare,
+  body.supervisor #btnMeas, body.supervisor #btnDiag { display:none !important; }
+  /* schwebendes Messfenster (Ansicht „Video groß“): verschieben und Größe ändern */
+  #floatGrip, #floatSize { display:none; }
+  body.lay-video #floatGrip { display:flex; flex:0 0 20px; align-items:center; justify-content:center; cursor:move; touch-action:none;
+    background:rgba(0,0,0,.55); color:#fff; font-size:11px; letter-spacing:.06em; user-select:none; }
+  body.lay-video #floatSize { display:block; position:absolute; right:0; bottom:0; width:22px; height:22px; cursor:nwse-resize; touch-action:none; z-index:4;
+    background:linear-gradient(135deg, transparent 50%, rgba(0,0,0,.45) 50%); }
   #status { margin-left:auto; color:var(--muted); font-size:12px; }
   main { flex:1; display:flex; flex-direction:column; min-height:0; }
   #content { flex:1; display:flex; min-height:0; position:relative; background:#1b1b1b; overflow:hidden; }
@@ -196,6 +206,8 @@
 <main>
  <div id="content">
   <div id="stage">
+  <div id="floatGrip" title="Ziehen: Fenster verschieben · Doppelklick: zurück nach unten links">⠿ VERSCHIEBEN</div>
+  <div id="floatSize" title="Ziehen: Größe ändern"></div>
   <div id="meterWrap"><canvas id="meter"></canvas>
     <video id="selfView" class="vbox" muted playsinline autoplay title="Deine Kamera (wird gesendet)"></video>
     <video id="remoteVideo" class="vbox" playsinline autoplay title="Antippen: größer/kleiner"></video>
@@ -268,11 +280,14 @@
   <h3 style="margin-top:0">Anzeige</h3>
   <label>Design
     <select id="themeType" style="width:100%">
-      <option value="classic">Klassisch (wie das Original-Programm)</option>
       <option value="hell">Hell &amp; klar</option>
       <option value="dunkel">Dunkel (wie Zoom/Meet)</option>
       <option value="teams">Seitenleiste (wie Teams)</option>
     </select></label>
+  <div style="display:flex;gap:14px;margin:8px 0">
+    <label style="margin:0">Hintergrund Anzeige<br><input type="color" id="meterBg"> <button id="meterBgReset" type="button" title="Farbe des Designs">Standard</button></label>
+    <label style="margin:0">Hintergrund Graph<br><input type="color" id="graphBg"> <button id="graphBgReset" type="button" title="Farbe des Designs">Standard</button></label>
+  </div>
   <label>Zifferblatt
     <select id="dialType" style="width:100%">
       <option value="autoset">Traditionell (AutoSet)</option>
@@ -291,7 +306,7 @@
       <option value="d24">digital 24h</option>
       <option value="off">aus</option>
     </select></label>
-  <p style="font-size:12px;color:#555;margin:10px 0 0">Das Design gilt nur für dieses Gerät. Zifferblatt, Skala und Uhr übernehmen Zuschauer vom Sender.</p>
+  <p style="font-size:12px;color:#555;margin:10px 0 0">Design und Hintergrund gelten nur für dieses Gerät. Zifferblatt, Skala und Uhr übernehmen Zuschauer vom Sender.</p>
   <div style="text-align:right;margin-top:12px"><button id="btnViewClose" class="on">Fertig</button></div>
 </dialog>
 
@@ -708,17 +723,28 @@ function drawGraph(){
   const w = graph.clientWidth, h = graph.clientHeight, dpr = devicePixelRatio || 1;
   if (graph.width !== w*dpr || graph.height !== h*dpr){ graph.width = w*dpr; graph.height = h*dpr; }
   gctx.setTransform(dpr,0,0,dpr,0,0);
-  gctx.fillStyle = TH().gbg; gctx.fillRect(0,0,w,h);
-  if (!gbuf.length) return;
+  const T = TH(), modern = MODERN();
+  gctx.fillStyle = T.gbg; gctx.fillRect(0,0,w,h);
   const now = performance.now(), span = S.graphSecs*1000;
-  gctx.strokeStyle = TH().gline; gctx.lineWidth = S.theme === "classic" ? 1.5 : 2; gctx.lineJoin = "round"; gctx.beginPath();
-  gbuf.forEach(([t,p],i) => {
-    const x = w - (now - t)/span*w;
+  if (modern){   // quiet grid: SET line in the middle, a line every few seconds
+    gctx.strokeStyle = T.grid; gctx.lineWidth = 1;
+    const step = S.graphSecs <= 30 ? 5 : S.graphSecs <= 120 ? 15 : 60;
+    for (let k = 1; k*step < S.graphSecs; k++){ const x = Math.round(w - k*step/S.graphSecs*w) + .5; gctx.beginPath(); gctx.moveTo(x, 0); gctx.lineTo(x, h); gctx.stroke(); }
+    gctx.setLineDash([4, 4]); gctx.beginPath(); gctx.moveTo(0, Math.round(h/2) + .5); gctx.lineTo(w, Math.round(h/2) + .5); gctx.stroke(); gctx.setLineDash([]);
+  }
+  if (!gbuf.length) return;
+  const pts = gbuf.map(([t,p]) => {
     let v = (p - POS_SET)/(2*POS_MAX); if (S.graphInvert) v = -v;   // SET position = middle line
-    const y = h/2 + v*h*0.9;                                        // fall (needle right) = graph goes down
-    i ? gctx.lineTo(x,y) : gctx.moveTo(x,y);
+    return [w - (now - t)/span*w, h/2 + v*h*0.9];                   // fall (needle right) = graph goes down
   });
-  gctx.stroke();
+  const path = () => { gctx.beginPath(); pts.forEach(([x,y],i) => i ? gctx.lineTo(x,y) : gctx.moveTo(x,y)); };
+  if (modern && pts.length > 1){
+    path(); gctx.lineTo(pts[pts.length-1][0], h/2); gctx.lineTo(pts[0][0], h/2); gctx.closePath();
+    gctx.fillStyle = T.gfill; gctx.fill();
+  }
+  gctx.strokeStyle = T.gline; gctx.lineWidth = modern ? 2.25 : 1.5; gctx.lineJoin = "round"; gctx.lineCap = "round";
+  path(); gctx.stroke();
+  if (modern){ const [x,y] = pts[pts.length-1]; gctx.fillStyle = T.gline; gctx.beginPath(); gctx.arc(Math.min(x, w-4), y, 3.5, 0, Math.PI*2); gctx.fill(); }
 }
 
 // ---------- Designs (Farben für Zifferblatt und Graph; Oberfläche per CSS body.th-*) ----------
@@ -729,7 +755,26 @@ const THEMES = {
   dunkel: { bg:"#2b2d31", face:"#3a3c41", rim:"#4a4d53", ink:"#f1f3f4", faint:"rgba(241,243,244,.35)", tick:"#d5d8dc", trad:"#8ab4f8", gbg:"#2b2d31", gline:"#8ab4f8", font:SANS },
   teams:  { bg:"#3f8f86", face:"#fff", rim:null, ink:"#fff", faint:"rgba(255,255,255,.4)", tick:"#242424", trad:"#2f7a72", gbg:"#ffffff", gline:"#2f7a72", font:SANS }
 };
-const TH = () => THEMES[S.theme] || THEMES.classic;
+Object.assign(THEMES.hell,   { acc:"#0071e3", track:"#e3e6ec", sub:"#86868b", chip:"rgba(0,0,0,.05)", grid:"rgba(0,0,0,.07)", gfill:"rgba(0,113,227,.10)" });
+Object.assign(THEMES.dunkel, { acc:"#8ab4f8", track:"#45484e", sub:"#9aa0a6", chip:"rgba(255,255,255,.08)", grid:"rgba(255,255,255,.08)", gfill:"rgba(138,180,248,.12)" });
+Object.assign(THEMES.teams,  { acc:"#ffffff", track:"rgba(255,255,255,.28)", sub:"rgba(255,255,255,.75)", chip:"rgba(0,0,0,.15)", grid:"rgba(0,0,0,.06)", gfill:"rgba(47,122,114,.10)" });
+// light or dark text on a colour the user picked as background
+const isLight = hex => { const n = parseInt(hex.slice(1), 16); return (0.299*(n>>16) + 0.587*((n>>8)&255) + 0.114*(n&255)) > 150; };
+const HEX = /^#[0-9a-fA-F]{6}$/;
+function TH(){
+  const base = THEMES[S.theme] || THEMES.hell;
+  if (!HEX.test(S.meterBg || "") && !HEX.test(S.graphBg || "")) return base;
+  const t = Object.assign({}, base);
+  if (HEX.test(S.meterBg || "")){
+    t.bg = S.meterBg; const l = isLight(S.meterBg);
+    if (S.theme === "teams" || S.theme === "classic"){ t.ink = l ? "#1d1d1f" : "#fff"; t.sub = l ? "#6e6e73" : "rgba(255,255,255,.75)"; t.faint = l ? "rgba(0,0,0,.3)" : "rgba(255,255,255,.4)"; t.acc = l ? "#1d1d1f" : "#fff"; t.track = l ? "rgba(0,0,0,.12)" : "rgba(255,255,255,.28)"; }
+    else { t.ink = l ? "#1d1d1f" : "#f1f3f4"; t.sub = l ? "#6e6e73" : "#9aa0a6"; t.faint = l ? "rgba(0,0,0,.3)" : "rgba(255,255,255,.35)"; t.track = l ? "rgba(0,0,0,.1)" : "rgba(255,255,255,.18)"; }
+    t.chip = l ? "rgba(0,0,0,.06)" : "rgba(255,255,255,.12)";
+  }
+  if (HEX.test(S.graphBg || "")){ t.gbg = S.graphBg; t.grid = isLight(S.graphBg) ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.1)"; }
+  return t;
+}
+const MODERN = () => S.theme !== "classic";
 
 // ---------- Meter drawing (layout of the original mw3 Classic / mw Analog) ----------
 const DEG = Math.PI/180, FAN_DEG = 61;
@@ -750,10 +795,16 @@ function drawMeter(){
   if (device) U = drawDeviceDial(c, w, h);
   else if (!circular) U = drawFanDial(c, w, h); else U = drawCircularDial(c, w, h);
 
+  const modern = MODERN() && !device;
   // tone arm, top left
   c.fillStyle = T.ink; c.textAlign = "left"; c.textBaseline = "top";
-  c.font = `bold ${Math.round(U*0.095)}px ${T.font}`;
-  if (!device) c.fillText(fmtTA(st.ta), U*0.03, U*0.03);
+  if (modern){
+    c.fillStyle = T.sub; c.font = `600 ${Math.round(U*0.024)}px ${T.font}`; c.fillText("TONARM", U*0.035, U*0.035);
+    c.fillStyle = T.ink; c.font = `600 ${Math.round(U*0.088)}px ${T.font}`; c.fillText(fmtTA(st.ta), U*0.03, U*0.066);
+  } else {
+    c.font = `bold ${Math.round(U*0.095)}px ${T.font}`;
+    if (!device) c.fillText(fmtTA(st.ta), U*0.03, U*0.03);
+  }
 
   // clock, top right
   const d = st.mode === "play" && play.data?.start ? new Date(play.data.start + play.audioTime()*1000) : new Date();
@@ -764,12 +815,16 @@ function drawMeter(){
   }
 
   // sensitivity knob, bottom left
-  if (!device) drawKnob(c, U*0.085, h - U*0.13, U*0.06, st.sens);
+  if (modern) drawSensRing(c, U*0.085, h - U*0.15, U*0.052, st.sens, T);
+  else if (!device) drawKnob(c, U*0.085, h - U*0.13, U*0.06, st.sens);
 
   // BD counter, bottom right (faint when disabled on the meter)
   c.textAlign = "right"; c.textBaseline = "alphabetic"; c.font = `${Math.round(U*0.06)}px ${T.font}`;
   c.fillStyle = st.bdOn ? T.ink : T.faint;
-  if (!device) c.fillText(fmtBD(st.bd), w - U*0.05, h - U*0.06);
+  if (modern){
+    c.font = `600 ${Math.round(U*0.05)}px ${T.font}`; c.fillText(fmtBD(st.bd), w - U*0.04, h - U*0.05);
+    c.fillStyle = T.sub; c.font = `600 ${Math.round(U*0.022)}px ${T.font}`; c.fillText("BODY DOWN", w - U*0.04, h - U*0.05 - U*0.058);
+  } else if (!device) c.fillText(fmtBD(st.bd), w - U*0.05, h - U*0.06);
 
   // status text
   let s = { idle:"No Hardware", demo:"Demo Mode", live: st.inputOk ? "Input OK" : "Input Error", play:"Playback", remote:"Live (Zuschauer)" }[st.mode];
@@ -777,6 +832,13 @@ function drawMeter(){
   if (st.mode === "live" && st.lastLineAt && now - st.lastLineAt > 1500) s = "Keine Daten vom Meter!";
   c.fillStyle = device ? "#000" : T.ink; c.textAlign = "center"; c.font = `bold ${Math.round(U*0.026)}px ${T.font}`;
   if (device){ c.textAlign = "left"; c.font = `bold ${Math.round(U*0.022)}px Arial`; c.fillText(s, U*0.02, h - U*0.015); }
+  else if (modern){
+    const warn = s === "Keine Daten vom Meter!" || s === "Input Error";
+    c.font = `600 ${Math.round(U*0.022)}px ${T.font}`;
+    const tw = c.measureText(s).width, ph = U*0.042, pw = tw + U*0.05, py = circular ? h - ph - U*0.012 : h - U*0.1 - ph/2;
+    roundRect(c, w/2 - pw/2, py, pw, ph, ph/2); c.fillStyle = warn ? "#ff3b30" : T.chip; c.fill();
+    c.fillStyle = warn ? "#fff" : T.ink; c.textBaseline = "middle"; c.fillText(s, w/2, py + ph/2 + 1);
+  }
   else c.fillText(s, w/2, circular ? h - U*0.012 : h - U*0.09);
 }
 
@@ -802,6 +864,7 @@ function drawFanDial(c, w, h){
   // needle(s)
   c.save(); c.beginPath(); c.moveTo(cx, pivotY); c.arc(cx, pivotY, R*0.98, (-90-FAN_DEG)*DEG, (-90+FAN_DEG)*DEG); c.closePath(); c.clip();
   const needle = (deg, color) => {
+    if (MODERN()) return drawTaperedNeedle(c, cx, pivotY, deg, r*1.0, R*0.93, Math.max(3, R*0.014), color, R);
     const a = (deg - 90)*DEG;
     c.strokeStyle = color; c.lineWidth = Math.max(2, R*0.009); c.lineCap = "butt";
     c.beginPath(); c.moveTo(cx + Math.cos(a)*r*1.02, pivotY + Math.sin(a)*r*1.02);
@@ -827,6 +890,7 @@ function drawCircularDial(c, w, h){
   if (T.rim){ c.strokeStyle = T.rim; c.lineWidth = 2; c.stroke(); }
   drawScaleArc(c, cx, cy, R*0.86, R*0.95, -180, 180);
   const needle = (deg, color, inner) => {
+    if (MODERN()) return drawTaperedNeedle(c, cx, cy, deg, R*inner, R*0.92, Math.max(3, R*0.02), color, R);
     const a = (deg - 90)*DEG;
     c.strokeStyle = color; c.lineWidth = Math.max(2, R*0.014);
     c.beginPath(); c.moveTo(cx + Math.cos(a)*R*inner, cy + Math.sin(a)*R*inner);
@@ -838,6 +902,7 @@ function drawCircularDial(c, w, h){
   // SET mark + LED in the centre
   const a = (posToDeg(POS_SET) - 90)*DEG;
   c.fillStyle = T.trad; c.beginPath(); c.arc(cx + Math.cos(a)*R*0.97, cy + Math.sin(a)*R*0.97, R*0.015, 0, Math.PI*2); c.fill();
+  if (MODERN()){ c.fillStyle = T.ink; c.beginPath(); c.arc(cx, cy, R*0.05, 0, Math.PI*2); c.fill(); }
   drawLed(c, cx, cy, R*0.08);
   return Math.min(w, h*1.55);
 }
@@ -873,7 +938,7 @@ function drawSimpleScale(c, cx, cy, r1, r2, fromDeg, toDeg, color){
   const col = color || TH().tick, setDeg = posToDeg(POS_SET), step = Math.abs(setDeg);
   const P = (deg, r) => [cx + Math.sin(deg*DEG)*r, cy - Math.cos(deg*DEG)*r];
   const full = toDeg - fromDeg >= 360, len = (r2 - r1);
-  c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(1.5, len*0.12); c.lineCap = "butt";
+  c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(1.5, len*0.12); c.lineCap = MODERN() ? "round" : "butt";
   const kMin = full ? -13 : -3, kMax = full ? 14 : 3;          // multiples of step, relative to centre (0 deg)
   for (let k = kMin; k <= kMax; k++){
     const dg = k*step; if (k === -1) continue;                  // k=-1 is the SET position
@@ -954,7 +1019,38 @@ function drawLed(c, x, y, r){
   if (st.led){ c.fillStyle = LED_COLORS[st.led]; c.shadowColor = LED_COLORS[st.led]; c.shadowBlur = r*3; c.fill(); c.shadowBlur = 0; }
 }
 
+// modern needle: tapered, with a soft shadow
+function drawTaperedNeedle(c, cx, cy, deg, from, to, wBase, color, R){
+  const a = (deg - 90)*DEG, ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca, w0 = wBase/2, w1 = Math.max(0.6, wBase*0.14);
+  c.save(); c.shadowColor = "rgba(0,0,0,.25)"; c.shadowBlur = R*0.012; c.shadowOffsetY = R*0.004;
+  c.fillStyle = color; c.beginPath();
+  c.moveTo(cx + ca*from + nx*w0, cy + sa*from + ny*w0); c.lineTo(cx + ca*to + nx*w1, cy + sa*to + ny*w1);
+  c.lineTo(cx + ca*to - nx*w1, cy + sa*to - ny*w1); c.lineTo(cx + ca*from - nx*w0, cy + sa*from - ny*w0);
+  c.closePath(); c.fill(); c.restore();
+}
+// modern sensitivity display: ring with value (like a macOS/Windows gauge)
+function drawSensRing(c, x, y, r, sens, T){
+  const a0 = 135*DEG, a1 = 405*DEG, f = Math.max(0.03, sens/63);
+  c.lineCap = "round"; c.lineWidth = r*0.2;
+  c.strokeStyle = T.track; c.beginPath(); c.arc(x, y, r, a0, a1); c.stroke();
+  c.strokeStyle = T.acc; c.beginPath(); c.arc(x, y, r, a0, a0 + (a1 - a0)*f); c.stroke();
+  c.fillStyle = T.ink; c.textAlign = "center"; c.textBaseline = "middle"; c.font = `600 ${Math.round(r*0.62)}px ${T.font}`;
+  c.fillText(SENS_LABELS[sens] ?? "-", x, y + r*0.04);
+  c.fillStyle = T.sub; c.font = `600 ${Math.round(r*0.36)}px ${T.font}`; c.textBaseline = "top";
+  c.fillText("EMPFINDL.", x, y + r*1.22);
+}
 function drawClock(c, x, y, r, d){
+  if (MODERN()){
+    const T = TH(); c.strokeStyle = T.ink; c.lineCap = "round";
+    for (let i = 0; i < 12; i++){ const a = i*30*DEG, big = i%3 === 0; c.globalAlpha = big ? 0.9 : 0.4; c.lineWidth = Math.max(1, r*(big ? 0.08 : 0.05));
+      c.beginPath(); c.moveTo(x + Math.sin(a)*r*0.82, y - Math.cos(a)*r*0.82); c.lineTo(x + Math.sin(a)*r, y - Math.cos(a)*r); c.stroke(); }
+    c.globalAlpha = 1;
+    const hh = d.getHours()%12, mm = d.getMinutes(), ss = d.getSeconds();
+    const hand = (frac, len, wid) => { const a = frac*2*Math.PI; c.lineWidth = wid; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.sin(a)*len, y - Math.cos(a)*len); c.stroke(); };
+    hand((hh + mm/60)/12, r*0.5, Math.max(1.5, r*0.1)); hand((mm + ss/60)/60, r*0.75, Math.max(1.2, r*0.07));
+    c.fillStyle = T.ink; c.beginPath(); c.arc(x, y, r*0.08, 0, Math.PI*2); c.fill();
+    return;
+  }
   c.fillStyle = TH().ink;
   for (let i = 0; i < 12; i++){ const a = i*30*DEG; c.beginPath(); c.arc(x + Math.sin(a)*r, y - Math.cos(a)*r, r*0.035 + (i%3===0 ? r*0.01 : 0), 0, Math.PI*2); c.fill(); }
   const hand = (frac, len, wid) => { const a = frac*2*Math.PI; c.beginPath();
@@ -1338,6 +1434,7 @@ async function startWatching(code, name){
   if (live.role === "sender") stopSharing();
   if (st.mode === "live") await disconnect();
   stopDemo(); stopPlayback();
+  document.body.classList.add("supervisor");
   try { localStorage.setItem("mwViewerName", name); } catch(_){}
   $("watchState").textContent = "Verbinde…";
   try { await loadPeer(); } catch(e){ $("watchState").textContent = e.message; return; }
@@ -1402,6 +1499,7 @@ function restoreOwnCfg(){ if (live.ownCfg){ Object.assign(S, live.ownCfg); live.
   $("dialType").value = S.dialType; $("scaleType").value = S.scaleType; $("clockType").value = S.clockType; } }
 function stopWatching(silent){
   restoreOwnCfg();
+  document.body.classList.remove("supervisor");
   if (live.conn) try { live.conn.close(); } catch(_){}
   if (live.peer && live.role === "viewer") try { live.peer.destroy(); } catch(_){}
   if (live.audioEl){ live.audioEl.srcObject = null; live.audioEl.style.display = "none"; }
@@ -1413,19 +1511,26 @@ function stopWatching(silent){
 
 // ---------- UI ----------
 $("btnShare").onclick = () => { if (live.role === "sender") $("dlgShare").showModal(); else { $("shareStart").style.display = "block"; $("shareRun").style.display = "none"; $("dlgShare").showModal(); } };
-$("btnShareGo").onclick = () => { if (st.mode !== "live" && st.mode !== "demo" && st.mode !== "play") { $("shareStart").querySelector("p").textContent = "Bitte zuerst mit dem Meter verbinden (oder Demo-Modus bzw. eine Aufnahme starten), dann teilen."; return; } startSharing(); };
+$("btnShareGo").onclick = () => { if (st.mode !== "live" && st.mode !== "demo" && st.mode !== "play") { $("shareStart").querySelector("p").textContent = "Bitte zuerst mit dem Meter verbinden (oder eine Aufnahme abspielen), dann teilen."; return; } startSharing(); };
 $("btnShareCancel").onclick = () => $("dlgShare").close();
 $("btnShareStop").onclick = stopSharing;
 $("btnShareClose").onclick = () => $("dlgShare").close();
 $("shareAudio2").onchange = () => updateShareMedia();
 $("shareCam2").onchange = () => updateShareMedia();
 // ---------- layout (like Zoom/Meet): standard, side by side, big video, meter only; full screen ----------
-if (!S.theme) S.theme = "classic";
+// "Klassisch" ist aus der Auswahl genommen (Code bleibt, falls es zurück soll): alte Einstellung -> Hell
+if (!S.theme || S.theme === "classic") S.theme = "hell";
+if (/[?&]demo\b/.test(location.search)) document.body.classList.add("demo-ok");
+function setBgInputs(){ const T = TH(); $("meterBg").value = HEX.test(S.meterBg || "") ? S.meterBg : (THEMES[S.theme] || THEMES.hell).bg; $("graphBg").value = HEX.test(S.graphBg || "") ? S.graphBg : (THEMES[S.theme] || THEMES.hell).gbg; }
+$("meterBg").oninput = e => { S.meterBg = e.target.value; saveSettings(); };
+$("graphBg").oninput = e => { S.graphBg = e.target.value; saveSettings(); };
+$("meterBgReset").onclick = () => { delete S.meterBg; saveSettings(); setBgInputs(); };
+$("graphBgReset").onclick = () => { delete S.graphBg; saveSettings(); setBgInputs(); };
 function applyTheme(){
   for (const t of Object.keys(THEMES)) document.body.classList.toggle("th-" + t, S.theme === t);
-  $("themeType").value = S.theme;
+  $("themeType").value = S.theme; setBgInputs();
 }
-$("themeType").onchange = e => { S.theme = THEMES[e.target.value] ? e.target.value : "classic"; saveSettings(); applyTheme(); };
+$("themeType").onchange = e => { S.theme = THEMES[e.target.value] ? e.target.value : "hell"; saveSettings(); applyTheme(); };
 $("btnView").onclick = () => $("dlgView").showModal();
 $("btnViewClose").onclick = () => $("dlgView").close();
 applyTheme();
@@ -1446,6 +1551,40 @@ function applyLayout(){
   }
   $("noVideo").style.display = videoActive() ? "none" : "block";
   $("layout").value = S.layout;
+  applyFloat();
+}
+// floating meter window in "Video groß": position as share of the free space (0 = left/top, 1 = right/bottom), size in px
+function applyFloat(){
+  const el = $("stage");
+  if (S.layout !== "video" || !S.float){ for (const k of ["left","top","width","height","bottom"]) el.style[k] = ""; return; }
+  const r = $("content").getBoundingClientRect(), f = S.float;
+  const W = Math.max(220, Math.min(r.width - 16, f.w)), H = Math.max(170, Math.min(r.height - 16, f.h));
+  const x = 8 + Math.max(0, Math.min(1, f.x))*(r.width - W - 16), y = 8 + Math.max(0, Math.min(1, f.y))*(r.height - H - 16);
+  Object.assign(el.style, { left:x + "px", top:y + "px", width:W + "px", height:H + "px", bottom:"auto" });
+}
+addEventListener("resize", applyFloat);
+{
+  let mode = null, start = null;
+  const begin = (m, e) => {
+    const r = $("stage").getBoundingClientRect(), c = $("content").getBoundingClientRect();
+    mode = m; start = { px:e.clientX, py:e.clientY, l:r.left - c.left, t:r.top - c.top, w:r.width, h:r.height, cw:c.width, ch:c.height };
+    e.target.setPointerCapture(e.pointerId); e.preventDefault();
+  };
+  const move = e => {
+    if (!mode) return;
+    const s0 = start, dx = e.clientX - s0.px, dy = e.clientY - s0.py;
+    let w = s0.w, h = s0.h, l = s0.l, t = s0.t;
+    if (mode === "move"){ l += dx; t += dy; } else { w = Math.max(220, Math.min(s0.cw - l - 8, w + dx)); h = Math.max(170, Math.min(s0.ch - t - 8, h + dy)); }
+    const fx = (l - 8)/Math.max(1, s0.cw - w - 16), fy = (t - 8)/Math.max(1, s0.ch - h - 16);
+    const snap = v => v < 0.04 ? 0 : v > 0.96 ? 1 : Math.max(0, Math.min(1, v));   // corners click in
+    S.float = { x:snap(fx), y:snap(fy), w, h }; applyFloat();
+  };
+  const end = () => { if (mode){ mode = null; saveSettings(); } };
+  for (const [id, m] of [["floatGrip","move"],["floatSize","size"]]){
+    $(id).addEventListener("pointerdown", e => begin(m, e)); $(id).addEventListener("pointermove", move);
+    $(id).addEventListener("pointerup", end); $(id).addEventListener("pointercancel", end);
+  }
+  $("floatGrip").addEventListener("dblclick", () => { delete S.float; saveSettings(); applyFloat(); });
 }
 $("layout").onchange = e => { S.layout = e.target.value; saveSettings(); applyLayout(); };
 $("btnGraph").onclick = () => { S.showGraph = !S.showGraph; saveSettings(); applyLayout(); };
@@ -1510,7 +1649,7 @@ $("btnAudioOn").onclick = () => { live.audioEl?.play().then(() => $("btnAudioOn"
 // watchdog for viewers
 setInterval(() => { if (live.role === "viewer" && st.mode === "remote" && performance.now() - live.lastData > 3000) setStatus("Live: keine Daten vom Sender…"); }, 1000);
 // link with #join-CODE opens the viewer dialog directly (once the page is online)
-{ const m = location.hash.match(/^#join-([A-Za-z0-9]{8})$/); if (m){ $("watchCode").value = fmtCode(m[1].toUpperCase()); setTimeout(() => $("btnWatch").click(), 300); } }
+{ const m = location.hash.match(/^#join-([A-Za-z0-9]{8})$/); if (m){ document.body.classList.add("supervisor"); $("watchCode").value = fmtCode(m[1].toUpperCase()); setTimeout(() => $("btnWatch").click(), 300); } }
 window.addEventListener("beforeunload", () => { if (live.role === "sender") stopSharing(); if (live.role === "viewer") stopWatching(true); });
 
 // ====================================================================
@@ -1518,7 +1657,7 @@ window.addEventListener("beforeunload", () => { if (live.role === "sender") stop
 // test resistors. Every meter line is stored exactly as received (corrupt lines escaped),
 // no smoothing, no conversion. Statistics and step analyses only read these raw values.
 // ====================================================================
-const APP_VERSION = "2026-12-18-r7";
+const APP_VERSION = "2026-12-18-r8";
 const MEAS_FORMAT = "mindwalker-measurement", MEAS_VERSION = 3;
 const SAMPLE_FIELDS = ["rx_index","t_ms","line","type","raw","ss_field","flags","bd_field"];
 const meas = { session:null, cap:null, queue:Promise.resolve(), errors:[], lastDmm:null, lockRelease:null };
