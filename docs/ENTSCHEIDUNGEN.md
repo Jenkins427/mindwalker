@@ -5,11 +5,12 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 ## Getroffene Entscheidungen
 | Datum | Entscheidung | Begründung / Quelle |
 |---|---|---|
+| 18.12.2026 | **Gerät wird doch geöffnet**, aber erst nach Messrunde B/C am geschlossenen Gerät: zuerst Messrunde B und C am **geschlossenen** Gerät (zugleich Vorher-Referenz), dann zerstörungsfrei öffnen und fotografieren nach `docs/PLATINENANALYSE.md` (Trimmer nicht berühren, Fotos privat), danach Nachher-Vergleich am selben Widerstand; ersetzt „Gerät bleibt geschlossen“. Hardwareregel unverändert (keine Hardwareentscheidung vor Auswertung von Messrunde A–F) | Besitzer, nach Abwägung Nutzen/Risiko mit Claude |
 | 18.12.2026 | **Architektur-Arbeitshypothese Variante C**: Teiler/passive Halbbrücke → ΔΣ-ADC mit externer Referenz (ratiometrisch) → nRF52840, gleiche Datenzeilen; B nur falls C das Rauschen nicht erreicht; A (rein analog) als Produktweg verworfen | beratungen/2026-12-18_architektur-quellen/ergebnis.md, einstimmig mit Auflagen |
 | 18.12.2026 | Regel ersetzt: „keine Hardwareentscheidung vor Platinenanalyse“ → „**keine Hardwareentscheidung vor Auswertung von Messrunde A–F**“ | Folge der Besitzerentscheidung „Gerät bleibt geschlossen“; Auflage ChatGPT/Antigravity |
 | 18.12.2026 | Auflösung korrigiert: bei ≤ 50 µA im Kurzschluss und Ri ≈ 21,25 kΩ **≤ 17,5 µV je Rohwertstufe** (statt 35 µV); nötig ≈ 17–18 Bit rauschfrei im genutzten Bereich | Rechnung Claude/ChatGPT/Antigravity |
 | 18.12.2026 | Brücke und Teiler sind am geschlossenen Gerät nicht unterscheidbar (gleiche Ersatzquelle); unterscheiden: U₀/Ri vs. Konstantstrom vs. Puls, Rohwert ↔ Klemmenspannung, Offset bei Kurzschluss | ChatGPT Runde 1 |
-| 18.12.2026 | **Gerät bleibt geschlossen**; Platinenanalyse ausgesetzt, Messprinzip zuerst über Messrunde A–G am geschlossenen Gerät unterscheiden | Besitzer |
+| 18.12.2026 | ~~Gerät bleibt geschlossen~~ (überholt, s. oben); Platinenanalyse ausgesetzt, Messprinzip zuerst über Messrunde A–G am geschlossenen Gerät unterscheiden | Besitzer |
 | 18.12.2026 | Hilton-Formel TA = 0,941 + 5,559·R/(R+21250) ist **keine unabhängige Bestätigung**: folgt zwingend aus TA 2 = 5 k, TA 3 = 12,5 k, TA 6,5 = offen (Ri = 21 250 Ω); bleibt als Hypothese (Modell D mit festem Ri) mit Vorhersagen für Phase C | beratungen/2026-12-18_architektur-quellen/hilton-pruefung.md; Hinweis Cloud-Claude |
 | 18.12.2026 | Teilerprinzip mit interner Mehrpunktkalibrierung (US 8,121,676 B2, Ablauf laut Google 17.06.2027; Reissue USRE45664E1 evtl. aktiv) **nicht übernehmen**, bevor der Rechtsstatus geprüft ist | quellen.md §4 |
 | 18.12.2026 | Platinenanalyse nach `docs/PLATINENANALYSE.md`: Vorher-/Nachher-Referenz an festem Widerstand mit denselben Batterien (Öffnen erst nach Lieferung der Widerstände); Fotos in `fotos/` (gitignored, Veröffentlichung entscheidet Besitzer); Oszilloskop nur im Batteriebetrieb ohne USB | Beratung beratungen/2026-12-18_platinenanalyse-fotoplan (Zustimmung aller drei, ChatGPT mit umgesetzten Auflagen) |
@@ -48,7 +49,7 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 - Vor der Chipwahl: Fehlerbudget (Rauschen, Drift, Leckstrom inkl. Schutzdioden, Nichtlinearität); Netzbrummen bei 64 Hz (50 Hz → 14 Hz, 60 Hz → 4 Hz) – höher abtasten und digital filtern; „±1–3 Stufen“ statistisch definieren.
 - Arbeitet das Original gepulst oder mit Offset (Hilton: Kurzschluss ≈ 4 650 statt 0)? → Phase C, DMM-AC, später Oszilloskop.
 - Ist das Öffnen des Geräts später doch nötig? Erst nach Auswertung von Phase B–D entscheiden.
-- Messprinzip (DC/Puls, Brücke/Teiler/Konstantstrom?), Referenz, Filter, ADC und Auflösung: zuerst über Messrunde A–G am geschlossenen Gerät (Platinenanalyse ausgesetzt).
+- Messprinzip (DC/Puls, Brücke/Teiler/Konstantstrom?), Referenz, Filter, ADC und Auflösung: zuerst über Messrunde B/C am geschlossenen Gerät, danach Platinenanalyse.
 - TA-Formel am Gerät bestätigen.
 - Statistik: Frequenzdurchlauf periodischer Störungen und Monte-Carlo-Kalibrierung des driftkorrigierten SE (pausiert bis nach der Platinenanalyse).
 - Fall 63 (Browser im Hintergrund) mit echtem Gerät beobachten.

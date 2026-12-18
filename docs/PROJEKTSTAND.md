@@ -5,11 +5,11 @@ Stand: 17.12.2026 · App-Version **2026-12-17-r6** · Commit: siehe Abschnitt 8 
 Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.github.io/mindwalker/
 
 ## 0. Aktuelle Vorgehensweise (18.12.2026)
-- **Neu 18.12.2026: Das Gerät bleibt geschlossen** (Entscheidung des Besitzers). Die Platinenanalyse unten ist bis auf Weiteres ausgesetzt; Messprinzipien werden zuerst am geschlossenen Gerät mit Messrunde A–G unterschieden.
-- Quellenrecherche historische/moderne E-Meter: `beratungen/2026-12-18_architektur-quellen/` (Quellen, Prüfung Hilton-Formel, Vorhersagen für Phase C). Beratung abgeschlossen (einstimmig mit Auflagen): **Variante C als Arbeitshypothese**, ≤ 17,5 µV/Stufe, keine Hardwareentscheidung vor Auswertung von Messrunde A–F, Öffnen voraussichtlich nicht nötig → `ergebnis.md`.
-- **Nächster Schritt (Besitzer):** Messrunde A–D (Schwerpunkt B, C) am geschlossenen Gerät, sobald Widerstände und Multimeter da sind.
+- **Neu 18.12.2026 (Besitzer, ersetzt „Gerät bleibt geschlossen“): Reihenfolge:** zuerst Messrunde B und C am **geschlossenen** Gerät (zugleich Vorher-Referenz), dann zerstörungsfrei öffnen und fotografieren nach `docs/PLATINENANALYSE.md` (Trimmer nicht berühren, Fotos privat), danach Nachher-Vergleich am selben Widerstand. Das Öffnen ist für die Gleichwertigkeit nicht zwingend, klärt aber Wandler, Referenz, Gleichstrom/Puls und Filter.
+- Quellenrecherche historische/moderne E-Meter: `beratungen/2026-12-18_architektur-quellen/` (Quellen, Prüfung Hilton-Formel, Vorhersagen für Phase C). Beratung abgeschlossen (einstimmig mit Auflagen): **Variante C als Arbeitshypothese**, ≤ 17,5 µV/Stufe, keine Hardwareentscheidung vor Auswertung von Messrunde A–F, Öffnen für die Gleichwertigkeit nicht zwingend → `ergebnis.md`.
+- **Nächster Schritt (Besitzer):** sobald Widerstände und Multimeter da sind: Messrunde A–C am geschlossenen Gerät, dann Platinenanalyse, dann Nachher-Vergleich und Rest der Messrunde.
 
-### Bisheriger Plan (17.12.2026, ausgesetzt)
+### Plan Platinenanalyse (17.12.2026, wieder aktiv nach den Messungen am geschlossenen Gerät)
 - Der Besitzer öffnet das Original **zerstörungsfrei** und fotografiert beide Platinenseiten sowie alle ICs (lesbare Aufdrucke, Lineal als Maßstab).
 - **Anleitung und Checkliste: `docs/PLATINENANALYSE.md`** (Beratung 18.12.2026). Öffnen erst nach Lieferung der Widerstände (Vorher-/Nachher-Referenz).
 - Ziel: tatsächliche Bauteile, analoges Messprinzip, Spannungsreferenz, Filterung und mögliche ADC-Auflösung bestimmen; danach gemeinsam bewerten, welche Annahmen bestätigt oder widerlegt sind und welche externen Messungen noch nötig sind.

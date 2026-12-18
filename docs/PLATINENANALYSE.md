@@ -8,6 +8,8 @@ Ziel: Messprinzip und Kenngrößen des Originals **verstehen** (Funktionsblöcke
 ## 1. Foto-Anleitung für den Besitzer
 
 ### 1.1 Vorher (am geschlossenen Gerät)
+> Stand 18.12.2026: Messrunde A–C aus `docs/MESSUNG.md` wird vorher am geschlossenen Gerät gemacht; sie ersetzt bzw. ergänzt die Vorher-Referenz unten (dieselben Batterien, derselbe beschriftete Widerstand). **Trimmer auf der Platine nicht berühren.**
+
 1. **Vorher-Referenz** (zeigt später, dass das Öffnen nichts verändert hat):
    - **Mit denselben Batterien**, die nachher wieder eingesetzt werden (nicht vorher wechseln).
    - Gerät 10 min eingeschaltet lassen, dann in der Web-App mit dem Mess-Assistenten 2 min an **einem festen Widerstand** aufnehmen (z. B. 10 kΩ aus der Bestellung; Widerstand beschriften – derselbe wird nachher wieder benutzt). Empfindlichkeitsknopf auf eine notierte Stellung.
