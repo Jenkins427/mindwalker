@@ -18,6 +18,7 @@
   button:hover:not(:disabled) { background:#fff; }
   button:disabled { opacity:.45; cursor:default; }
   button.on, button.on:hover:not(:disabled) { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .svOnly { display:none !important; } body.supervisor .svOnly { display:inline-block !important; }
   #btnDemo { display:none; } body.demo-ok #btnDemo { display:inline-block; }
   /* Supervisor/Zuschauer: nur was zum Zusehen gebraucht wird */
   body.supervisor #btnConnect, body.supervisor #btnDisconnect, body.supervisor #btnDemo, body.supervisor #btnShare,
@@ -198,6 +199,9 @@
   <button id="btnSettings">Einstellungen</button>
   <button id="btnShare">Live teilen</button>
   <button id="btnWatch">Zuschauen</button>
+  <button id="btnMyMic" class="svOnly" title="Dein Mikrofon an den Sender senden">🎤 Mikrofon</button>
+  <button id="btnMyCam" class="svOnly" title="Deine Kamera an den Sender senden">📷 Kamera</button>
+  <button id="btnBackVid" style="display:none" title="Video der Zuschauer in deiner Ansicht zeigen oder ausblenden – der Ton bleibt">👤 Zuschauer-Video</button>
   <button id="btnDiag">Diagnose</button>
   <button id="btnMeas" title="Original-Meter mit Testwiderständen vermessen">Mess-Assistent</button>
   <span id="status">Nicht verbunden</span>
@@ -314,6 +318,8 @@
   <h3 style="margin-top:0">Zuschauen</h3>
   <label>Sitzungscode <input id="watchCode" autocomplete="off" autocapitalize="characters" style="font:600 22px Menlo,monospace;width:100%;text-transform:uppercase" placeholder="ABCD-EFGH"></label>
   <label>Dein Name (wird dem Sender angezeigt) <input id="watchName" autocomplete="off" style="font-size:16px;width:100%" placeholder="z. B. Supervisor"></label>
+  <label><input type="checkbox" id="watchMic"> Mein Mikrofon senden (zum Sprechen mit dem Sender)</label>
+  <label><input type="checkbox" id="watchCam"> Meine Kamera senden</label>
   <label><input type="checkbox" id="watchFollow" checked> Anzeige vom Sender übernehmen (Zifferblatt, Skala, Uhr, Nadelfarbe, Graph)</label>
   <p id="watchState" style="font-size:13px;color:#333;min-height:1.4em"></p>
   <div style="text-align:right"><button id="btnWatchCancel">Abbrechen</button> <button id="btnWatchGo" class="on">Verbinden</button></div>
@@ -1339,6 +1345,15 @@ async function startSharing(){
   live.peer.on("open", () => { $("shareState").textContent = "Bereit – warte auf Zuschauer."; setStatus("Live-Teilen aktiv: " + fmtCode(live.code)); $("btnShare").classList.add("on"); });
   live.peer.on("error", e => { $("shareState").textContent = "Fehler: " + (e.type || e.message); });
   live.peer.on("disconnected", () => { if (live.role === "sender") { $("shareState").textContent = "Vermittlung getrennt – verbinde neu…"; try { live.peer.reconnect(); } catch(_){} } });
+  live.peer.on("call", call => {   // microphone/camera of an approved viewer (supervisor)
+    const v = live.viewers.get(call.peer);
+    if (!v || !v.approved){ try { call.close(); } catch(_){} return; }
+    if (v.back) try { v.back.call.close(); } catch(_){}
+    v.back = { call, el:null };
+    call.answer();
+    call.on("stream", st => attachBack(call.peer, st));
+    call.on("close", () => detachBack(call.peer, call));
+  });
   live.peer.on("connection", conn => {
     const id = conn.peer;
     const pending = [...live.viewers.values()].filter(v => !v.approved).length;
@@ -1350,7 +1365,7 @@ async function startSharing(){
     const v = { conn, name: String(conn.metadata?.name || "Unbekannt").replace(/[\u0000-\u001f]/g, "").slice(0, 40), approved:false, call:null, check:"" };
     live.viewers.set(id, v);
     conn.on("open", async () => { v.check = await checkNumber(conn); renderViewers(); flashLed("set", 400); });
-    conn.on("close", () => { if (v.call) try { v.call.close(); } catch(_){} live.viewers.delete(id); renderViewers(); });
+    conn.on("close", () => { if (v.call) try { v.call.close(); } catch(_){} if (v.back) detachBack(id, v.back.call); live.viewers.delete(id); renderViewers(); });
     conn.on("error", () => {});
     conn.on("data", () => {});   // viewers only receive
   });
@@ -1362,7 +1377,7 @@ function renderViewers(){
   if (!live.viewers.size){ el.innerHTML = '<i style="color:#666">Noch niemand verbunden.</i>'; return; }
   el.innerHTML = [...live.viewers.entries()].map(([id, v]) => `
     <div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #ccc">
-      <span style="flex:1"><b>${esc(v.name)}</b> ${v.approved ? '<span style="color:#0a7d2c">● sieht zu</span>' : '<span style="color:#b45309">möchte zuschauen</span>'}
+      <span style="flex:1"><b>${esc(v.name)}</b> ${v.approved ? '<span style="color:#0a7d2c">● sieht zu</span>' + (v.back ? ' · <span title="sendet Mikrofon/Kamera">🎤 sendet</span>' : '') : '<span style="color:#b45309">möchte zuschauen</span>'}
         ${v.check ? `<br><span style="font-size:12px">Prüfcode: <b style="font:700 15px Menlo,monospace">${esc(v.check)}</b></span>` : ""}</span>
       ${v.approved ? `<button data-kick="${esc(id)}">Trennen</button>` : `<button data-ok="${esc(id)}" class="on">Zulassen</button> <button data-kick="${esc(id)}">Ablehnen</button>`}
     </div>`).join("");
@@ -1386,8 +1401,37 @@ function kickViewer(id){
   try { v.conn.send({ k:"bye" }); } catch(_){}
   setTimeout(() => { try { v.conn.close(); } catch(_){} }, 200);
   if (v.call) try { v.call.close(); } catch(_){}
+  if (v.back) detachBack(id, v.back.call);
   live.viewers.delete(id); renderViewers();
 }
+// sender side: play what a viewer sends. The first viewer with video uses the big video area; every other one is audio only.
+// "Zuschauer-Video" hides the picture in this view only – the sound keeps playing.
+function attachBack(id, stream){
+  const v = live.viewers.get(id); if (!v || !v.back) return;
+  const rv = $("remoteVideo"), hasVideo = stream.getVideoTracks().length > 0;
+  const rvFree = !rv.srcObject || rv.dataset.owner === id;
+  let el;
+  if (rvFree){ el = rv; rv.dataset.owner = id; }
+  else { el = v.back.el && v.back.el !== rv ? v.back.el : new Audio(); }
+  el.srcObject = stream; v.back.el = el;
+  if (el === rv){ rv.dataset.hasVideo = hasVideo ? "1" : ""; showBackVideo(); }
+  el.play().catch(() => { live.audioEl = el; $("btnAudioOn").style.display = "block"; });
+  renderViewers();
+}
+function detachBack(id, call){
+  const v = live.viewers.get(id); if (!v || !v.back || (call && v.back.call !== call)) return;
+  try { v.back.call.close(); } catch(_){}
+  const el = v.back.el; v.back = null;
+  if (el){ el.srcObject = null; if (el === $("remoteVideo")){ delete el.dataset.owner; el.dataset.hasVideo = ""; showBackVideo(); } }
+  renderViewers();
+}
+function showBackVideo(){
+  const rv = $("remoteVideo"), mine = live.role === "sender" && !!rv.dataset.owner, vid = mine && rv.dataset.hasVideo === "1";
+  $("btnBackVid").style.display = vid ? "" : "none";
+  $("btnBackVid").classList.toggle("on", vid && !S.hideBackVideo);
+  if (live.role === "sender") rv.style.display = vid && !S.hideBackVideo ? "block" : "none";
+}
+$("btnBackVid").onclick = () => { S.hideBackVideo = !S.hideBackVideo; saveSettings(); showBackVideo(); };
 function callViewer(id){
   const v = live.viewers.get(id); if (!v || !live.audioStream || !live.peer) return;
   if (v.call) try { v.call.close(); } catch(_){}
@@ -1434,6 +1478,7 @@ function liveBroadcast(r){
 function stopSharing(){
   for (const id of [...live.viewers.keys()]) kickViewer(id);
   if (live.peer) try { live.peer.destroy(); } catch(_){}
+  const rv = $("remoteVideo"); if (rv.dataset.owner){ rv.srcObject = null; delete rv.dataset.owner; rv.dataset.hasVideo = ""; rv.style.display = "none"; } $("btnBackVid").style.display = "none";
   live.peer = null; live.role = null; updateShareMedia(); live.code = ""; $("shareLock").checked = false;
   $("btnShare").classList.remove("on"); $("btnShare").textContent = "Live teilen";
   $("shareStart").style.display = "block"; $("shareRun").style.display = "none"; $("shareQr").style.display = "none";
@@ -1452,12 +1497,11 @@ async function startWatching(code, name){
   if (live.role === "sender") stopSharing();
   if (st.mode === "live") await disconnect();
   stopDemo(); stopPlayback();
-  document.body.classList.add("supervisor");
   try { localStorage.setItem("mwViewerName", name); } catch(_){}
   $("watchState").textContent = "Verbinde…";
   try { await loadPeer(); } catch(e){ $("watchState").textContent = e.message; return; }
   stopWatching(true);
-  live.role = "viewer"; live.lastSeq = -1;
+  live.role = "viewer"; live.lastSeq = -1; document.body.classList.add("supervisor");
   // a user gesture is happening now: prepare audio playback (needed on iPhone)
   live.audioEl = $("remoteVideo");
   live.peer = new Peer(undefined, { config:ICE, debug:0 });
@@ -1468,7 +1512,7 @@ async function startWatching(code, name){
     conn.on("open", async () => { const c = await checkNumber(conn);
       $("watchState").innerHTML = "Verbunden – warte auf Freigabe durch den Sender…" + (c ? `<br>Dein Prüfcode: <b style="font:700 20px Menlo,monospace">${esc(c)}</b> (der Sender sieht dieselbe Zahl)` : ""); });
     conn.on("data", onLiveData);
-    conn.on("close", () => { if (live.role === "viewer"){ setStatus("Live-Verbindung beendet"); st.mode = "idle"; live.role = null; $("btnWatch").classList.remove("on"); } });
+    conn.on("close", () => { if (live.role === "viewer"){ stopBackMedia(); setStatus("Live-Verbindung beendet"); st.mode = "idle"; live.role = null; $("btnWatch").classList.remove("on"); } });
   });
   live.peer.on("call", call => {
     call.answer();
@@ -1486,6 +1530,7 @@ function onLiveData(m){
     st.mode = "remote"; st.model = m.model || ""; gbuf.length = 0; needleSnap(); st.centre = null;
     $("btnWatch").classList.add("on"); setStatus("Live: zugeschaltet bei Sitzung " + fmtCode(live.code || ""));
     if ($("dlgWatch").open) $("dlgWatch").close();
+    if ($("watchMic").checked || $("watchCam").checked) updateBackMedia();
   } else if (m.k === "s" && st.mode === "remote"){
     const r = m.r;
     if (!Array.isArray(r) || r.length !== 7 || !Number.isFinite(m.q) || ![2,3,4,5,6].every(i => Number.isFinite(r[i]))) return;
@@ -1515,8 +1560,38 @@ function applyRemoteCfg(m){
 }
 function restoreOwnCfg(){ if (live.ownCfg){ Object.assign(S, live.ownCfg); live.ownCfg = null;
   $("dialType").value = S.dialType; $("scaleType").value = S.scaleType; $("clockType").value = S.clockType; } }
+let backBusy = Promise.resolve();
+function updateBackMedia(){ backBusy = backBusy.then(doUpdateBackMedia, doUpdateBackMedia); return backBusy; }
+async function doUpdateBackMedia(){
+  const on = live.role === "viewer" && st.mode === "remote";
+  const wantA = on && $("watchMic").checked, wantV = on && $("watchCam").checked;
+  if (live.backCall){ try { live.backCall.close(); } catch(_){} live.backCall = null; }
+  if (live.backStream){ live.backStream.getTracks().forEach(t => t.stop()); live.backStream = null; }
+  if (wantA || wantV){
+    try {
+      live.backStream = await navigator.mediaDevices.getUserMedia({
+        audio: wantA ? { echoCancellation:true, noiseSuppression:true, autoGainControl:true } : false,
+        video: wantV ? { width:{ ideal:640 }, height:{ ideal:480 }, frameRate:{ ideal:24, max:30 }, facingMode:"user" } : false });
+      if (live.peer && live.code) live.backCall = live.peer.call(LIVE_PREFIX + live.code.toLowerCase(), live.backStream);
+    } catch(e){ $("watchMic").checked = $("watchCam").checked = false; setStatus("Mikrofon/Kamera nicht verfügbar: " + e.message); }
+  }
+  const sv = $("selfView");
+  if (live.backStream && wantV){ sv.srcObject = live.backStream; sv.style.display = "block"; sv.play().catch(()=>{}); }
+  else if (live.role !== "sender"){ sv.srcObject = null; sv.style.display = "none"; }
+  $("btnMyMic").classList.toggle("on", !!live.backStream && wantA);
+  $("btnMyCam").classList.toggle("on", !!live.backStream && wantV);
+}
+function stopBackMedia(){
+  if (live.backCall){ try { live.backCall.close(); } catch(_){} live.backCall = null; }
+  if (live.backStream){ live.backStream.getTracks().forEach(t => t.stop()); live.backStream = null;
+    if (live.role !== "sender"){ $("selfView").srcObject = null; $("selfView").style.display = "none"; } }
+  $("btnMyMic").classList.remove("on"); $("btnMyCam").classList.remove("on");
+}
+$("btnMyMic").onclick = () => { $("watchMic").checked = !$("watchMic").checked; updateBackMedia(); };
+$("btnMyCam").onclick = () => { $("watchCam").checked = !$("watchCam").checked; updateBackMedia(); };
 function stopWatching(silent){
   restoreOwnCfg();
+  stopBackMedia();
   document.body.classList.remove("supervisor");
   if (live.conn) try { live.conn.close(); } catch(_){}
   if (live.peer && live.role === "viewer") try { live.peer.destroy(); } catch(_){}
@@ -1675,7 +1750,7 @@ window.addEventListener("beforeunload", () => { if (live.role === "sender") stop
 // test resistors. Every meter line is stored exactly as received (corrupt lines escaped),
 // no smoothing, no conversion. Statistics and step analyses only read these raw values.
 // ====================================================================
-const APP_VERSION = "2026-12-18-r8";
+const APP_VERSION = "2026-12-18-r9";
 const MEAS_FORMAT = "mindwalker-measurement", MEAS_VERSION = 3;
 const SAMPLE_FIELDS = ["rx_index","t_ms","line","type","raw","ss_field","flags","bd_field"];
 const meas = { session:null, cap:null, queue:Promise.resolve(), errors:[], lastDmm:null, lockRelease:null };

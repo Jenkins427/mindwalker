@@ -1,6 +1,6 @@
 # mindwalker-Projekt – Gesamtstand für die technische Prüfung
 
-Stand: 18.12.2026 · App-Version **2026-12-18-r8** (r8: moderne Anzeige nach Beratung `beratungen/2026-12-18_design-anzeige`, Hintergrundfarben, Supervisor-Ansicht, verschiebbares Messfenster, Demo-Knopf nur mit `?demo`, „Klassisch“ und Nadelglättung entfernt; r7: wählbare Designs + Fenster „Anzeige“; Testreihe `node tests/meas_suite.js` am 18.12.2026 auf dem Mac: **87/87 bestanden** (r7 und r8), keine Seitenfehler) · Commit: siehe Abschnitt 8 (Prüfgrundlage)
+Stand: 18.12.2026 · App-Version **2026-12-18-r9** (r9: Supervisor kann Mikrofon/Kamera zurücksenden, Sender kann das Video ausblenden und hört weiter – mit zwei Browsern getestet; r8: moderne Anzeige nach Beratung `beratungen/2026-12-18_design-anzeige`, Hintergrundfarben, Supervisor-Ansicht, verschiebbares Messfenster, Demo-Knopf nur mit `?demo`, „Klassisch“ und Nadelglättung entfernt; r7: wählbare Designs + Fenster „Anzeige“; Testreihe `node tests/meas_suite.js` am 18.12.2026 auf dem Mac: **87/87 bestanden** (r7, r8, r9), keine Seitenfehler) · Commit: siehe Abschnitt 8 (Prüfgrundlage)
 
 Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.github.io/mindwalker/
 

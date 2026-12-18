@@ -25,6 +25,8 @@ Knopf **„Anzeige“** öffnet ein Fenster mit vier Auswahlen:
 ## Ansicht und Vollbild (wie bei Zoom/Meet)
 - **Video groß:** Das Messfenster lässt sich an der Leiste „Verschieben“ frei ziehen (in den Ecken rastet es ein) und unten rechts in der Größe ändern. Doppelklick auf die Leiste setzt es zurück.
 - **Zuschauer (Supervisor):** Wer über einen Einladungslink zuschaut, sieht nur die nötigen Knöpfe (kein Verbinden, Teilen, Diagnose, Mess-Assistent).
+- **Supervisor spricht mit:** Beim Zuschauen „Mein Mikrofon senden“ / „Meine Kamera senden“ ankreuzen oder später oben **🎤 Mikrofon** / **📷 Kamera** antippen. Der Sender hört und sieht ihn, sobald er zugelassen ist.
+- **Supervisor-Video ausblenden:** Beim Sender erscheint dann oben **👤 Zuschauer-Video**. Antippen blendet das Bild nur in der eigenen Ansicht aus – der Ton bleibt hörbar. Nochmal antippen zeigt es wieder.
 - Der Demo-Modus ist ausgeblendet; zum Ausprobieren die Adresse mit `?demo` öffnen.
 - **Ansicht: Standard** – Nadel und Graph, Video als kleines Fenster (verschiebbar, antippen = größer).
 - **Ansicht: Nebeneinander** – links Nadel und Graph, rechts das Video; die Trennlinie lässt sich ziehen. Auf dem Handy hochkant: Video oben, Nadel unten.
