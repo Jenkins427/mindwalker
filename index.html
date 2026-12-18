@@ -1309,6 +1309,19 @@ async function openRecording(file){
   gbuf.length = 0; st.centre = null;
   ["btnPlay","btnRev","btnFwd"].forEach(id => $(id).disabled = false);
   setStatus("Geladen: " + file.name); $("recInfo").textContent = file.name;
+  // transcript for a saved recording: show the one inside, or make one now (only possible with sound)
+  const ti = $("trInfo"); ti.textContent = "";
+  if (data.transcript?.rows){
+    const f = transcriptFiles(data.transcript.rows, data.start);
+    ti.innerHTML = '<a href="#" id="trShow">Transkript herunterladen</a> · <a href="#" id="trShowCsv">als Tabelle (CSV)</a>';
+    $("trShow").onclick = e => { e.preventDefault(); downloadText(f.base + "_transkript.txt", f.txt, "text/plain;charset=utf-8"); };
+    $("trShowCsv").onclick = e => { e.preventDefault(); downloadText(f.base + "_transkript.csv", f.csv, "text/csv;charset=utf-8"); };
+  } else if (data.audio){
+    ti.innerHTML = '<a href="#" id="trMake">Transkript erstellen</a>';
+    $("trMake").onclick = e => { e.preventDefault();
+      const bin = Uint8Array.from(atob(data.audio.base64), ch => ch.charCodeAt(0));
+      runTranscript(new Blob([bin], { type:data.audio.mime }), data.samples || [], data.start); };
+  } else ti.textContent = "Ohne Ton aufgenommen – kein Transkript möglich";
   seekTo(0);
 }
 function togglePlay(){
@@ -1887,7 +1900,7 @@ window.addEventListener("beforeunload", () => { if (live.role === "sender") stop
 // test resistors. Every meter line is stored exactly as received (corrupt lines escaped),
 // no smoothing, no conversion. Statistics and step analyses only read these raw values.
 // ====================================================================
-const APP_VERSION = "2026-12-18-r10";
+const APP_VERSION = "2026-12-18-r11";
 const MEAS_FORMAT = "mindwalker-measurement", MEAS_VERSION = 3;
 const SAMPLE_FIELDS = ["rx_index","t_ms","line","type","raw","ss_field","flags","bd_field"];
 const meas = { session:null, cap:null, queue:Promise.resolve(), errors:[], lastDmm:null, lockRelease:null };
