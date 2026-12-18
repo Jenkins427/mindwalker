@@ -12,11 +12,17 @@ Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.
 ### Erste Platinenbefunde (18.12.2026, Fotos privat in `fotos/2026-12-18/`)
 Der Besitzer hat das Gerät vor den Messungen geöffnet. Damit fehlt die Vorher-Referenz; die Messungen nach dem Schließen gelten als Ausgangswerte.
 - Hauptplatine „mw2A Rev 4.0“ (Inquisitive Instruments Ltd), Steckplatine „mw2A PIC Rev 3.0“ auf J1 (2×13).
-- Mikrocontroller **PIC18LF26K22-I/SP** (DIP-28, Unterseite der Steckplatine). Er hat einen internen **10-Bit-ADC** → der 16-Bit-Rohwert stammt entweder aus Überabtastung/Mittelung oder aus einem **externen Wandler**. Noch offen.
+- Mikrocontroller **PIC18LF26K22-I/SP** (DIP-28, Unterseite der Steckplatine), interner ADC nur 10 Bit.
+- **Wandler: Maxim MAX1415EUE** (TSSOP-16): 16-Bit-Delta-Sigma, 2 differentielle Kanäle, PGA, AD7705-kompatibel (Grunddaten aus Suchtreffern, Datenblatt noch prüfen). → Der 16-Bit-Rohwert ist sehr wahrscheinlich direkt das Wandlerergebnis.
+- **2 × TI TLV2252AI** (SO-8): rauscharme Rail-to-Rail-Doppel-OPs, vermutlich Eingangs-/Pufferstufe vor dem Wandler.
+- **ADI ADuM1201ARZ** (SO-8) zwischen FT232RL und Messteil: digitaler Isolator → **USB ist galvanisch getrennt** vom Messteil.
+- **FTDI FT232RL** (bestätigt), IRLL024N (N-MOSFET, SOT-223), SMD-Spule „100“ (vermutl. 10 µH) und Elko „47 6V“ (vermutl. 47 µF/6 V) – Stromversorgung.
+- Nicht identifiziert (Suche ohne Treffer): MSOP-8 „1785 EUA +“, MSOP-8 „D13E 13YD“, SOT-23 „EFAA“, 3 × SOT-23 „JC303?“, SOT-23 „LC28K“, U2 (SO-8) auf der Steckplatine. Takt/Quarz des Wandlers nicht gefunden (wichtig für die 64-Hz-Rate).
+- Widerstände 1 % (E96-Code), u. a. 19,6 k, 1,58 k, 4,99 k, 10,0 k, 47,0 k, 100 k. *Nur Indiz:* 19,6 k + 1,58 k ≈ 21,2 k läge nahe an Hiltons 21,25 kΩ – prüfen über das in Phase C gemessene Ri, nicht aus dem Foto ableiten.
 - 2 × Microchip **AY0438** (PLCC-44): LCD-Segmenttreiber (TA/BD-Anzeige), nicht im Messpfad.
 - **74HC08** (SO-14): Logikgatter. SSOP-28 neben USB: vermutlich FT232R.
-- Ungelesen, Kandidaten für Wandler/Verstärker/Referenz: SO-8 rechts oben unter der Steckplatine, TSSOP-16 neben J1, MSOP-8 „1785 EUA +“ (Maxim-Kennzeichnung), MSOP-8 rechts, 2 × SO-8 unten links, SOT-23-Reihe, SOT-223 „IOR“, U2 (SO-8) auf der Steckplatine.
 - Zeigerinstrument: Sifam-Drehspulmesswerk (DC, µA), Anschluss über J4.
+- **Folgerung (vorläufig):** Das Original ist im Kern Variante B/C: OP-Pufferstufe + 16-Bit-Delta-Sigma-Wandler + Mikrocontroller. Die bisherige Annahme „≈ 17–18 Bit rauschfrei nötig“ ist neu zu bewerten: Das Original erreicht ±1–3 Stufen mit einem 16-Bit-Wandler. Keine Hardwareentscheidung vor Auswertung von Messrunde A–F.
 
 ### Plan Platinenanalyse (17.12.2026, wieder aktiv nach den Messungen am geschlossenen Gerät)
 - Der Besitzer öffnet das Original **zerstörungsfrei** und fotografiert beide Platinenseiten sowie alle ICs (lesbare Aufdrucke, Lineal als Maßstab).
