@@ -9,6 +9,15 @@ Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.
 - Quellenrecherche historische/moderne E-Meter: `beratungen/2026-12-18_architektur-quellen/` (Quellen, Prüfung Hilton-Formel, Vorhersagen für Phase C). Beratung abgeschlossen (einstimmig mit Auflagen): **Variante C als Arbeitshypothese**, ≤ 17,5 µV/Stufe, keine Hardwareentscheidung vor Auswertung von Messrunde A–F, Öffnen für die Gleichwertigkeit nicht zwingend → `ergebnis.md`.
 - **Nächster Schritt (Besitzer):** sobald Widerstände und Multimeter da sind: Messrunde A–C am geschlossenen Gerät, dann Platinenanalyse, dann Nachher-Vergleich und Rest der Messrunde.
 
+### Erste Platinenbefunde (18.12.2026, Fotos privat in `fotos/2026-12-18/`)
+Der Besitzer hat das Gerät vor den Messungen geöffnet. Damit fehlt die Vorher-Referenz; die Messungen nach dem Schließen gelten als Ausgangswerte.
+- Hauptplatine „mw2A Rev 4.0“ (Inquisitive Instruments Ltd), Steckplatine „mw2A PIC Rev 3.0“ auf J1 (2×13).
+- Mikrocontroller **PIC18LF26K22-I/SP** (DIP-28, Unterseite der Steckplatine). Er hat einen internen **10-Bit-ADC** → der 16-Bit-Rohwert stammt entweder aus Überabtastung/Mittelung oder aus einem **externen Wandler**. Noch offen.
+- 2 × Microchip **AY0438** (PLCC-44): LCD-Segmenttreiber (TA/BD-Anzeige), nicht im Messpfad.
+- **74HC08** (SO-14): Logikgatter. SSOP-28 neben USB: vermutlich FT232R.
+- Ungelesen, Kandidaten für Wandler/Verstärker/Referenz: SO-8 rechts oben unter der Steckplatine, TSSOP-16 neben J1, MSOP-8 „1785 EUA +“ (Maxim-Kennzeichnung), MSOP-8 rechts, 2 × SO-8 unten links, SOT-23-Reihe, SOT-223 „IOR“, U2 (SO-8) auf der Steckplatine.
+- Zeigerinstrument: Sifam-Drehspulmesswerk (DC, µA), Anschluss über J4.
+
 ### Plan Platinenanalyse (17.12.2026, wieder aktiv nach den Messungen am geschlossenen Gerät)
 - Der Besitzer öffnet das Original **zerstörungsfrei** und fotografiert beide Platinenseiten sowie alle ICs (lesbare Aufdrucke, Lineal als Maßstab).
 - **Anleitung und Checkliste: `docs/PLATINENANALYSE.md`** (Beratung 18.12.2026). Öffnen erst nach Lieferung der Widerstände (Vorher-/Nachher-Referenz).
