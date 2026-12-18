@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>mindwalker Designvarianten</title>
+<meta name="claude:search" content="Drei Entwürfe für eine modernere Oberfläche der mindwalker-Web-App: hell und klar im Apple-Stil, dunkel wie eine Videokonferenz (Zoom, Meet) und eine Arbeitsplatz-Variante mit Seitenleiste wie Teams. Jede Variante zeigt Zifferblatt, Nadel, Graph, Video und Bedienleiste, mit einer kurzen Begründung.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#111316);--ink:light-dark(#14171c,#eceef2);--mute:light-dark(#5b6270,#a3a9b5);--line:light-dark(#dde0e6,#2a2e35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3vw,48px);padding-inline:max(4vw,16px);max-width:1320px;margin-inline:auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;margin:0 0 10px;font-weight:700;letter-spacing:-.02em}
+.lead{color:var(--mute);max-width:68ch;margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 18px}
+.tabs button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible,.app button:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
+.why{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:22px}
+.why h2{font-size:24px;line-height:1.15;margin:0 0 8px}
+.why p{margin:0 0 10px;max-width:68ch}
+.why ul{margin:0;padding-left:1.1em}
+.why li{margin-bottom:6px}
+.insp{color:var(--mute);font-size:14px}
+@media(max-width:760px){.why{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- gemeinsamer App-Rahmen ---------- */
+.app{--r:14px;border-radius:18px;overflow:hidden;display:grid;font-family:Inter,-apple-system,system-ui,sans-serif;box-shadow:0 24px 60px -24px rgba(0,0,0,.35);min-height:560px;background:var(--a-bg);color:var(--a-ink)}
+.app[hidden]{display:none}
+.app button{font:inherit;color:inherit;cursor:pointer}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dial{width:100%;height:auto;display:block}
+.ta{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.graph{width:100%;height:100%;display:block}
+.video{border-radius:var(--r);position:relative;overflow:hidden;background:linear-gradient(160deg,#5b6b80,#2c3440)}
+.video .person{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(46%,170px);aspect-ratio:1/1.05}
+.video .name{position:absolute;left:10px;bottom:10px;font-size:13px;font-weight:600;color:#fff;background:rgba(0,0,0,.45);padding:3px 9px;border-radius:999px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+
+/* ---------- A: Hell & klar (Apple) ---------- */
+.va{--a-bg:#f5f5f7;--a-ink:#1d1d1f;--face:#f2f4f8;--rim:#dfe3ea;--band:#e9eef5;--tick:#1d1d1f;--needle:#ff3b30;--set:#1d1d1f;--trace:#0071e3;--gbg:#ffffff;grid-template-rows:auto minmax(0,1fr) auto}
+.va header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:rgba(255,255,255,.72);backdrop-filter:saturate(1.8) blur(16px);border-bottom:1px solid #e3e3e8;flex-wrap:wrap}
+.va .brand{font-weight:700;font-size:17px;margin-right:auto}
+.va .seg{display:flex;background:#e8e8ed;border-radius:10px;padding:3px}
+.va .seg button{border:0;background:transparent;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:500;min-height:32px}
+.va .seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.va .btn{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:8px 15px;font-size:14px;font-weight:600;min-height:36px}
+.va .btn.pri{background:#0071e3;color:#fff}
+.va .btn.sec{background:#e8e8ed}
+.va .ok{background:#e3f6e8;color:#1a7f37}
+.va main{display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:minmax(0,1fr) 130px;gap:16px;padding:18px}
+.va .card{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px -12px rgba(0,0,0,.12);position:relative;overflow:hidden}
+.va .meter{padding:18px 22px 6px}
+.va .meter .ta{position:absolute;left:22px;top:14px;font-size:44px}
+.va .meter .lab{position:absolute;left:24px;top:72px;font-size:12px;color:#86868b;font-weight:500}
+.va .meter .sens{position:absolute;right:22px;top:18px;text-align:right;font-size:12px;color:#86868b}
+.va .meter .sens b{display:block;font-size:22px;color:#1d1d1f}
+.va .side{display:grid;grid-template-rows:auto minmax(0,1fr);gap:16px}
+.va .side .video{min-height:160px}
+.va .stat{padding:14px 16px;font-size:13px;color:#86868b;display:grid;gap:8px;align-content:start}
+.va .stat b{color:#1d1d1f;font-size:15px}
+.va .gcard{grid-column:1/-1;padding:10px 14px}
+.va footer{display:flex;justify-content:center;padding:0 18px 18px}
+.va .dock{display:flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:6px;box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}
+.va .dock button{border:0;background:transparent;width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.va .dock button:hover{background:#f0f0f3}
+.va .dock .rec{color:#ff3b30}
+.va .dock .time{font-variant-numeric:tabular-nums;font-weight:600;padding:0 10px;font-size:14px}
+
+/* ---------- B: Dunkel wie Zoom / Meet ---------- */
+.vb{--a-bg:#202124;--a-ink:#e8eaed;--face:#35373c;--rim:#45484e;--band:#202124;--tick:#c9ccd1;--needle:#ff6b5b;--set:#e8eaed;--trace:#8ab4f8;--gbg:#2b2d31;grid-template-rows:auto minmax(0,1fr) auto;position:relative}
+.vb header{display:flex;align-items:center;gap:12px;padding:14px 20px;flex-wrap:wrap}
+.vb .brand{font-weight:600;font-size:16px;margin-right:auto;color:#e8eaed}
+.vb .live{background:#3c1f1f;color:#ff8a80}
+.vb .watch{background:#2b2d31;color:#c9ccd1}
+.vb main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 110px;gap:12px;padding:0 20px 12px}
+.vb .tile{background:#2b2d31;border-radius:14px;position:relative;overflow:hidden}
+.vb .meter{padding:22px 18px 4px}
+.vb .meter .ta{position:absolute;left:20px;top:14px;font-size:46px;color:#fff}
+.vb .meter .sens{position:absolute;right:18px;top:16px;font-size:13px;color:#9aa0a6;text-align:right}
+.vb .meter .sens b{display:block;font-size:22px;color:#e8eaed}
+.vb .video{grid-row:span 2;border-radius:14px}
+.vb .gtile{padding:8px 12px}
+.vb footer{display:flex;justify-content:center;align-items:center;gap:10px;padding:10px 20px 18px;flex-wrap:wrap}
+.vb footer .t{color:#9aa0a6;font-size:14px;margin-right:auto;font-variant-numeric:tabular-nums}
+.vb .rb{width:48px;height:48px;border-radius:50%;border:0;background:#3c4043;display:grid;place-items:center}
+.vb .rb.on{background:#8ab4f8;color:#202124}
+.vb .rb.rec{color:#ff6b5b}
+.vb .rb.end{background:#ea4335;width:64px;border-radius:24px;color:#fff}
+.vb footer .sp{margin-left:auto}
+
+/* ---------- C: Arbeitsplatz mit Seitenleiste (Teams) ---------- */
+.vc{--a-bg:#f3f2f1;--a-ink:#242424;--face:#ffffff;--rim:#ffffff;--band:#3f8f86;--tick:#242424;--needle:#d13438;--set:#242424;--trace:#3f8f86;--gbg:#fbfbfa;grid-template-columns:76px minmax(0,1fr)}
+.vc nav{background:#ebebea;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;border-right:1px solid #e0dfdd}
+.vc nav button{border:0;background:transparent;width:64px;min-height:56px;border-radius:10px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:11px;font-weight:500;color:#616161}
+.vc nav button.on{background:#fff;color:#2f7a72;box-shadow:inset 3px 0 0 #3f8f86}
+.vc .wrap{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.vc header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#fff;border-bottom:1px solid #e0dfdd;flex-wrap:wrap}
+.vc .brand{font-weight:700;font-size:17px}
+.vc .ok{background:#e7f3f1;color:#2f7a72}
+.vc .grow{margin-right:auto}
+.vc .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid #d1d1d1;background:#fff;border-radius:8px;padding:7px 13px;font-size:14px;font-weight:600;min-height:36px}
+.vc .btn.pri{background:#3f8f86;border-color:#3f8f86;color:#fff}
+.vc main{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:minmax(0,1fr) 120px;gap:14px;padding:14px 18px}
+.vc .panel{background:#fff;border-radius:12px;border:1px solid #e6e5e3;position:relative;overflow:hidden}
+.vc .meter{background:#3f8f86;border:0;padding:20px 18px 0}
+.vc .meter .ta{position:absolute;left:20px;top:12px;font-size:44px;color:#fff}
+.vc .meter .sens{position:absolute;right:20px;top:14px;color:#dff1ee;font-size:12px;text-align:right}
+.vc .meter .sens b{display:block;font-size:22px;color:#fff}
+.vc .people{grid-row:span 2;padding:14px;display:grid;align-content:start;gap:12px}
+.vc .people h3{margin:0;font-size:14px}
+.vc .p{display:flex;align-items:center;gap:10px;font-size:14px}
+.vc .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none}
+.vc .p small{display:block;color:#707070;font-size:12px}
+.vc .people .video{aspect-ratio:4/3}
+.vc .gp{padding:8px 12px}
+.vc footer{display:flex;align-items:center;gap:8px;padding:0 18px 14px;flex-wrap:wrap}
+.vc footer button{border:1px solid #d1d1d1;background:#fff;width:40px;height:40px;border-radius:8px;display:grid;place-items:center}
+.vc footer .rec{color:#d13438}
+.vc footer .t{font-weight:600;font-variant-numeric:tabular-nums;margin:0 8px}
+.vc footer .k{margin-left:auto;font-size:12px;color:#707070}
+
+@media(max-width:820px){
+ .va main,.vb main,.vc main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+ .va .side .stat,.vc .people .p,.vc .people h3,.vc footer .k{display:none}
+ .vb .video{grid-row:auto;min-height:180px}
+ .va .gcard,.vb .gtile,.vc .gp{height:110px}
+ .vc{grid-template-columns:minmax(0,1fr)}.vc nav{display:none}
+ .app{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>Drei Gesichter für die mindwalker-App</h1>
+<p class="lead">Gleiche Funktionen, gleiche Nadel, gleiche Skala – nur das Erscheinungsbild ist neu. Umschalten und vergleichen; die Nadel bewegt sich zur Ansicht mit Beispielwerten.</p>
+
+<div class="tabs" role="tablist">
+ <button role="tab" id="t-a" aria-selected="true" data-v="a">A · Hell &amp; klar</button>
+ <button role="tab" id="t-b" aria-selected="false" data-v="b">B · Dunkel wie Zoom/Meet</button>
+ <button role="tab" id="t-c" aria-selected="false" data-v="c">C · Arbeitsplatz mit Seitenleiste</button>
+</div>
+
+<!-- A -->
+<section class="app va" id="v-a" aria-label="Variante A">
+ <header>
+  <span class="brand">mindwalker</span>
+  <span class="chip ok"><span class="dot"></span>Meter verbunden</span>
+  <div class="seg" aria-label="Ansicht"><button class="on">Standard</button><button>Nebeneinander</button><button>Video groß</button></div>
+  <button class="btn sec"><svg class="ico"><use href="#i-gear"/></svg>Einstellungen</button>
+  <button class="btn pri"><svg class="ico"><use href="#i-share"/></svg>Live teilen</button>
+ </header>
+ <main>
+  <div class="card meter"><span class="ta" data-ta>3.35</span><span class="lab">Tonarm</span><span class="sens">Empfindlichkeit<b>5.0</b></span><div data-dial></div></div>
+  <div class="side">
+   <div class="video"><svg class="person" viewBox="0 0 100 105"><circle cx="50" cy="34" r="20" fill="#c9d2dd"/><path d="M8 105c4-28 22-40 42-40s38 12 42 40z" fill="#c9d2dd"/></svg><span class="name">Supervisor</span></div>
+   <div class="card stat"><span>Zuschauer</span><b>1 verbunden</b><span>Aufnahme</span><b>12:48 min</b></div>
+  </div>
+  <div class="card gcard"><div data-graph></div></div>
+ </main>
+ <footer><div class="dock">
+  <button aria-label="Zurück"><svg class="ico"><use href="#i-back"/></svg></button>
+  <button aria-label="Abspielen"><svg class="ico"><use href="#i-play"/></svg></button>
+  <button aria-label="Aufnahme" class="rec"><svg class="ico" style="fill:currentColor;stroke:none"><circle cx="10" cy="10" r="6"/></svg></button>
+  <span class="time">12:48</span>
+  <button aria-label="Speichern"><svg class="ico"><use href="#i-save"/></svg></button>
+  <button aria-label="Vollbild"><svg class="ico"><use href="#i-full"/></svg></button>
+ </div></footer>
+</section>
+
+<!-- B -->
+<section class="app vb" id="v-b" aria-label="Variante B" hidden>
+ <header>
+  <span class="brand">Sitzung · mindwalker</span>
+  <span class="chip live"><span class="dot"></span>Live</span>
+  <span class="chip watch"><svg class="ico" style="width:16px;height:16px"><use href="#i-eye"/></svg>1 Zuschauer</span>
+ </header>
+ <main>
+  <div class="tile meter"><span class="ta" data-ta>3.35</span><span class="sens">Empf.<b>5.0</b></span><div data-dial></div></div>
+  <div class="video"><svg class="person" viewBox="0 0 100 105"><circle cx="50" cy="34" r="20" fill="#9aa7b8"/><path d="M8 105c4-28 22-40 42-40s38 12 42 40z" fill="#9aa7b8"/></svg><span class="name">Supervisor</span></div>
+  <div class="tile gtile"><div data-graph></div></div>
+ </main>
+ <footer>
+  <span class="t">12:48 · Aufnahme läuft</span>
+  <button class="rb on" aria-label="Mikrofon"><svg class="ico"><use href="#i-mic"/></svg></button>
+  <button class="rb on" aria-label="Kamera"><svg class="ico"><use href="#i-cam"/></svg></button>
+  <button class="rb rec" aria-label="Aufnahme"><svg class="ico" style="fill:currentColor;stroke:none"><circle cx="10" cy="10" r="6"/></svg></button>
+  <button class="rb" aria-label="Ansicht"><svg class="ico"><use href="#i-grid"/></svg></button>
+  <button class="rb" aria-label="Einstellungen"><svg class="ico"><use href="#i-gear"/></svg></button>
+  <button class="rb end" aria-label="Teilen beenden"><svg class="ico"><use href="#i-x"/></svg></button>
+  <span class="sp"></span>
+ </footer>
+</section>
+
+<!-- C -->
+<section class="app vc" id="v-c" aria-label="Variante C" hidden>
+ <nav aria-label="Bereiche">
+  <button class="on"><svg class="ico"><use href="#i-gauge"/></svg>Meter</button>
+  <button><svg class="ico"><use href="#i-share"/></svg>Live</button>
+  <button><svg class="ico"><use href="#i-folder"/></svg>Aufnahmen</button>
+  <button><svg class="ico"><use href="#i-ruler"/></svg>Messen</button>
+  <button><svg class="ico"><use href="#i-gear"/></svg>Einstellung</button>
+ </nav>
+ <div class="wrap">
+  <header>
+   <span class="brand">mindwalker</span>
+   <span class="chip ok grow"><span class="dot"></span>Verbunden · FW 1.20</span>
+   <button class="btn"><svg class="ico"><use href="#i-grid"/></svg>Ansicht</button>
+   <button class="btn pri"><svg class="ico"><use href="#i-share"/></svg>Live teilen</button>
+  </header>
+  <main>
+   <div class="panel meter"><span class="ta" data-ta>3.35</span><span class="sens">Empfindlichkeit<b>5.0</b></span><div data-dial></div></div>
+   <div class="panel people">
+    <h3>In der Sitzung</h3>
+    <div class="p"><span class="av" style="background:#3f8f86">DU</span><span>Du<small>Sender · Meter</small></span></div>
+    <div class="p"><span class="av" style="background:#8764b8">SV</span><span>Supervisor<small>zugelassen · Prüfcode 4821</small></span></div>
+    <div class="video"><svg class="person" viewBox="0 0 100 105"><circle cx="50" cy="34" r="20" fill="#c9d2dd"/><path d="M8 105c4-28 22-40 42-40s38 12 42 40z" fill="#c9d2dd"/></svg><span class="name">Supervisor</span></div>
+   </div>
+   <div class="panel gp"><div data-graph></div></div>
+  </main>
+  <footer>
+   <button aria-label="Zurück"><svg class="ico"><use href="#i-back"/></svg></button>
+   <button aria-label="Abspielen"><svg class="ico"><use href="#i-play"/></svg></button>
+   <button aria-label="Aufnahme" class="rec"><svg class="ico" style="fill:currentColor;stroke:none"><circle cx="10" cy="10" r="6"/></svg></button>
+   <span class="t">12:48</span>
+   <button aria-label="Speichern"><svg class="ico"><use href="#i-save"/></svg></button>
+   <span class="k">Leertaste = SET · ↑/↓ Empfindlichkeit</span>
+  </footer>
+ </div>
+</section>
+
+<div class="why" id="why"></div>
+<p class="insp">Entwurf, keine fertige App: Bedienelemente sind nur Ansicht. Beispielwerte (TA, Zeiten, Prüfcode) sind erfunden.</p>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+ <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="M11 17 6 12l5-5M18 17l-5-5 5-5"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></symbol>
+ <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></symbol>
+ <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+ <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+ <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+ <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/></symbol>
+ <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+ <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></symbol>
+</svg>
+
+<script>
+{
+const why = {
+ a:{t:"Hell & klar – wie eine Apple-App",
+    p:"Viel Weiß, weiche Schatten, runde Karten und eine schwebende Bedienleiste unten. Die Nadel steht auf einer großen weißen Karte im Mittelpunkt, alles andere tritt zurück.",
+    l:["Ruhig und hochwertig, wirkt vertrauenswürdig – gut für Klienten und Kollegen, die die App zum ersten Mal sehen.","Ansicht als Umschalter statt Auswahlliste: ein Klick statt drei.","Die vielen Knöpfe der heutigen Leiste wandern in „Einstellungen“; sichtbar bleibt nur, was man während der Sitzung braucht."],
+    i:"Vorbild: Apple (macOS, FaceTime), klare Systemschrift, Blau als einzige Akzentfarbe."},
+ b:{t:"Dunkel – wie Zoom oder Google Meet",
+    p:"Dunkler Hintergrund, Nadel und Video als gleichwertige Kacheln, runde Knöpfe in einer Leiste unten (Mikrofon, Kamera, Aufnahme, Ansicht, Beenden).",
+    l:["Fühlt sich sofort an wie eine Videokonferenz – genau das ist die Supervision.","Dunkel blendet nicht, die helle Nadel und die Zahl springen ins Auge, auch bei langen Sitzungen am Abend.","„Live“ und die Zahl der Zuschauer stehen immer oben sichtbar."],
+    i:"Vorbild: Google Meet und Zoom (Kachelansicht, rote Beenden-Taste)."},
+ c:{t:"Arbeitsplatz mit Seitenleiste – wie Microsoft Teams",
+    p:"Links eine feste Leiste mit den Bereichen Meter, Live, Aufnahmen, Messen und Einstellungen. Das Zifferblatt behält das vertraute mindwalker-Türkis, rechts sieht man, wer in der Sitzung ist.",
+    l:["Am nächsten am Original: Wer den mindwalker kennt, erkennt das Zifferblatt sofort wieder.","Ordnung für die vielen Funktionen (Aufnahmen, Mess-Assistent, Diagnose) – nichts muss in Menüs gesucht werden.","Teilnehmerliste mit Prüfcode macht die Sicherheit der Verbindung sichtbar."],
+    i:"Vorbild: Microsoft Teams (Seitenleiste, Teilnehmerbereich), Farbe aus dem Original."}
+};
+
+// Zifferblatt als SVG: Bogen, Teilstriche, SET-Marke, Nadel
+const dial = () => {
+ const cx=300, cy=320, R=292, r=118, a0=-58, a1=58;
+ const p=(ang,rad)=>{const t=(ang-90)*Math.PI/180;return [cx+rad*Math.cos(t), cy+rad*Math.sin(t)]};
+ const arc=(rad,s,e,sw)=>{const [x1,y1]=p(s,rad),[x2,y2]=p(e,rad);return `${x1.toFixed(1)} ${y1.toFixed(1)} A ${rad} ${rad} 0 0 ${sw} ${x2.toFixed(1)} ${y2.toFixed(1)}`};
+ const face=`M ${arc(R,a0,a1,1)} L ${p(a1,r).map(v=>v.toFixed(1)).join(' ')} A ${r} ${r} 0 0 0 ${p(a0,r).map(v=>v.toFixed(1)).join(' ')} Z`;
+ const ticks=[-44,-33,-22,-11,0,11,22,33,44].map(a=>{const [x1,y1]=p(a,R-46),[x2,y2]=p(a,R-20);return a===-22?'':`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--tick)" stroke-width="5" stroke-linecap="round"/>`}).join('');
+ const [sx,sy]=p(-22,R-33);
+ const set=`<rect x="${(sx-11).toFixed(1)}" y="${(sy-11).toFixed(1)}" width="22" height="22" rx="3" fill="var(--set)" transform="rotate(-22 ${sx.toFixed(1)} ${sy.toFixed(1)})"/>`;
+ const chev=(a,d)=>{const [x,y]=p(a,R-34);return `<path d="M ${x-d*9} ${y-14} L ${x+d*5} ${y} L ${x-d*9} ${y+14}" fill="none" stroke="var(--tick)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`};
+ return `<svg class="dial" viewBox="0 0 600 330" role="img" aria-label="Zifferblatt mit Nadel">
+  <path d="${face}" fill="var(--face)" stroke="var(--rim)" stroke-width="2"/>
+  ${ticks}${set}${chev(-52,1)}${chev(52,-1)}
+  <g class="needle" style="transform-origin:${cx}px ${cy}px"><line x1="${cx}" y1="${cy-r-6}" x2="${cx}" y2="${cy-R+14}" stroke="var(--needle)" stroke-width="5" stroke-linecap="round"/></g>
+ </svg>`;
+};
+
+// Graph: Beispielverlauf
+const pts=[];{let y=50;for(let i=0;i<=120;i++){y+=Math.sin(i/9)*2.2+Math.sin(i/3.1)*1.1;y=Math.max(12,Math.min(88,y));pts.push(y)}}
+const graph = () => `<svg class="graph" viewBox="0 0 600 100" preserveAspectRatio="none" aria-label="Verlauf der Nadel">
+ <rect width="600" height="100" fill="var(--gbg)"/>
+ <polyline points="${pts.map((y,i)=>`${(i*5).toFixed(0)},${y.toFixed(1)}`).join(' ')}" fill="none" stroke="var(--trace)" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+
+document.querySelectorAll('[data-dial]').forEach(el=>el.innerHTML=dial());
+document.querySelectorAll('[data-graph]').forEach(el=>{el.innerHTML=graph();el.style.height='100%'});
+
+const showWhy=v=>{const w=why[v];document.getElementById('why').innerHTML=`<div><h2>${w.t}</h2><p>${w.p}</p><p class="insp">${w.i}</p></div><ul>${w.l.map(x=>`<li>${x}</li>`).join('')}</ul>`};
+const tabs=[...document.querySelectorAll('.tabs button')];
+tabs.forEach(b=>b.addEventListener('click',()=>{
+ tabs.forEach(x=>x.setAttribute('aria-selected',x===b));
+ ['a','b','c'].forEach(v=>document.getElementById('v-'+v).hidden=(v!==b.dataset.v));
+ showWhy(b.dataset.v);
+}));
+showWhy('a');
+
+// Nadel bewegt sich sanft (nur Ansicht)
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const needles=[...document.querySelectorAll('.needle')], tas=[...document.querySelectorAll('[data-ta]')];
+ const tick=t=>{const a=Math.sin(t/1700)*16+Math.sin(t/530)*4-6;
+  needles.forEach(n=>n.style.transform=`rotate(${a.toFixed(2)}deg)`);
+  const ta=(3.35+Math.sin(t/9000)*0.05).toFixed(2);tas.forEach(e=>e.textContent=ta);
+  requestAnimationFrame(tick)};
+ requestAnimationFrame(tick);
+}
+}
+</script>
+</body>
+</html>
