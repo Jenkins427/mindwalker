@@ -1,0 +1,5 @@
+error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 139h59m7s.
+AGY_ERROR: {"short_error":"RESOURCE_EXHAUSTED (code 429): Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 139h59m7s.","status":"RESOURCE_EXHAUSTED","error_code":429,"code_kind":"http","retryable":true,"error_id":"9d21fca8-279b-45f2-a9fd-01bf432671a3-1"}
+
+[Hinweis: Der Experte hat in seiner isolierten Kopie Dateien verändert (verworfen):]
+?? beratungen/2026-12-18_ziel-ce-hersteller/

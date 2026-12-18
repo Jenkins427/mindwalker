@@ -71,6 +71,8 @@ node tests/realtime_30min.js 30
 ---
 
 ## 1. Ziel
+> **Präzisierung (18.12.2026, Beratung `beratungen/2026-12-18_ziel-ce-hersteller/`):** Der Besitzer will **nicht Hersteller werden**. Vorrang hat die **Supervision** mit vorhandenen Geräten über die Web-App (Optik verbessern). Ein Eigenbau ist optional und nur für den Besitzer selbst (keine CE nötig). Geräte für Klienten/Kollegen nur über einen externen Hersteller, der CE, EAR und Haftung übernimmt. Der Absatz zum „Kundengerät“ unten gilt nur unter diesem Vorbehalt.
+
 > **Eigentliches Ziel des Besitzers (18.12.2026):** Online-Sitzungen. Kunden bekommen ein **günstiges Kundengerät** (Dosen + kleine Elektronik, z. B. USB-Stick-Größe) per Post, verbinden es mit der Web-App, und der Besitzer sieht die Nadel live (vorhandene Funktion „Live teilen“). Selbst bauen ist nicht Pflicht, bauen lassen ist möglich. Anspruch: hohe Qualität – TA stimmt, Empfindlichkeit und Nadelreaktion wie beim mindwalker, ruhige Nadel, sicher für den Kunden. Die Punkte unten dienen diesem Ziel. Messrunde A–G bleibt vollständig; gespart wird nur an theoretischen Prüfschleifen ohne neue Messdaten.
 
 1. **Erledigt:** Windows-Software „mw Analog V2.01“ als Web-App inkl. Live-Übertragung.

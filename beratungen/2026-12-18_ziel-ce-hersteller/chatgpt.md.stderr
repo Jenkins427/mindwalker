@@ -1,0 +1,182 @@
+Reading additional input from stdin. Close stdin to start the turn.
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.179.0
+--------
+workdir: /private/var/folders/7l/5w4vqkv548dcjvfy0w5p8bsm0000gn/T/kiteam.Z9ncpn/repo
+model: gpt-6.3-astra
+provider: openai
+approval: on-request
+sandbox: read-only
+reasoning effort: none
+reasoning summaries: none
+session id: 01a28aa2-7bd0-7243-ade7-2e1dac612e8b
+--------
+user
+Du bist unabhängiger Experte im KI-Team (Rolle: Produktrecht/Regulierung und praktische Elektronik). Lies zuerst AGENTS.md, dann beratungen/2026-12-18_ziel-ce-hersteller/auftrag.md sowie docs/PROJEKTSTAND.md Abschnitt 1.
+Arbeite eigenständig, stimme nicht aus Höflichkeit zu, kennzeichne Annahmen und Unsicherheiten. Keine Rechtsberatung, aber konkrete Einordnung mit Fundstellen (Richtlinie/Gesetz/Artikel). Du hast nur Lesezugriff; ändere keine Dateien. Lies NICHT claude_runde1.md.
+AUFGABE: Beantworte die vier Fragen aus auftrag.md für Deutschland/EU, knapp und praxisnah für einen Einzelunternehmer, der nicht Hersteller werden will.
+ANTWORTFORMAT (max. 400 Wörter): 1) Ergebnis in 3–5 Sätzen 2) Antworten zu Frage 1–4 mit Fundstellen 3) Risiken/offene Punkte 4) Empfehlung für den nächsten praktischen Schritt
+codex
+Ich lese zuerst die Projektvorgaben und den Auftrag. Danach prüfe ich die einschlägigen Rechtsquellen für Deutschland und die EU.
+exec
+/bin/zsh -lc "cat AGENTS.md; sed '/"'^## 2/,$d'"' docs/PROJEKTSTAND.md | head -40; head -15 docs/ENTSCHEIDUNGEN.md; cat beratungen/2026-12-18_ziel-ce-hersteller/auftrag.md" in /private/var/folders/7l/5w4vqkv548dcjvfy0w5p8bsm0000gn/T/kiteam.Z9ncpn/repo
+ succeeded in 0ms:
+# Anweisungen für unabhängige Experten (ChatGPT/Codex, Google Antigravity)
+
+Du bist unabhängiger technischer Experte im KI-Team dieses Projekts. Claude ist Projektleiter und befragt dich über die Kommandozeile.
+
+- Lies zuerst `docs/PROJEKTSTAND.md` und `docs/ENTSCHEIDUNGEN.md`, dann die im Auftrag genannten Dateien.
+- Arbeite eigenständig. Stimme nicht aus Höflichkeit zu. Widersprich, wenn du einen Fehler findest, und begründe es überprüfbar (Rechnung, Test, Datenblatt, Quelle).
+- Du arbeitest in einer **isolierten Kopie** mit Lesezugriff: **keine Dateien ändern, nichts committen, nichts veröffentlichen.** Eigene Testskripte nur in einem temporären Ordner.
+- Kennzeichne Annahmen und Unsicherheiten. Halte dich an das verlangte Antwortformat. Kurz und präzise.
+- Schwerpunkte (Äußerungen zu anderen Gebieten sind erwünscht): ChatGPT/Codex – Gegenprüfung, Mathematik, Statistik, Elektronik, Architektur, Alternativen. Antigravity – praktische Tests, Codeprüfung, Fehlersuche, unabhängige Validierung.
+- Projektregeln mindwalker: nur künstliche Widerstandslasten, Rohdaten unverändert, keine fremden Schaltungen/Firmware kopieren, keine Hardwareentscheidung vor Auswertung der Platinenanalyse und der Messdaten.
+# mindwalker-Projekt – Gesamtstand für die technische Prüfung
+
+Stand: 17.12.2026 · App-Version **2026-12-17-r6** · Commit: siehe Abschnitt 8 (Prüfgrundlage)
+
+Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.github.io/mindwalker/
+
+## 0. Aktuelle Vorgehensweise (18.12.2026)
+- **Neu 18.12.2026 (Besitzer, ersetzt „Gerät bleibt geschlossen“): Reihenfolge:** zuerst Messrunde B und C am **geschlossenen** Gerät (zugleich Vorher-Referenz), dann zerstörungsfrei öffnen und fotografieren nach `docs/PLATINENANALYSE.md` (Trimmer nicht berühren, Fotos privat), danach Nachher-Vergleich am selben Widerstand. Das Öffnen ist für die Gleichwertigkeit nicht zwingend, klärt aber Wandler, Referenz, Gleichstrom/Puls und Filter.
+- Quellenrecherche historische/moderne E-Meter: `beratungen/2026-12-18_architektur-quellen/` (Quellen, Prüfung Hilton-Formel, Vorhersagen für Phase C). Beratung abgeschlossen (einstimmig mit Auflagen): **Variante C als Arbeitshypothese**, ≤ 17,5 µV/Stufe, keine Hardwareentscheidung vor Auswertung von Messrunde A–F, Öffnen für die Gleichwertigkeit nicht zwingend → `ergebnis.md`.
+- **Nächster Schritt (Besitzer):** sobald Widerstände und Multimeter da sind: Messrunde A–C am geschlossenen Gerät, dann Platinenanalyse, dann Nachher-Vergleich und Rest der Messrunde.
+
+### Erste Platinenbefunde (18.12.2026, Fotos privat in `fotos/2026-12-18/`)
+Der Besitzer hat das Gerät vor den Messungen geöffnet. Damit fehlt die Vorher-Referenz; die Messungen nach dem Schließen gelten als Ausgangswerte.
+- Hauptplatine „mw2A Rev 4.0“ (Inquisitive Instruments Ltd), Steckplatine „mw2A PIC Rev 3.0“ auf J1 (2×13).
+- Mikrocontroller **PIC18LF26K22-I/SP** (DIP-28, Unterseite der Steckplatine), interner ADC nur 10 Bit.
+- **Wandler: Maxim MAX1415EUE** (TSSOP-16): 16-Bit-Delta-Sigma, 2 differentielle Kanäle, PGA, AD7705-kompatibel (Grunddaten aus Suchtreffern, Datenblatt noch prüfen). → Der 16-Bit-Rohwert ist sehr wahrscheinlich direkt das Wandlerergebnis.
+- **2 × TI TLV2252AI** (SO-8): rauscharme Rail-to-Rail-Doppel-OPs, vermutlich Eingangs-/Pufferstufe vor dem Wandler.
+- **ADI ADuM1201ARZ** (SO-8) zwischen FT232RL und Messteil: digitaler Isolator → **USB ist galvanisch getrennt** vom Messteil.
+- **FTDI FT232RL** (bestätigt), IRLL024N (N-MOSFET, SOT-223), SMD-Spule „100“ (vermutl. 10 µH) und Elko „47 6V“ (vermutl. 47 µF/6 V) – Stromversorgung.
+- **SOT-23 „EFAA“ = Maxim MAX6520** (1,2-V-Präzisionsreferenz, 50 ppm/K) – Quelle: qsl.net/dl7avf SMD-Codeliste, gegengeprüft. Vermutlich Referenz für Wandler und/oder Messspannung.
+- **MSOP-8 „D13E“ = TI DAC7513** (12-Bit-DAC, SPI) – Top-Mark laut TI-Datenblatt, gegengeprüft. Funktion offen: Ansteuerung des Zeigerinstruments oder Offset-Abgleich vor dem Wandler.
+- MSOP-8 „1785 EUA +“: Maxim-µMAX-8; Typ unklar, *Vermutung* Aufwärtswandler (z. B. MAX1795-Familie) wegen Spule, Tantal-Elko und MOSFET daneben.
+- Nicht identifiziert: 3 × SOT-23 „JC303?“, SOT-23 „LC28K“ (Code-Familie deutet auf ≈ 2,8-V-Regler, unbelegt), U2 (SO-8) auf der Steckplatine. Takt/Quarz des Wandlers nicht gefunden (wichtig für die 64-Hz-Rate).
+- Widerstände 1 % (E96-Code), u. a. 19,6 k, 1,58 k, 4,99 k, 10,0 k, 47,0 k, 100 k. *Nur Indiz:* 19,6 k + 1,58 k ≈ 21,2 k läge nahe an Hiltons 21,25 kΩ – prüfen über das in Phase C gemessene Ri, nicht aus dem Foto ableiten.
+- 2 × Microchip **AY0438** (PLCC-44): LCD-Segmenttreiber (TA/BD-Anzeige), nicht im Messpfad.
+- **74HC08** (SO-14): Logikgatter. SSOP-28 neben USB: vermutlich FT232R.
+- Zeigerinstrument: Sifam-Drehspulmesswerk (DC, µA), Anschluss über J4.
+- **Folgerung (vorläufig):** Das Original ist im Kern Variante B/C: OP-Pufferstufe + 16-Bit-Delta-Sigma-Wandler + Mikrocontroller. Die bisherige Annahme „≈ 17–18 Bit rauschfrei nötig“ ist neu zu bewerten: Das Original erreicht ±1–3 Stufen mit einem 16-Bit-Wandler. Keine Hardwareentscheidung vor Auswertung von Messrunde A–F.
+
+### Erste Messwerte nach dem Zusammenbau (18.12.2026, Diagnosezeile, Empfindlichkeit 1.0)
+- Übertragung: 7 217 Zeilen, 0 Fehler; Empfindlichkeitsknopf, TA- und BD-Anzeige plausibel.
+- **Stecker gezogen:** Rohwert **16 372** (TA 2,0). Hilton-Vorhersage für 5 kΩ: 16 198. *Vermutung:* Die Buchse (Schaltkontakt SW1) schaltet ohne Stecker einen internen ≈ 5-kΩ-Prüfwiderstand ein (wie in US4300574A beschrieben). Prüfen, sobald der 4,99-kΩ-Widerstand da ist: Rohwert mit Widerstand vs. ohne Stecker.
+- **Offener Eingang** (Doppeldosen eingesteckt, nicht berührt): Rohwert **65 495** (TA 6,52) – nicht am Anschlag 65 535, aber 232 über der Hilton-Vorhersage 65 263.
+- Beide Punkte liegen etwas über Hilton. Mit festem Ri = 21 250 Ω ergäbe sich Rohwert ≈ 4 814 + 60 681·R/(R+Ri) (nur 2 Punkte, 3 Unbekannte – keine Bestimmung, nur Richtung). Kurzschluss-Vorhersage damit ≈ 4 800. Endgültig erst mit Messrunde C.
+
+### Plan Platinenanalyse (17.12.2026, wieder aktiv nach den Messungen am geschlossenen Gerät)
+- Der Besitzer öffnet das Original **zerstörungsfrei** und fotografiert beide Platinenseiten sowie alle ICs (lesbare Aufdrucke, Lineal als Maßstab).
+- **Anleitung und Checkliste: `docs/PLATINENANALYSE.md`** (Beratung 18.12.2026). Öffnen erst nach Lieferung der Widerstände (Vorher-/Nachher-Referenz).
+- Ziel: tatsächliche Bauteile, analoges Messprinzip, Spannungsreferenz, Filterung und mögliche ADC-Auflösung bestimmen; danach gemeinsam bewerten, welche Annahmen bestätigt oder widerlegt sind und welche externen Messungen noch nötig sind.
+- **Weitere theoretische Prüfschleifen pausiert. Keine Hardwareentscheidungen bis zur Platinenanalyse.** Ziel bleibt die eigenständige Entwicklung des Nachbaus.
+# Entscheidungen, verworfene Ansätze, offene Fragen – mindwalker
+
+Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; jede Entscheidung mit Datum, Quelle (Beratung/Prüfung) und Begründung.
+
+## Getroffene Entscheidungen
+| Datum | Entscheidung | Begründung / Quelle |
+|---|---|---|
+| 18.12.2026 | **Projektziel präzisiert:** günstiges, sicheres Kundengerät für Online-Sitzungen (Dosen + kleine Elektronik, Web-App, Live-Nadel beim Besitzer). Gleichwertigkeit mit dem mindwalker in TA, Empfindlichkeit, Nadelreaktion und Ruhe; Messrunde A–G bleibt **vollständig** (Besitzer: keine Abstriche an der Qualität); eingespart werden nur weitere theoretische Prüfschleifen und Statistik-Verfeinerungen ohne neue Messdaten. Für Kundengeräte später CE und Personensicherheit klären | Besitzer |
+| 18.12.2026 | Multimeter: zunächst vorhandenes **AstroAI AM33B** (10 MΩ); UT161E/UT61E+ nur bei Bedarf. Bestellung beschränkt auf Widerstände Stufe 1, Klinkenstecker, Krokodilkabel, Steckbrett, Batterien (≈ 50–75 €) | Besitzer, Empfehlung Claude |
+| 18.12.2026 | **Gerät wird doch geöffnet**, aber erst nach Messrunde B/C am geschlossenen Gerät: zuerst Messrunde B und C am **geschlossenen** Gerät (zugleich Vorher-Referenz), dann zerstörungsfrei öffnen und fotografieren nach `docs/PLATINENANALYSE.md` (Trimmer nicht berühren, Fotos privat), danach Nachher-Vergleich am selben Widerstand; ersetzt „Gerät bleibt geschlossen“. Hardwareregel unverändert (keine Hardwareentscheidung vor Auswertung von Messrunde A–F) | Besitzer, nach Abwägung Nutzen/Risiko mit Claude |
+| 18.12.2026 | **Architektur-Arbeitshypothese Variante C**: Teiler/passive Halbbrücke → ΔΣ-ADC mit externer Referenz (ratiometrisch) → nRF52840, gleiche Datenzeilen; B nur falls C das Rauschen nicht erreicht; A (rein analog) als Produktweg verworfen | beratungen/2026-12-18_architektur-quellen/ergebnis.md, einstimmig mit Auflagen |
+| 18.12.2026 | Regel ersetzt: „keine Hardwareentscheidung vor Platinenanalyse“ → „**keine Hardwareentscheidung vor Auswertung von Messrunde A–F**“ | Folge der Besitzerentscheidung „Gerät bleibt geschlossen“; Auflage ChatGPT/Antigravity |
+| 18.12.2026 | Auflösung korrigiert: bei ≤ 50 µA im Kurzschluss und Ri ≈ 21,25 kΩ **≤ 17,5 µV je Rohwertstufe** (statt 35 µV); nötig ≈ 17–18 Bit rauschfrei im genutzten Bereich | Rechnung Claude/ChatGPT/Antigravity |
+| 18.12.2026 | Brücke und Teiler sind am geschlossenen Gerät nicht unterscheidbar (gleiche Ersatzquelle); unterscheiden: U₀/Ri vs. Konstantstrom vs. Puls, Rohwert ↔ Klemmenspannung, Offset bei Kurzschluss | ChatGPT Runde 1 |
+| 18.12.2026 | ~~Gerät bleibt geschlossen~~ (überholt, s. oben); Platinenanalyse ausgesetzt, Messprinzip zuerst über Messrunde A–G am geschlossenen Gerät unterscheiden | Besitzer |
+# Auftrag: Ziel, CE-Kennzeichnung, Herstellerrolle (18.12.2026)
+
+## Frage des Besitzers (sinngemäß, Chat 18.12.2026)
+Der Besitzer will **nicht Hersteller werden**. Sein erstes Ziel ist **Supervision** (Live-Nadel über die vorhandene Web-App; mit seinem mindwalker funktioniert das schon). Ein eigenes Gerät „in eine Dose integriert“ würde ihm reichen, auch selbst gebaut. Bei Nachfrage von Kollegen könnte er es eventuell **bauen lassen**. Er fragt: Braucht ein selbst gebautes Gerät eine CE-Kennzeichnung? Muss das alles sein (Kosten „einige hundert bis einige tausend Euro“, die Claude genannt hatte)?
+
+## Kontext
+- docs/PROJEKTSTAND.md §1 (Ziel, am 18.12.2026 als „Kundengerät für Online-Sitzungen“ eingetragen), docs/ENTSCHEIDUNGEN.md
+- Messrunde A–G mit Widerstandslasten (Teile ≈ 28 € bei Reichelt, noch nicht bestellt) dient dem Vergleich Original ↔ Nachbau.
+- Gerät: Hautwiderstandsmessung über zwei Handelektroden, Kleinspannung (< 1,1 V, Strom ≤ 50 µA), USB am Laptop.
+
+## Gewünschte Antwort
+Praxisnah, Deutschland/EU, keine Rechtsberatung, aber klare Einordnung mit Quellen (Richtlinien/Gesetze):
+1. Eigenbau nur für eigene Nutzung – CE nötig?
+2. Eigenbau, an einzelne Klienten **verliehen** bzw. von Kollegen genutzt (geschäftlich, unentgeltlich oder gegen Gebühr) – ist das „Bereitstellen auf dem Markt“?
+3. Wege, die Herstellerpflichten **nicht** beim Besitzer landen lassen (z. B. vorhandene CE-Geräte nutzen, Fertiger übernimmt Herstellerrolle, Kollege baut selbst nach Anleitung, nur Software anbieten).
+4. Was bedeutet das für die nächsten praktischen Schritte (Messteile bestellen ja/nein, Prioritäten)?
+Risiken: Medizinprodukte-Einordnung (Zweckbestimmung!), Haftung, Elektroschrott-Registrierung (ElektroG/EAR).
+
+exec
+/bin/zsh -lc "sed -n '/"'^## 1'"\\./,/"'^## 2'"\\./p' docs/PROJEKTSTAND.md | head -12" in /private/var/folders/7l/5w4vqkv548dcjvfy0w5p8bsm0000gn/T/kiteam.Z9ncpn/repo
+ succeeded in 0ms:
+## 1. Ziel
+> **Eigentliches Ziel des Besitzers (18.12.2026):** Online-Sitzungen. Kunden bekommen ein **günstiges Kundengerät** (Dosen + kleine Elektronik, z. B. USB-Stick-Größe) per Post, verbinden es mit der Web-App, und der Besitzer sieht die Nadel live (vorhandene Funktion „Live teilen“). Selbst bauen ist nicht Pflicht, bauen lassen ist möglich. Anspruch: hohe Qualität – TA stimmt, Empfindlichkeit und Nadelreaktion wie beim mindwalker, ruhige Nadel, sicher für den Kunden. Die Punkte unten dienen diesem Ziel. Messrunde A–G bleibt vollständig; gespart wird nur an theoretischen Prüfschleifen ohne neue Messdaten.
+
+1. **Erledigt:** Windows-Software „mw Analog V2.01“ als Web-App inkl. Live-Übertragung.
+2. **In Arbeit:** messtechnisch gleichwertiger Nachbau (Batterie + Bluetooth); Kriterium: Original und Nachbau an derselben Widerstandsquelle anhand der Rohwerte praktisch nicht unterscheidbar. Gleichwertigkeit wird später **getrennt** für Kennlinie, lokale Steigung, Rauschen, Drift, Rate, Sprungantwort, Überschwingen, Auto-SET, Körperbewegung und BD-Zähler aus realen Wiederholungsmessungen quantifiziert. Akkulaufzeit darf abweichen.
+3. Ein **vorläufiger** Schaltungsentwurf ist vor der Oszilloskopmessung möglich; die **endgültige** Wahl der Analogschaltung und des ADC erst nach bestätigter Signalform und Auswertung der Messdaten.
+
+## 2. App-Funktionen (unverändert seit r4, außer Mess-Assistent)
+
+web search: 
+web search: site:gesetze-im-internet.de EMVG Eigengebrauch Inbetriebnahme CE § 8 Hersteller
+web search: 
+web search: 
+web search: 
+web search: 
+web search: 
+web search: site:gesetze-im-internet.de emvg § 6 Inbetriebnahme Kennzeichnung
+web search: site:gesetze-im-internet.de emvg § 3 unentgeltliche Abgabe
+web search: site:eur-lex.europa.eu 2017/745 Art 2 Zweckbestimmung Software
+web search: site:gesetze-im-internet.de EMVG § 17 interne Fertigungskontrolle
+web search: site:gesetze-im-internet.de elektrog § 6 Registrierung
+web search: 
+web search: 
+codex
+## 1) Ergebnis
+
+Für die Supervision mit dem vorhandenen mindwalker ist keine eigene Hardwareentwicklung erforderlich. Ein ausschließlich selbst genutzter USB-Eigenbau benötigt grundsätzlich keine CE-Kennzeichnung, muss aber dennoch sicher sein. Bereits das geschäftliche Verleihen eines einzigen Eigenbaus kann Herstellerpflichten auslösen. **Wer nicht Hersteller werden möchte, sollte sich auf Software und vorhandene Geräte konzentrieren.**
+
+## 2) Antworten zu Frage 1–4
+
+**1. Eigenbau nur für sich selbst – CE nötig?**
+
+Grundsätzlich nein, sofern keine Marktbereitstellung erfolgt und keine besonderen Vorschriften greifen. Das EMVG knüpft die CE-Kennzeichnung an das Inverkehrbringen. Anforderungen an die elektromagnetische Verträglichkeit gelten allerdings auch bei der Inbetriebnahme.
+
+Fundstellen [§§ 4, 6 EMVG](https://www.gesetze-im-internet.de/emvg_2016/__6.html), [§ 18 EMVG](https://www.gesetze-im-internet.de/emvg_2016/__18.html).
+
+Annahme ist ein nichtmedizinisches USB-Gerät ohne Funk. Bluetooth erfordert eine gesonderte Prüfung nach der Funkanlagenrichtlinie 2014/53/EU.
+
+**2. Verleihen an Klienten oder Kollegen?**
+
+Ja. Geschäftliche Überlassung zur eigenständigen Verwendung zählt grundsätzlich auch kostenlos und bei Einzelstücken als Marktbereitstellung. Eigentumsübertragung ist unerheblich. Bei erstmaliger Abgabe des eigenen Geräts entstehen regelmäßig Herstellerpflichten.
+
+Fundstellen [§ 3 EMVG](https://www.gesetze-im-internet.de/emvg_2016/__3.html), [§ 8 EMVG](https://www.gesetze-im-internet.de/emvg_2016/__8.html).
+
+**3. Herstellerrolle vermeiden**
+
+- **Beste Lösung:** Kunden kaufen ein geeignetes, unverändertes CE-Gerät selbst. Der Besitzer bietet ausschließlich die Web-App an.
+- Externer Hersteller entwickelt, kennzeichnet und vertreibt das Gerät unter eigenem Namen und übernimmt die Konformitätsverantwortung. Reine Auftragsfertigung genügt nicht.
+- Kollegen bauen eigenverantwortlich nach veröffentlichten Anleitungen. Keine fertigen Geräte oder Bausätze liefern. Anleitungshaftung bleibt möglich.
+
+**4. Messteile bestellen?**
+
+Ja, sofern die rund 28 € für Erkenntnisgewinn und einen möglichen Eigenbau sinnvoll erscheinen. Für die bereits funktionierende Supervision sind sie entbehrlich. CE verlangt keine pauschale Prüfgebühr. Interne Konformitätsbewertung ist grundsätzlich möglich ([§ 17 EMVG](https://www.gesetze-im-internet.de/emvg_2016/__17.html)).
+
+## 3) Risiken und offene Punkte
+
+- Medizinische Zweckbestimmung kann Gerät und Software unter die [MDR, Art. 2 Nr. 1 und 12](https://eur-lex.europa.eu/eli/reg/2017/745/oj/deu) bringen.
+- Gegebenenfalls EAR-Registrierung vor Inverkehrbringen ([§ 6 ElektroG](https://www.gesetze-im-internet.de/elektrog_2015/__6.html)).
+- 50 µA Messstrom allein belegen keine Personensicherheit. USB-Fehlerströme und Isolation bleiben zu prüfen. Haftungsrisiken bestehen unabhängig von CE.
+
+## 4) Empfehlung
+
+**Zuerst Supervision mit vorhandenen Originalgeräten etablieren.** Messrunde A–G als separates Forschungsprojekt ausschließlich an Widerstandslasten fortführen. Erst bei konkreter Nachfrage einen eigenverantwortlichen Gerätehersteller suchen.
+
+Keine Rechtsberatung.
+tokens used
+10.992
+
+[Hinweis: Der Experte hat in seiner isolierten Kopie Dateien verändert (verworfen):]
+?? beratungen/2026-12-18_ziel-ce-hersteller/
