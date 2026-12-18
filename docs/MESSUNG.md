@@ -54,7 +54,9 @@ Bezugsquellen:
 
 Anforderung: ≥ 10 MΩ Eingangswiderstand, ≤ 0,1 mV Auflösung, Widerstandsmessung.
 
-**Empfehlung: UNI-T UT61E+** (22 000 Digits, 220-mV-Bereich mit 0,01 mV, ±(0,05 % + 5)), ca. 70–100 €.
+**Stand 18.12.2026: Start mit dem vorhandenen AstroAI AM33B** (2 000 Digits, 2-V-Bereich 1 mV, Eingangswiderstand **10 MΩ** DC/AC laut Herstelleranleitung S. 20). Reicht für U₀/Ri auf wenige Prozent und für Widerstands-IDs; UT61E+/UT161E (≈ 100 €) erst, falls die Auswertung mehr Genauigkeit verlangt.
+
+**Empfehlung für später: UNI-T UT61E+** (22 000 Digits, 220-mV-Bereich mit 0,01 mV, ±(0,05 % + 5)), ca. 70–100 €.
 **Wichtig:** Laut UT61+-Handbuch ist der Eingangswiderstand **bereichsabhängig**: **DC mV ca. 1 GΩ**, übrige DC-Spannungsbereiche **ca. 10 MΩ**. Bei 12,5 kΩ Last verfälschen 10 MΩ die Messung um ca. 15,6 Ω, 1 GΩ nur um ca. 0,16 Ω. Deshalb:
 - Messbereich **manuell fest** einstellen (nicht Auto-Range),
 - Bereich und Eingangswiderstand im Mess-Assistenten eintragen (Vorschlag: DC mV → 1 000 000 000 Ω, DC V → 10 000 000 Ω; überschreibbar, keine automatische Annahme eines exakten Werts),
