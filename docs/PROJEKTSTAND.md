@@ -17,7 +17,10 @@ Der Besitzer hat das Gerät vor den Messungen geöffnet. Damit fehlt die Vorher-
 - **2 × TI TLV2252AI** (SO-8): rauscharme Rail-to-Rail-Doppel-OPs, vermutlich Eingangs-/Pufferstufe vor dem Wandler.
 - **ADI ADuM1201ARZ** (SO-8) zwischen FT232RL und Messteil: digitaler Isolator → **USB ist galvanisch getrennt** vom Messteil.
 - **FTDI FT232RL** (bestätigt), IRLL024N (N-MOSFET, SOT-223), SMD-Spule „100“ (vermutl. 10 µH) und Elko „47 6V“ (vermutl. 47 µF/6 V) – Stromversorgung.
-- Nicht identifiziert (Suche ohne Treffer): MSOP-8 „1785 EUA +“, MSOP-8 „D13E 13YD“, SOT-23 „EFAA“, 3 × SOT-23 „JC303?“, SOT-23 „LC28K“, U2 (SO-8) auf der Steckplatine. Takt/Quarz des Wandlers nicht gefunden (wichtig für die 64-Hz-Rate).
+- **SOT-23 „EFAA“ = Maxim MAX6520** (1,2-V-Präzisionsreferenz, 50 ppm/K) – Quelle: qsl.net/dl7avf SMD-Codeliste, gegengeprüft. Vermutlich Referenz für Wandler und/oder Messspannung.
+- **MSOP-8 „D13E“ = TI DAC7513** (12-Bit-DAC, SPI) – Top-Mark laut TI-Datenblatt, gegengeprüft. Funktion offen: Ansteuerung des Zeigerinstruments oder Offset-Abgleich vor dem Wandler.
+- MSOP-8 „1785 EUA +“: Maxim-µMAX-8; Typ unklar, *Vermutung* Aufwärtswandler (z. B. MAX1795-Familie) wegen Spule, Tantal-Elko und MOSFET daneben.
+- Nicht identifiziert: 3 × SOT-23 „JC303?“, SOT-23 „LC28K“ (Code-Familie deutet auf ≈ 2,8-V-Regler, unbelegt), U2 (SO-8) auf der Steckplatine. Takt/Quarz des Wandlers nicht gefunden (wichtig für die 64-Hz-Rate).
 - Widerstände 1 % (E96-Code), u. a. 19,6 k, 1,58 k, 4,99 k, 10,0 k, 47,0 k, 100 k. *Nur Indiz:* 19,6 k + 1,58 k ≈ 21,2 k läge nahe an Hiltons 21,25 kΩ – prüfen über das in Phase C gemessene Ri, nicht aus dem Foto ableiten.
 - 2 × Microchip **AY0438** (PLCC-44): LCD-Segmenttreiber (TA/BD-Anzeige), nicht im Messpfad.
 - **74HC08** (SO-14): Logikgatter. SSOP-28 neben USB: vermutlich FT232R.
