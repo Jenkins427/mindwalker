@@ -60,3 +60,5 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 - Statistik: Frequenzdurchlauf periodischer Störungen und Monte-Carlo-Kalibrierung des driftkorrigierten SE (pausiert bis nach der Platinenanalyse).
 - Fall 63 (Browser im Hintergrund) mit echtem Gerät beobachten.
 - ChatGPT-Zugang: eigener Business-Platz oder geteiltes Konto? (siehe ki-team/README.md, Abschnitt 4). Kontingent am 17.12.: nur noch 17 % Wochenlimit → ChatGPT sparsam einsetzen.
+
+| 18.12.2026 | Anzeige modernisiert nach Beratung mit ChatGPT (`beratungen/2026-12-18_design-anzeige`); Design „Klassisch“ aus der Auswahl genommen (Code bleibt), Nadelglättung abgeschafft – Nadel immer direkt; Demo-Knopf nur mit `?demo`; Teams-Design behält Türkis | Besitzer |

@@ -445,12 +445,6 @@
   <label>Graph-Zeitfenster (Sekunden)
     <select id="setGraphSecs"><option>10</option><option selected>30</option><option>60</option><option>120</option><option>300</option></select></label>
   <label>Nadelfarbe <input type="color" id="setNeedleColor" value="#e00000"></label>
-  <label>Nadel-Bewegung
-    <select id="setSmooth">
-      <option value="off" selected>Direkt – ohne Verzögerung (Standard)</option>
-      <option value="light">Test: flüssiger, ca. 16 ms Verzögerung</option>
-      <option value="strong">Test: sehr flüssig, ca. 32 ms Verzögerung</option>
-    </select></label>
   <label><input type="checkbox" id="setGraphInvert"> Graph invertieren</label>
   <p style="color:var(--muted);font-size:12px">Gerätedaten: <span id="devInfo">–</span></p>
   <div style="text-align:right"><button id="btnCloseSettings">Schließen</button></div>
@@ -485,7 +479,7 @@ const S = Object.assign({
   needleColor:"#e00000", graphInvert:false, smooth:"off", audio:true, clockType:"analog", scaleType:"simple"
 }, JSON.parse(localStorage.getItem("mwSettings") || "{}"));
 if (!S.v7){ S.lag = 60; S.v7 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
-if (!S.v6){ S.smooth = "off"; S.v6 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
+S.smooth = "off";   // Besitzer 18.12.2026: Nadel immer direkt, Glättung abgeschafft
 if (!S.v5){ S.dialType = "autoset"; S.scaleType = "simple"; S.v5 = true; S.v4 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
 if (!S.v4){ S.dialType = "device"; S.v4 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
 if (!S.v3){ S.freeze = false; S.needleColor = "#e00000"; S.v3 = true; localStorage.setItem("mwSettings", JSON.stringify(S)); }
@@ -553,6 +547,7 @@ function pushNeedle(p){
   if (nbuf.length > 400) nbuf.splice(0, nbuf.length - 400);
 }
 function needleAt(now){
+  return st.pos;   // always direct (no smoothing, owner decision 18.12.2026); code below kept for reference
   if (S.smooth === "off" || !nbuf.length) return st.pos;
   const delay = sampleInt * (S.smooth === "strong" ? 2.6 : 1.4);
   const tr = now - delay;
@@ -730,7 +725,9 @@ function drawGraph(){
     gctx.strokeStyle = T.grid; gctx.lineWidth = 1;
     const step = S.graphSecs <= 30 ? 5 : S.graphSecs <= 120 ? 15 : 60;
     for (let k = 1; k*step < S.graphSecs; k++){ const x = Math.round(w - k*step/S.graphSecs*w) + .5; gctx.beginPath(); gctx.moveTo(x, 0); gctx.lineTo(x, h); gctx.stroke(); }
-    gctx.setLineDash([4, 4]); gctx.beginPath(); gctx.moveTo(0, Math.round(h/2) + .5); gctx.lineTo(w, Math.round(h/2) + .5); gctx.stroke(); gctx.setLineDash([]);
+    gctx.strokeStyle = T.setl; gctx.setLineDash([4, 4]); gctx.beginPath(); gctx.moveTo(0, Math.round(h/2) + .5); gctx.lineTo(w, Math.round(h/2) + .5); gctx.stroke(); gctx.setLineDash([]);
+    gctx.fillStyle = T.gsub || T.sub; gctx.font = `500 11px ${T.font}`; gctx.textBaseline = "bottom"; gctx.textAlign = "left";
+    for (let k = 1; k*step < S.graphSecs; k++){ const x = Math.round(w - k*step/S.graphSecs*w); if (x > 30) gctx.fillText("−" + k*step + " s", x + 4, h - 3); }
   }
   if (!gbuf.length) return;
   const pts = gbuf.map(([t,p]) => {
@@ -744,7 +741,7 @@ function drawGraph(){
   }
   gctx.strokeStyle = T.gline; gctx.lineWidth = modern ? 2.25 : 1.5; gctx.lineJoin = "round"; gctx.lineCap = "round";
   path(); gctx.stroke();
-  if (modern){ const [x,y] = pts[pts.length-1]; gctx.fillStyle = T.gline; gctx.beginPath(); gctx.arc(Math.min(x, w-4), y, 3.5, 0, Math.PI*2); gctx.fill(); }
+  if (modern){ const [x,y] = pts[pts.length-1]; gctx.fillStyle = T.gline; gctx.beginPath(); gctx.arc(x, y, 3.5, 0, Math.PI*2); gctx.fill(); }
 }
 
 // ---------- Designs (Farben für Zifferblatt und Graph; Oberfläche per CSS body.th-*) ----------
@@ -755,9 +752,9 @@ const THEMES = {
   dunkel: { bg:"#2b2d31", face:"#3a3c41", rim:"#4a4d53", ink:"#f1f3f4", faint:"rgba(241,243,244,.35)", tick:"#d5d8dc", trad:"#8ab4f8", gbg:"#2b2d31", gline:"#8ab4f8", font:SANS },
   teams:  { bg:"#3f8f86", face:"#fff", rim:null, ink:"#fff", faint:"rgba(255,255,255,.4)", tick:"#242424", trad:"#2f7a72", gbg:"#ffffff", gline:"#2f7a72", font:SANS }
 };
-Object.assign(THEMES.hell,   { acc:"#0071e3", track:"#e3e6ec", sub:"#86868b", chip:"rgba(0,0,0,.05)", grid:"rgba(0,0,0,.07)", gfill:"rgba(0,113,227,.10)" });
-Object.assign(THEMES.dunkel, { acc:"#8ab4f8", track:"#45484e", sub:"#9aa0a6", chip:"rgba(255,255,255,.08)", grid:"rgba(255,255,255,.08)", gfill:"rgba(138,180,248,.12)" });
-Object.assign(THEMES.teams,  { acc:"#ffffff", track:"rgba(255,255,255,.28)", sub:"rgba(255,255,255,.75)", chip:"rgba(0,0,0,.15)", grid:"rgba(0,0,0,.06)", gfill:"rgba(47,122,114,.10)" });
+Object.assign(THEMES.hell,   { acc:"#0071e3", track:"#e3e6ec", sub:"#86868b", chip:"rgba(0,0,0,.05)", grid:"rgba(0,0,0,.08)", setl:"rgba(0,0,0,.25)", gsub:"#86868b", gfill:"rgba(0,113,227,.05)" });
+Object.assign(THEMES.dunkel, { acc:"#8ab4f8", track:"#45484e", sub:"#9aa0a6", chip:"rgba(255,255,255,.08)", grid:"rgba(255,255,255,.08)", setl:"rgba(255,255,255,.25)", gsub:"#9aa0a6", gfill:"rgba(138,180,248,.06)" });
+Object.assign(THEMES.teams,  { acc:"#ffffff", track:"rgba(255,255,255,.28)", sub:"rgba(255,255,255,.75)", chip:"rgba(0,0,0,.15)", grid:"rgba(0,0,0,.08)", setl:"rgba(0,0,0,.25)", gsub:"#707070", gfill:"rgba(47,122,114,.05)" });
 // light or dark text on a colour the user picked as background
 const isLight = hex => { const n = parseInt(hex.slice(1), 16); return (0.299*(n>>16) + 0.587*((n>>8)&255) + 0.114*(n&255)) > 150; };
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -771,10 +768,19 @@ function TH(){
     else { t.ink = l ? "#1d1d1f" : "#f1f3f4"; t.sub = l ? "#6e6e73" : "#9aa0a6"; t.faint = l ? "rgba(0,0,0,.3)" : "rgba(255,255,255,.35)"; t.track = l ? "rgba(0,0,0,.1)" : "rgba(255,255,255,.18)"; }
     t.chip = l ? "rgba(0,0,0,.06)" : "rgba(255,255,255,.12)";
   }
-  if (HEX.test(S.graphBg || "")){ t.gbg = S.graphBg; t.grid = isLight(S.graphBg) ? "rgba(0,0,0,.07)" : "rgba(255,255,255,.1)"; }
+  if (HEX.test(S.graphBg || "")){ const l = isLight(S.graphBg); t.gbg = S.graphBg; t.grid = l ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.1)"; t.setl = l ? "rgba(0,0,0,.25)" : "rgba(255,255,255,.3)"; t.gsub = l ? "#6e6e73" : "#c4c7cc"; }
   return t;
 }
 const MODERN = () => S.theme !== "classic";
+// digits on fixed positions so the numbers do not jump while they change (canvas has no tabular-nums)
+function fillTabular(c, txt, x, y, align){
+  const dw = c.measureText("0").width; let w = 0;
+  const parts = [...txt].map(ch => { const cw = /[0-9]/.test(ch) ? dw : c.measureText(ch).width; w += cw; return [ch, cw]; });
+  let px = align === "right" ? x - w : align === "center" ? x - w/2 : x;
+  const old = c.textAlign; c.textAlign = "center";
+  for (const [ch, cw] of parts){ c.fillText(ch, px + cw/2, y); px += cw; }
+  c.textAlign = old;
+}
 
 // ---------- Meter drawing (layout of the original mw3 Classic / mw Analog) ----------
 const DEG = Math.PI/180, FAN_DEG = 61;
@@ -799,8 +805,9 @@ function drawMeter(){
   // tone arm, top left
   c.fillStyle = T.ink; c.textAlign = "left"; c.textBaseline = "top";
   if (modern){
-    c.fillStyle = T.sub; c.font = `600 ${Math.round(U*0.024)}px ${T.font}`; c.fillText("TONARM", U*0.035, U*0.035);
-    c.fillStyle = T.ink; c.font = `600 ${Math.round(U*0.088)}px ${T.font}`; c.fillText(fmtTA(st.ta), U*0.03, U*0.066);
+    const lab = Math.max(13, Math.round(U*0.026));
+    c.fillStyle = T.sub; c.font = `500 ${lab}px ${T.font}`; c.fillText("Tonarm", U*0.035, U*0.035);
+    c.fillStyle = T.ink; c.font = `600 ${Math.round(U*0.088)}px ${T.font}`; fillTabular(c, fmtTA(st.ta), U*0.03, U*0.035 + lab*1.35, "left");
   } else {
     c.font = `bold ${Math.round(U*0.095)}px ${T.font}`;
     if (!device) c.fillText(fmtTA(st.ta), U*0.03, U*0.03);
@@ -815,15 +822,17 @@ function drawMeter(){
   }
 
   // sensitivity knob, bottom left
-  if (modern) drawSensRing(c, U*0.085, h - U*0.15, U*0.052, st.sens, T);
+  if (modern) drawSensBar(c, U*0.035, h - U*0.05, U, st.sens, T);
   else if (!device) drawKnob(c, U*0.085, h - U*0.13, U*0.06, st.sens);
 
   // BD counter, bottom right (faint when disabled on the meter)
   c.textAlign = "right"; c.textBaseline = "alphabetic"; c.font = `${Math.round(U*0.06)}px ${T.font}`;
   c.fillStyle = st.bdOn ? T.ink : T.faint;
   if (modern){
-    c.font = `600 ${Math.round(U*0.05)}px ${T.font}`; c.fillText(fmtBD(st.bd), w - U*0.04, h - U*0.05);
-    c.fillStyle = T.sub; c.font = `600 ${Math.round(U*0.022)}px ${T.font}`; c.fillText("BODY DOWN", w - U*0.04, h - U*0.05 - U*0.058);
+    const lab = Math.max(13, Math.round(U*0.026)), big = Math.round(U*0.057), base = h - U*0.05;
+    c.fillStyle = st.bdOn ? T.ink : T.sub; c.font = `600 ${big}px ${T.font}`;
+    if (st.bdOn) fillTabular(c, fmtBD(st.bd), w - U*0.04, base, "right"); else c.fillText("Aus", w - U*0.04, base);
+    c.fillStyle = T.sub; c.font = `500 ${lab}px ${T.font}`; c.fillText("Body Down", w - U*0.04, base - big*1.05);
   } else if (!device) c.fillText(fmtBD(st.bd), w - U*0.05, h - U*0.06);
 
   // status text
@@ -834,10 +843,11 @@ function drawMeter(){
   if (device){ c.textAlign = "left"; c.font = `bold ${Math.round(U*0.022)}px Arial`; c.fillText(s, U*0.02, h - U*0.015); }
   else if (modern){
     const warn = s === "Keine Daten vom Meter!" || s === "Input Error";
-    c.font = `600 ${Math.round(U*0.022)}px ${T.font}`;
-    const tw = c.measureText(s).width, ph = U*0.042, pw = tw + U*0.05, py = circular ? h - ph - U*0.012 : h - U*0.1 - ph/2;
-    roundRect(c, w/2 - pw/2, py, pw, ph, ph/2); c.fillStyle = warn ? "#ff3b30" : T.chip; c.fill();
-    c.fillStyle = warn ? "#fff" : T.ink; c.textBaseline = "middle"; c.fillText(s, w/2, py + ph/2 + 1);
+    c.font = `500 ${Math.max(12, Math.round(U*0.022))}px ${T.font}`;
+    const txt = (warn ? "⚠ " : "") + s;
+    const tw = c.measureText(txt).width, ph = Math.max(22, U*0.042), pw = tw + ph, py = circular ? h - ph - U*0.012 : h - U*0.1 - ph/2;
+    roundRect(c, w/2 - pw/2, py, pw, ph, ph/2); c.fillStyle = warn ? "#fee4e2" : T.chip; c.fill();
+    c.fillStyle = warn ? "#b42318" : T.ink; c.textBaseline = "middle"; c.fillText(txt, w/2, py + ph/2 + 1);
   }
   else c.fillText(s, w/2, circular ? h - U*0.012 : h - U*0.09);
 }
@@ -864,7 +874,7 @@ function drawFanDial(c, w, h){
   // needle(s)
   c.save(); c.beginPath(); c.moveTo(cx, pivotY); c.arc(cx, pivotY, R*0.98, (-90-FAN_DEG)*DEG, (-90+FAN_DEG)*DEG); c.closePath(); c.clip();
   const needle = (deg, color) => {
-    if (MODERN()) return drawTaperedNeedle(c, cx, pivotY, deg, r*1.0, R*0.93, Math.max(3, R*0.014), color, R);
+    if (MODERN()) return drawTaperedNeedle(c, cx, pivotY, deg, r*1.0, R*0.93, Math.max(3, R*0.0125), color, R);
     const a = (deg - 90)*DEG;
     c.strokeStyle = color; c.lineWidth = Math.max(2, R*0.009); c.lineCap = "butt";
     c.beginPath(); c.moveTo(cx + Math.cos(a)*r*1.02, pivotY + Math.sin(a)*r*1.02);
@@ -1021,14 +1031,22 @@ function drawLed(c, x, y, r){
 
 // modern needle: tapered, with a soft shadow
 function drawTaperedNeedle(c, cx, cy, deg, from, to, wBase, color, R){
-  const a = (deg - 90)*DEG, ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca, w0 = wBase/2, w1 = Math.max(0.6, wBase*0.14);
-  c.save(); c.shadowColor = "rgba(0,0,0,.25)"; c.shadowBlur = R*0.012; c.shadowOffsetY = R*0.004;
-  c.fillStyle = color; c.beginPath();
+  const a = (deg - 90)*DEG, ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca, w0 = wBase/2, w1 = Math.max(1, wBase*0.4)/2;
+  c.save(); c.fillStyle = color; c.beginPath();
   c.moveTo(cx + ca*from + nx*w0, cy + sa*from + ny*w0); c.lineTo(cx + ca*to + nx*w1, cy + sa*to + ny*w1);
   c.lineTo(cx + ca*to - nx*w1, cy + sa*to - ny*w1); c.lineTo(cx + ca*from - nx*w0, cy + sa*from - ny*w0);
   c.closePath(); c.fill(); c.restore();
 }
-// modern sensitivity display: ring with value (like a macOS/Windows gauge)
+// modern sensitivity: label, number, thin rounded bar (does not compete with the needle)
+function drawSensBar(c, x, base, U, sens, T){
+  const lab = Math.max(13, Math.round(U*0.026)), big = Math.round(U*0.057), bw = U*0.13, bh = 4;
+  c.textAlign = "left"; c.textBaseline = "alphabetic";
+  c.fillStyle = T.ink; c.font = `600 ${big}px ${T.font}`; fillTabular(c, SENS_LABELS[sens] ?? "-", x, base, "left");
+  c.fillStyle = T.sub; c.font = `500 ${lab}px ${T.font}`; c.fillText("Empfindlichkeit", x, base - big*1.05);
+  roundRect(c, x, base + U*0.016, bw, bh, bh/2); c.fillStyle = T.track; c.fill();
+  roundRect(c, x, base + U*0.016, Math.max(bh, bw*sens/63), bh, bh/2); c.fillStyle = T.acc; c.fill();
+}
+// (alternative, not used: ring gauge)
 function drawSensRing(c, x, y, r, sens, T){
   const a0 = 135*DEG, a1 = 405*DEG, f = Math.max(0.03, sens/63);
   c.lineCap = "round"; c.lineWidth = r*0.2;
@@ -1230,13 +1248,13 @@ $("btnDiagBaud").onclick = () => { const order=[9600,19200,38400,57600,115200]; 
   $("btnDiagBaud").textContent = "Baudrate: " + diag.baud + (port ? " (neu verbinden!)" : ""); };
 $("btnSettings").onclick = () => {
   $("setGraphSecs").value = S.graphSecs;
-  $("setNeedleColor").value = S.needleColor; $("setGraphInvert").checked = S.graphInvert; $("setSmooth").value = S.smooth;
+  $("setNeedleColor").value = S.needleColor; $("setGraphInvert").checked = S.graphInvert;
   $("dlgSettings").showModal();
 };
 $("btnCloseSettings").onclick = () => {
   const before = JSON.stringify([S.graphSecs, S.needleColor, S.graphInvert]);
   S.graphSecs = +$("setGraphSecs").value; S.needleColor = $("setNeedleColor").value;
-  S.graphInvert = $("setGraphInvert").checked; S.smooth = $("setSmooth").value; needleSnap();
+  S.graphInvert = $("setGraphInvert").checked; needleSnap();
   if (before !== JSON.stringify([S.graphSecs, S.needleColor, S.graphInvert])) ownChange();
   saveSettings(); $("dlgSettings").close(); liveSendCfg();
 };
