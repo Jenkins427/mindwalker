@@ -1,6 +1,6 @@
 # mindwalker-Projekt – Gesamtstand für die technische Prüfung
 
-Stand: 17.12.2026 · App-Version **2026-12-17-r6** · Commit: siehe Abschnitt 8 (Prüfgrundlage)
+Stand: 18.12.2026 · App-Version **2026-12-18-r7** (r7: wählbare Designs + Fenster „Anzeige“; Testreihe auf diesem Mac nicht gelaufen, Playwright fehlt – r6 zuletzt 87/87) · Commit: siehe Abschnitt 8 (Prüfgrundlage)
 
 Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.github.io/mindwalker/
 

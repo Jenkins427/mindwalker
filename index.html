@@ -81,6 +81,93 @@
     background:#000; border:2px solid #fff; border-radius:6px; box-shadow:0 2px 10px rgba(0,0,0,.4); cursor:pointer; z-index:2; }
   .vbox.big { width:60%; max-width:none; }
   #selfView { transform:scaleX(-1); }
+  /* ================= Designs (Einstellung „Anzeige → Design“) ================= */
+  body.th-hell, body.th-dunkel, body.th-teams { font:14px -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+  body.th-hell dialog, body.th-dunkel dialog, body.th-teams dialog { background:#fff; color:#1d1d1f; border:0; border-radius:16px; box-shadow:0 24px 60px -12px rgba(0,0,0,.45); padding:20px 22px; }
+  body.th-hell dialog button, body.th-dunkel dialog button, body.th-teams dialog button,
+  body.th-hell dialog select, body.th-dunkel dialog select, body.th-teams dialog select { background:#f0f0f3; color:#1d1d1f; border:1px solid #d9d9de; border-radius:10px; padding:8px 14px; }
+  body.th-hell dialog button.on, body.th-dunkel dialog button.on { background:#0071e3; border-color:#0071e3; color:#fff; }
+  body.th-teams dialog button.on { background:#3f8f86; border-color:#3f8f86; color:#fff; }
+  body.th-hell #progress, body.th-dunkel #progress, body.th-teams #progress { height:5px; border:0; border-radius:3px; background:rgba(127,127,127,.25); overflow:hidden; }
+  body.th-hell .time, body.th-dunkel .time, body.th-teams .time { background:transparent; border:0; font:600 14px -apple-system, "Segoe UI", sans-serif; font-variant-numeric:tabular-nums; min-width:70px; }
+  body.th-hell #meterWrap, body.th-dunkel #meterWrap, body.th-teams #meterWrap,
+  body.th-hell #graphWrap, body.th-dunkel #graphWrap, body.th-teams #graphWrap,
+  body.th-hell #videoPane, body.th-dunkel #videoPane, body.th-teams #videoPane { border-radius:16px; }
+  body.th-hell #splitter, body.th-dunkel #splitter, body.th-teams #splitter { background:transparent; flex-basis:12px; }
+
+  /* A: Hell & klar */
+  body.th-hell { background:#f5f5f7; color:#1d1d1f; }
+  body.th-hell header { background:rgba(255,255,255,.85); -webkit-backdrop-filter:saturate(1.8) blur(16px); backdrop-filter:saturate(1.8) blur(16px); border-bottom:1px solid #e3e3e8; padding:10px 14px; gap:8px; }
+  body.th-hell header h1 { font-size:17px; font-weight:700; }
+  body.th-hell header button, body.th-hell header select { background:#e8e8ed; border:0; border-radius:999px; padding:7px 14px; font-weight:500; }
+  body.th-hell header select { border-radius:10px; }
+  body.th-hell header button:hover:not(:disabled) { background:#dcdce2; }
+  body.th-hell button.on, body.th-hell button.on:hover:not(:disabled), body.th-hell #btnShare { background:#0071e3; color:#fff; }
+  body.th-hell #content { background:#f5f5f7; padding:14px; gap:0; }
+  body.th-hell #stage { gap:14px; }
+  body.th-hell #meterWrap, body.th-hell #graphWrap { box-shadow:0 1px 2px rgba(0,0,0,.06), 0 8px 24px -12px rgba(0,0,0,.14); }
+  body.th-hell #videoPane { background:#2c3440; }
+  body.th-hell #recPanel { background:#fff; margin:0 auto 10px; width:min(760px, calc(100% - 24px)); border-radius:22px; padding:8px 14px; box-shadow:0 8px 24px -10px rgba(0,0,0,.25); }
+  body.th-hell #recPanel button { background:transparent; border:0; border-radius:50%; width:42px; height:42px; min-width:42px; padding:0; }
+  body.th-hell #recPanel button:hover:not(:disabled) { background:#f0f0f3; }
+  body.th-hell #recPanel label, body.th-hell #recInfo { color:#6e6e73; }
+  body.th-hell .time { color:#1d1d1f; }
+  body.th-hell #btnRec { color:#ff3b30; }
+  body.th-hell #progressFill { background:#0071e3; }
+  body.th-hell #help { background:transparent; color:#86868b; text-align:center; }
+
+  /* B: Dunkel wie Zoom / Meet */
+  body.th-dunkel { background:#202124; color:#e8eaed; }
+  body.th-dunkel header { background:#202124; border-bottom:0; padding:10px 14px; gap:8px; }
+  body.th-dunkel header h1 { color:#e8eaed; font-size:16px; }
+  body.th-dunkel header button, body.th-dunkel header select { background:#3c4043; color:#e8eaed; border:0; border-radius:999px; padding:7px 14px; }
+  body.th-dunkel header select { border-radius:10px; }
+  body.th-dunkel header button:hover:not(:disabled) { background:#4a4e52; }
+  body.th-dunkel button.on, body.th-dunkel button.on:hover:not(:disabled), body.th-dunkel #btnShare { background:#8ab4f8; color:#202124; }
+  body.th-dunkel #status { color:#9aa0a6; }
+  body.th-dunkel #content { background:#202124; padding:0 14px 10px; }
+  body.th-dunkel #stage { gap:12px; }
+  body.th-dunkel #videoPane { background:#2b2d31; }
+  body.th-dunkel #noVideo { color:#9aa0a6; }
+  body.th-dunkel #recPanel { background:#202124; justify-content:center; padding:8px 14px 14px; gap:10px; }
+  body.th-dunkel #recPanel button { background:#3c4043; color:#e8eaed; border:0; border-radius:50%; width:48px; height:48px; min-width:48px; padding:0; }
+  body.th-dunkel #recPanel button:hover:not(:disabled) { background:#4a4e52; }
+  body.th-dunkel #recPanel #btnRec { color:#ff6b5b; }
+  body.th-dunkel .time { color:#9aa0a6; }
+  body.th-dunkel #recPanel label, body.th-dunkel #recInfo { color:#9aa0a6; }
+  body.th-dunkel #progressFill { background:#8ab4f8; }
+  body.th-dunkel #help { background:#202124; color:#9aa0a6; text-align:center; }
+  body.th-dunkel kbd { background:#3c4043; color:#e8eaed; border-color:#5f6368; }
+
+  /* C: Seitenleiste wie Teams */
+  body.th-teams { display:grid; grid-template-columns:210px minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto auto; background:#f3f2f1; color:#242424; }
+  body.th-teams > header { grid-column:1; grid-row:1 / span 3; flex-direction:column; align-items:stretch; flex-wrap:nowrap; gap:4px; padding:14px 10px; background:#ebebea; border-bottom:0; border-right:1px solid #e0dfdd; overflow-y:auto; }
+  body.th-teams > :not(header) { grid-column:2; }
+  body.th-teams header h1 { font-size:17px; font-weight:700; margin:0 6px 12px; }
+  body.th-teams header button { background:transparent; border:0; border-radius:8px; padding:9px 12px; text-align:left; color:#424242; font-weight:500; }
+  body.th-teams header button:hover:not(:disabled) { background:#fff; }
+  body.th-teams header button.on, body.th-teams header button.on:hover:not(:disabled) { background:#fff; color:#2f7a72; box-shadow:inset 3px 0 0 #3f8f86; }
+  body.th-teams header select { background:#fff; border:1px solid #d1d1d1; border-radius:8px; padding:7px 10px; margin:4px 0; }
+  body.th-teams #btnShare, body.th-teams #btnShare:hover:not(:disabled) { background:#3f8f86; color:#fff; margin-top:6px; }
+  body.th-teams #status { margin:auto 6px 0; padding-top:12px; white-space:normal; }
+  body.th-teams #content { background:#f3f2f1; padding:14px; }
+  body.th-teams #stage { gap:14px; }
+  body.th-teams #graphWrap, body.th-teams #meterWrap { border:1px solid #e6e5e3; }
+  body.th-teams #videoPane { background:#2c3440; }
+  body.th-teams #recPanel { background:#fff; border-top:1px solid #e0dfdd; padding:8px 14px; }
+  body.th-teams #recPanel button { background:#fff; border:1px solid #d1d1d1; border-radius:8px; width:40px; height:40px; min-width:40px; padding:0; }
+  body.th-teams #btnRec { color:#d13438; }
+  body.th-teams .time { color:#242424; }
+  body.th-teams #recPanel label, body.th-teams #recInfo { color:#616161; }
+  body.th-teams #progressFill { background:#3f8f86; }
+  body.th-teams #help { background:transparent; color:#707070; }
+  body.th-teams.kiosk { display:flex; }
+  @media (max-width:800px){
+    body.th-teams { display:flex; }
+    body.th-teams > header { flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:1px solid #e0dfdd; }
+    body.th-teams header h1 { width:100%; margin:0; }
+    body.th-teams #status { margin:0; width:100%; }
+  }
 </style>
 </head>
 <body>
@@ -89,27 +176,13 @@
   <button id="btnConnect">Mit Meter verbinden</button>
   <button id="btnDisconnect" disabled>Trennen</button>
   <button id="btnDemo">Demo-Modus</button>
-  <select id="dialType" title="Zifferblatt">
-    <option value="autoset">Traditionell (AutoSet)</option>
-    <option value="continuous">Traditionell (Fortlaufend)</option>
-    <option value="circular1">Rund (1 Nadel)</option>
-    <option value="circular2">Rund (2 Nadeln)</option>
-  </select>
-  <select id="scaleType" title="Skala">
-    <option value="simple">Skala: einfach</option>
-    <option value="traditional">Skala: traditionell (Kästchen)</option>
-  </select>
-  <select id="clockType" title="Uhr">
-    <option value="analog">Uhr: analog</option>
-    <option value="d24">Uhr: digital 24h</option>
-    <option value="off">Uhr: aus</option>
-  </select>
   <select id="layout" title="Ansicht">
     <option value="standard">Ansicht: Standard</option>
     <option value="side">Ansicht: Nebeneinander</option>
     <option value="video">Ansicht: Video groß</option>
     <option value="meter">Ansicht: Nur Anzeige</option>
   </select>
+  <button id="btnView" title="Design, Zifferblatt, Skala und Uhr">Anzeige</button>
   <button id="btnGraph" title="Graph ein-/ausblenden">Graph</button>
   <button id="btnFull" title="Vollbild (Esc beendet)">⛶ Vollbild</button>
   <button id="btnSettings">Einstellungen</button>
@@ -189,6 +262,37 @@
     <div id="viewerList" style="min-height:40px"><i style="color:#666">Noch niemand verbunden.</i></div>
     <div style="display:flex;justify-content:space-between;margin-top:12px"><button id="btnShareStop">Teilen beenden</button><button id="btnShareClose">Fenster schließen (Teilen läuft weiter)</button></div>
   </div>
+</dialog>
+
+<dialog id="dlgView" style="max-width:440px;width:92vw">
+  <h3 style="margin-top:0">Anzeige</h3>
+  <label>Design
+    <select id="themeType" style="width:100%">
+      <option value="classic">Klassisch (wie das Original-Programm)</option>
+      <option value="hell">Hell &amp; klar</option>
+      <option value="dunkel">Dunkel (wie Zoom/Meet)</option>
+      <option value="teams">Seitenleiste (wie Teams)</option>
+    </select></label>
+  <label>Zifferblatt
+    <select id="dialType" style="width:100%">
+      <option value="autoset">Traditionell (AutoSet)</option>
+      <option value="continuous">Traditionell (Fortlaufend)</option>
+      <option value="circular1">Rund (1 Nadel)</option>
+      <option value="circular2">Rund (2 Nadeln)</option>
+    </select></label>
+  <label>Skala
+    <select id="scaleType" style="width:100%">
+      <option value="simple">einfach</option>
+      <option value="traditional">traditionell (Kästchen)</option>
+    </select></label>
+  <label>Uhr
+    <select id="clockType" style="width:100%">
+      <option value="analog">analog</option>
+      <option value="d24">digital 24h</option>
+      <option value="off">aus</option>
+    </select></label>
+  <p style="font-size:12px;color:#555;margin:10px 0 0">Das Design gilt nur für dieses Gerät. Zifferblatt, Skala und Uhr übernehmen Zuschauer vom Sender.</p>
+  <div style="text-align:right;margin-top:12px"><button id="btnViewClose" class="on">Fertig</button></div>
 </dialog>
 
 <dialog id="dlgWatch" style="max-width:480px;width:92vw">
@@ -604,10 +708,10 @@ function drawGraph(){
   const w = graph.clientWidth, h = graph.clientHeight, dpr = devicePixelRatio || 1;
   if (graph.width !== w*dpr || graph.height !== h*dpr){ graph.width = w*dpr; graph.height = h*dpr; }
   gctx.setTransform(dpr,0,0,dpr,0,0);
-  gctx.fillStyle = "#eef2b8"; gctx.fillRect(0,0,w,h);
+  gctx.fillStyle = TH().gbg; gctx.fillRect(0,0,w,h);
   if (!gbuf.length) return;
   const now = performance.now(), span = S.graphSecs*1000;
-  gctx.strokeStyle = "#000"; gctx.lineWidth = 1.5; gctx.lineJoin = "round"; gctx.beginPath();
+  gctx.strokeStyle = TH().gline; gctx.lineWidth = S.theme === "classic" ? 1.5 : 2; gctx.lineJoin = "round"; gctx.beginPath();
   gbuf.forEach(([t,p],i) => {
     const x = w - (now - t)/span*w;
     let v = (p - POS_SET)/(2*POS_MAX); if (S.graphInvert) v = -v;   // SET position = middle line
@@ -617,6 +721,16 @@ function drawGraph(){
   gctx.stroke();
 }
 
+// ---------- Designs (Farben für Zifferblatt und Graph; Oberfläche per CSS body.th-*) ----------
+const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+const THEMES = {
+  classic:{ bg:"#2ea898", face:"#fff", rim:null, ink:"#000", faint:"rgba(0,0,0,.3)", tick:"#333", trad:"#1e7fc4", gbg:"#eef2b8", gline:"#000", font:"Arial, Helvetica, sans-serif" },
+  hell:   { bg:"#ffffff", face:"#f2f4f8", rim:"#dfe3ea", ink:"#1d1d1f", faint:"rgba(29,29,31,.3)", tick:"#1d1d1f", trad:"#0071e3", gbg:"#ffffff", gline:"#0071e3", font:SANS },
+  dunkel: { bg:"#2b2d31", face:"#3a3c41", rim:"#4a4d53", ink:"#f1f3f4", faint:"rgba(241,243,244,.35)", tick:"#d5d8dc", trad:"#8ab4f8", gbg:"#2b2d31", gline:"#8ab4f8", font:SANS },
+  teams:  { bg:"#3f8f86", face:"#fff", rim:null, ink:"#fff", faint:"rgba(255,255,255,.4)", tick:"#242424", trad:"#2f7a72", gbg:"#ffffff", gline:"#2f7a72", font:SANS }
+};
+const TH = () => THEMES[S.theme] || THEMES.classic;
+
 // ---------- Meter drawing (layout of the original mw3 Classic / mw Analog) ----------
 const DEG = Math.PI/180, FAN_DEG = 61;
 let SCALE_DEG = 53;
@@ -625,7 +739,8 @@ function drawMeter(){
   const w = meter.clientWidth, h = meter.clientHeight, dpr = devicePixelRatio || 1;
   if (meter.width !== w*dpr || meter.height !== h*dpr){ meter.width = w*dpr; meter.height = h*dpr; }
   const c = mctx; c.setTransform(dpr,0,0,dpr,0,0);
-  c.fillStyle = "#2ea898"; c.fillRect(0,0,w,h);
+  const T = TH();
+  c.fillStyle = T.bg; c.fillRect(0,0,w,h);
   const now = performance.now(); if (now > st.ledUntil) st.led = null;
   st.shownPos = needleAt(now);
   const circular = S.dialType.startsWith("circular");
@@ -636,15 +751,15 @@ function drawMeter(){
   else if (!circular) U = drawFanDial(c, w, h); else U = drawCircularDial(c, w, h);
 
   // tone arm, top left
-  c.fillStyle = "#000"; c.textAlign = "left"; c.textBaseline = "top";
-  c.font = `bold ${Math.round(U*0.095)}px Arial, Helvetica, sans-serif`;
+  c.fillStyle = T.ink; c.textAlign = "left"; c.textBaseline = "top";
+  c.font = `bold ${Math.round(U*0.095)}px ${T.font}`;
   if (!device) c.fillText(fmtTA(st.ta), U*0.03, U*0.03);
 
   // clock, top right
   const d = st.mode === "play" && play.data?.start ? new Date(play.data.start + play.audioTime()*1000) : new Date();
   if (S.clockType === "analog") drawClock(c, w - U*0.09, U*0.09, U*0.065, d);
   else if (S.clockType === "d24"){
-    c.textAlign = "right"; c.font = `${Math.round(U*0.05)}px Arial`;
+    c.textAlign = "right"; c.font = `${Math.round(U*0.05)}px ${T.font}`;
     c.fillText(d.toLocaleTimeString("de-DE"), w - U*0.03, U*0.03);
   }
 
@@ -652,15 +767,15 @@ function drawMeter(){
   if (!device) drawKnob(c, U*0.085, h - U*0.13, U*0.06, st.sens);
 
   // BD counter, bottom right (faint when disabled on the meter)
-  c.textAlign = "right"; c.textBaseline = "alphabetic"; c.font = `${Math.round(U*0.06)}px Arial`;
-  c.fillStyle = st.bdOn ? "#000" : "rgba(0,0,0,.3)";
+  c.textAlign = "right"; c.textBaseline = "alphabetic"; c.font = `${Math.round(U*0.06)}px ${T.font}`;
+  c.fillStyle = st.bdOn ? T.ink : T.faint;
   if (!device) c.fillText(fmtBD(st.bd), w - U*0.05, h - U*0.06);
 
   // status text
   let s = { idle:"No Hardware", demo:"Demo Mode", live: st.inputOk ? "Input OK" : "Input Error", play:"Playback", remote:"Live (Zuschauer)" }[st.mode];
   if (rec.active) s = "Recording";
   if (st.mode === "live" && st.lastLineAt && now - st.lastLineAt > 1500) s = "Keine Daten vom Meter!";
-  c.fillStyle = "#000"; c.textAlign = "center"; c.font = `bold ${Math.round(U*0.026)}px Arial`;
+  c.fillStyle = device ? "#000" : T.ink; c.textAlign = "center"; c.font = `bold ${Math.round(U*0.026)}px ${T.font}`;
   if (device){ c.textAlign = "left"; c.font = `bold ${Math.round(U*0.022)}px Arial`; c.fillText(s, U*0.02, h - U*0.015); }
   else c.fillText(s, w/2, circular ? h - U*0.012 : h - U*0.09);
 }
@@ -672,11 +787,14 @@ function drawFanDial(c, w, h){
   const cx = w/2, pivotY = top + R;
   const r = R*0.43;
   // white fan
-  c.fillStyle = "#fff"; c.beginPath();
+  const T = TH();
+  c.fillStyle = T.face; c.beginPath();
   c.moveTo(cx, pivotY);
   c.arc(cx, pivotY, R, (-90-FAN_DEG)*DEG, (-90+FAN_DEG)*DEG);
   c.closePath(); c.fill();
-  c.fillStyle = "#2ea898"; c.beginPath(); c.arc(cx, pivotY, r, 0, Math.PI*2); c.fill();
+  if (T.rim){ c.strokeStyle = T.rim; c.lineWidth = 2; c.stroke(); }
+  c.fillStyle = T.bg; c.beginPath(); c.arc(cx, pivotY, r, 0, Math.PI*2); c.fill();
+  if (T.rim){ c.strokeStyle = T.rim; c.lineWidth = 2; c.beginPath(); c.arc(cx, pivotY, r, (-90-FAN_DEG)*DEG, (-90+FAN_DEG)*DEG); c.stroke(); }
   // scale
   drawScaleArc(c, cx, pivotY, R*0.86, R*0.93, -SCALE_DEG, SCALE_DEG);
   // LED in the SET gap
@@ -704,7 +822,9 @@ function drawFanDial(c, w, h){
 
 function drawCircularDial(c, w, h){
   const R = Math.min(w*0.4, h*0.43), cx = w/2, cy = h*0.47;
-  c.fillStyle = "#fff"; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI*2); c.fill();
+  const T = TH();
+  c.fillStyle = T.face; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI*2); c.fill();
+  if (T.rim){ c.strokeStyle = T.rim; c.lineWidth = 2; c.stroke(); }
   drawScaleArc(c, cx, cy, R*0.86, R*0.95, -180, 180);
   const needle = (deg, color, inner) => {
     const a = (deg - 90)*DEG;
@@ -717,14 +837,14 @@ function drawCircularDial(c, w, h){
   if (S.dialType === "circular2") needle(deg + 180, "rgba(224,0,0,.35)", 0.12);   // second needle opposite
   // SET mark + LED in the centre
   const a = (posToDeg(POS_SET) - 90)*DEG;
-  c.fillStyle = "#1e7fc4"; c.beginPath(); c.arc(cx + Math.cos(a)*R*0.97, cy + Math.sin(a)*R*0.97, R*0.015, 0, Math.PI*2); c.fill();
+  c.fillStyle = T.trad; c.beginPath(); c.arc(cx + Math.cos(a)*R*0.97, cy + Math.sin(a)*R*0.97, R*0.015, 0, Math.PI*2); c.fill();
   drawLed(c, cx, cy, R*0.08);
   return Math.min(w, h*1.55);
 }
 
 function drawScaleArc(c, cx, cy, r1, r2, fromDeg, toDeg, color){
   if (S.scaleType === "simple") return drawSimpleScale(c, cx, cy, r1, r2, fromDeg, toDeg, color);
-  c.strokeStyle = color || "#1e7fc4"; c.lineWidth = 1.5;
+  c.strokeStyle = color || TH().trad; c.lineWidth = 1.5;
   const setDeg = posToDeg(POS_SET), gap = 2.2, box = 5.3;
   const segs = (toDeg - fromDeg >= 360) ? [[setDeg + gap, setDeg + 360 - gap]] : [[fromDeg, setDeg - gap], [setDeg + gap, toDeg]];
   const P = (deg, r) => [cx + Math.sin(deg*DEG)*r, cy - Math.cos(deg*DEG)*r];
@@ -750,7 +870,7 @@ function drawScaleArc(c, cx, cy, r1, r2, fromDeg, toDeg, color){
 // tick spacing = distance from centre to SET, i.e. ticks at SET+k*step; from SET to the right
 // 4 ticks, the 5th position is the "<" mark; to the left 2 ticks, the 3rd is ">".
 function drawSimpleScale(c, cx, cy, r1, r2, fromDeg, toDeg, color){
-  const col = color || "#333", setDeg = posToDeg(POS_SET), step = Math.abs(setDeg);
+  const col = color || TH().tick, setDeg = posToDeg(POS_SET), step = Math.abs(setDeg);
   const P = (deg, r) => [cx + Math.sin(deg*DEG)*r, cy - Math.cos(deg*DEG)*r];
   const full = toDeg - fromDeg >= 360, len = (r2 - r1);
   c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(1.5, len*0.12); c.lineCap = "butt";
@@ -835,7 +955,7 @@ function drawLed(c, x, y, r){
 }
 
 function drawClock(c, x, y, r, d){
-  c.fillStyle = "#000";
+  c.fillStyle = TH().ink;
   for (let i = 0; i < 12; i++){ const a = i*30*DEG; c.beginPath(); c.arc(x + Math.sin(a)*r, y - Math.cos(a)*r, r*0.035 + (i%3===0 ? r*0.01 : 0), 0, Math.PI*2); c.fill(); }
   const hand = (frac, len, wid) => { const a = frac*2*Math.PI; c.beginPath();
     c.moveTo(x + Math.cos(a)*wid, y + Math.sin(a)*wid); c.lineTo(x + Math.sin(a)*len, y - Math.cos(a)*len);
@@ -846,7 +966,7 @@ function drawClock(c, x, y, r, d){
 }
 
 function drawKnob(c, x, y, r, sens){
-  c.strokeStyle = "#000"; c.fillStyle = "#000"; c.lineWidth = Math.max(1.5, r*0.04);
+  const ink = TH().ink; c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = Math.max(1.5, r*0.04);
   c.beginPath(); c.arc(x, y, r, 140*DEG, 40*DEG); c.stroke();
   for (let i = 0; i <= 10; i++){ const a = (140 + i*26)*DEG; c.beginPath();
     c.moveTo(x + Math.cos(a)*r, y + Math.sin(a)*r); c.lineTo(x + Math.cos(a)*r*0.8, y + Math.sin(a)*r*0.8); c.stroke(); }
@@ -854,7 +974,7 @@ function drawKnob(c, x, y, r, sens){
   c.beginPath(); c.arc(x, y, r*0.55, 0, Math.PI*2); c.fill();
   c.beginPath(); c.moveTo(x + Math.cos(a)*r*0.85, y + Math.sin(a)*r*0.85);
   c.lineTo(x + Math.cos(a+1.1)*r*0.5, y + Math.sin(a+1.1)*r*0.5); c.lineTo(x + Math.cos(a-1.1)*r*0.5, y + Math.sin(a-1.1)*r*0.5); c.fill();
-  c.textAlign = "center"; c.textBaseline = "top"; c.font = `${Math.round(r*0.55)}px Arial`;
+  c.textAlign = "center"; c.textBaseline = "top"; c.font = `${Math.round(r*0.55)}px ${TH().font}`;
   c.fillText(SENS_LABELS[sens] ?? "-", x, y + r*0.65);
 }
 
@@ -1300,6 +1420,15 @@ $("btnShareClose").onclick = () => $("dlgShare").close();
 $("shareAudio2").onchange = () => updateShareMedia();
 $("shareCam2").onchange = () => updateShareMedia();
 // ---------- layout (like Zoom/Meet): standard, side by side, big video, meter only; full screen ----------
+if (!S.theme) S.theme = "classic";
+function applyTheme(){
+  for (const t of Object.keys(THEMES)) document.body.classList.toggle("th-" + t, S.theme === t);
+  $("themeType").value = S.theme;
+}
+$("themeType").onchange = e => { S.theme = THEMES[e.target.value] ? e.target.value : "classic"; saveSettings(); applyTheme(); };
+$("btnView").onclick = () => $("dlgView").showModal();
+$("btnViewClose").onclick = () => $("dlgView").close();
+applyTheme();
 if (!S.layout) S.layout = "standard";
 if (S.showGraph === undefined) S.showGraph = true;
 function videoActive(){ return ["selfView","remoteVideo"].some(id => $(id).srcObject && $(id).style.display !== "none"); }
@@ -1389,7 +1518,7 @@ window.addEventListener("beforeunload", () => { if (live.role === "sender") stop
 // test resistors. Every meter line is stored exactly as received (corrupt lines escaped),
 // no smoothing, no conversion. Statistics and step analyses only read these raw values.
 // ====================================================================
-const APP_VERSION = "2026-12-17-r6";
+const APP_VERSION = "2026-12-18-r7";
 const MEAS_FORMAT = "mindwalker-measurement", MEAS_VERSION = 3;
 const SAMPLE_FIELDS = ["rx_index","t_ms","line","type","raw","ss_field","flags","bd_field"];
 const meas = { session:null, cap:null, queue:Promise.resolve(), errors:[], lastDmm:null, lockRelease:null };

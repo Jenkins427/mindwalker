@@ -15,6 +15,12 @@
 - **LED:** grün = SET, blau = Körperbewegung.
 - **Einstellungen:** Graph-Zeitfenster, Nadelfarbe, Nadel-Bewegung (Standard: direkt ohne Verzögerung; „flüssiger“ nur als Test), Graph invertieren.
 
+## Anzeige: Design, Zifferblatt, Skala, Uhr
+Knopf **„Anzeige“** öffnet ein Fenster mit vier Auswahlen:
+- **Design:** Klassisch (wie das Original-Programm), Hell & klar, Dunkel (wie Zoom/Meet), Seitenleiste (wie Teams). Gilt nur für das eigene Gerät.
+- **Zifferblatt:** Traditionell (AutoSet / Fortlaufend) oder Rund (1 oder 2 Nadeln).
+- **Skala:** einfach oder traditionell (Kästchen). **Uhr:** analog, digital oder aus.
+
 ## Ansicht und Vollbild (wie bei Zoom/Meet)
 - **Ansicht: Standard** – Nadel und Graph, Video als kleines Fenster (verschiebbar, antippen = größer).
 - **Ansicht: Nebeneinander** – links Nadel und Graph, rechts das Video; die Trennlinie lässt sich ziehen. Auf dem Handy hochkant: Video oben, Nadel unten.
