@@ -2,3 +2,6 @@
 # Platinenfotos: nicht automatisch veröffentlichen (Entscheidung Besitzer)
 fotos/
 .DS_Store
+node_modules/
+package.json
+package-lock.json
