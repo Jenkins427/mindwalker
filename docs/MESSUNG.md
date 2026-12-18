@@ -123,7 +123,9 @@ Alle Versuche nur mit künstlichen Widerstandslasten. Oszilloskopmessung vor der
 
 Für die erste Runde: nur **ein** Browser-Tab, Browser im **Vordergrund**, während der Messreihe keine fremden Sitzungen importieren, **nach jeder Phase** JSON und beide CSV exportieren. Fall 63 (Browser im Hintergrund) separat testen. Priorität der Auswertung: zuerst B, C und D (Zeilenrate, Grundrauschen, Leerlauf- und Lastspannungen, Quellenmodell, Widerstandskennlinie), danach Sprungantwort und Rauschanalyse.
 
-> **Stand 17.12.2026 (r6):** Der Besitzer öffnet zuerst das Original zerstörungsfrei und fotografiert die Platine (siehe PROJEKTSTAND.md, Abschnitt 0). Die Messrunde A–G bleibt freigegeben; bis zur Platinenanalyse fallen keine Hardwareentscheidungen.
+> **Stand 18.12.2026:** Das Gerät bleibt **geschlossen** (Entscheidung des Besitzers). Messrunde A–G bleibt freigegeben; keine Hardwareentscheidungen bis zur Auswertung.
+>
+> **Vorhersagen für Phase C:** Rohwert- und TA-Vorhersagen der Hilton-Kurve (Teiler mit Ri = 21 250 Ω) neben den Modellen A–C stehen in [`beratungen/2026-12-18_architektur-quellen/hilton-pruefung.md`](../beratungen/2026-12-18_architektur-quellen/hilton-pruefung.md). Besonders unterscheidend: offener Eingang (Hilton ≈ 65 260 statt Anschlag 65 535), Kurzschluss zuletzt (Hilton ≈ 4 650 statt 0) und das aus **Leerlauf- und Lastspannung mit DMM** bestimmte Ri – das ist von der Software-Formel unabhängig.
 
 Web-App in Chrome → „Mit Meter verbinden“ → **„Mess-Assistent“**. Meter mit frischen Batterien einschalten, **10 Minuten** warmlaufen lassen, oben unter **„Messbedingungen“** Batteriespannung, Temperatur, Aufwärmzeit, Auto-SET-Zustand, Körperbewegungs-Stufe und Multimeter-Modell eintragen.
 

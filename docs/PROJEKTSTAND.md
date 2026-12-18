@@ -4,7 +4,11 @@ Stand: 17.12.2026 · App-Version **2026-12-17-r6** · Commit: siehe Abschnitt 8 
 
 Repository: https://github.com/Jenkins427/mindwalker · App: https://jenkins427.github.io/mindwalker/
 
-## 0. Aktuelle Vorgehensweise (17.12.2026)
+## 0. Aktuelle Vorgehensweise (18.12.2026)
+- **Neu 18.12.2026: Das Gerät bleibt geschlossen** (Entscheidung des Besitzers). Die Platinenanalyse unten ist bis auf Weiteres ausgesetzt; Messprinzipien werden zuerst am geschlossenen Gerät mit Messrunde A–G unterschieden.
+- Quellenrecherche historische/moderne E-Meter: `beratungen/2026-12-18_architektur-quellen/` (Quellen, Prüfung Hilton-Formel, Vorhersagen für Phase C). Beratung zu ChatGPTs 10 Fragen und Varianten A/B/C offen, Übergabetext fehlt noch.
+
+### Bisheriger Plan (17.12.2026, ausgesetzt)
 - Der Besitzer öffnet das Original **zerstörungsfrei** und fotografiert beide Platinenseiten sowie alle ICs (lesbare Aufdrucke, Lineal als Maßstab).
 - **Anleitung und Checkliste: `docs/PLATINENANALYSE.md`** (Beratung 18.12.2026). Öffnen erst nach Lieferung der Widerstände (Vorher-/Nachher-Referenz).
 - Ziel: tatsächliche Bauteile, analoges Messprinzip, Spannungsreferenz, Filterung und mögliche ADC-Auflösung bestimmen; danach gemeinsam bewerten, welche Annahmen bestätigt oder widerlegt sind und welche externen Messungen noch nötig sind.

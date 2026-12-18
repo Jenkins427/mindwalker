@@ -5,6 +5,9 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 ## Getroffene Entscheidungen
 | Datum | Entscheidung | Begründung / Quelle |
 |---|---|---|
+| 18.12.2026 | **Gerät bleibt geschlossen**; Platinenanalyse ausgesetzt, Messprinzip zuerst über Messrunde A–G am geschlossenen Gerät unterscheiden | Besitzer |
+| 18.12.2026 | Hilton-Formel TA = 0,941 + 5,559·R/(R+21250) ist **keine unabhängige Bestätigung**: folgt zwingend aus TA 2 = 5 k, TA 3 = 12,5 k, TA 6,5 = offen (Ri = 21 250 Ω); bleibt als Hypothese (Modell D mit festem Ri) mit Vorhersagen für Phase C | beratungen/2026-12-18_architektur-quellen/hilton-pruefung.md; Hinweis Cloud-Claude |
+| 18.12.2026 | Teilerprinzip mit interner Mehrpunktkalibrierung (US 8,121,676 B2, Ablauf laut Google 17.06.2027; Reissue USRE45664E1 evtl. aktiv) **nicht übernehmen**, bevor der Rechtsstatus geprüft ist | quellen.md §4 |
 | 18.12.2026 | Platinenanalyse nach `docs/PLATINENANALYSE.md`: Vorher-/Nachher-Referenz an festem Widerstand mit denselben Batterien (Öffnen erst nach Lieferung der Widerstände); Fotos in `fotos/` (gitignored, Veröffentlichung entscheidet Besitzer); Oszilloskop nur im Batteriebetrieb ohne USB | Beratung beratungen/2026-12-18_platinenanalyse-fotoplan (Zustimmung aller drei, ChatGPT mit umgesetzten Auflagen) |
 | 18.12.2026 | „24-Bit-Delta-Sigma nötig“ (TECHNIK-UEBERGABE §6) ist unbelegte Hypothese: 62,5/35 µV = 1,79, zweifache Verstärkung würde rechnerisch reichen | ChatGPT, nachgerechnet von Claude |
 | 18.12.2026 | `ki-team/frage.sh`: Antwortpfade absolut (relative gingen in der gelöschten Kopie verloren) | eigener Fund |
@@ -35,7 +38,9 @@ Dauerhafte Wissensbasis, unabhängig von Chatverläufen. Neue Einträge oben; je
 | API-Schlüssel für die KI-Koordination | verursacht Kosten pro Aufruf; Abo-Anmeldungen reichen |
 
 ## Offene Fragen
-- Was zeigt die Platine: Messprinzip (DC/Puls, Brücke?), Referenz, Filter, ADC und Auflösung? → Checkliste `docs/PLATINENANALYSE.md`, Fotos ausstehend.
+- ChatGPTs Übergabe (10 Fragen, Varianten A/B/C) und Link zum exscn-Forum fehlen → Beratung `beratungen/2026-12-18_architektur-quellen/` Schritte 3–4 offen.
+- Ist das Öffnen des Geräts später doch nötig? Erst nach Auswertung von Phase B–D entscheiden.
+- Messprinzip (DC/Puls, Brücke/Teiler/Konstantstrom?), Referenz, Filter, ADC und Auflösung: zuerst über Messrunde A–G am geschlossenen Gerät (Platinenanalyse ausgesetzt).
 - TA-Formel am Gerät bestätigen.
 - Statistik: Frequenzdurchlauf periodischer Störungen und Monte-Carlo-Kalibrierung des driftkorrigierten SE (pausiert bis nach der Platinenanalyse).
 - Fall 63 (Browser im Hintergrund) mit echtem Gerät beobachten.
