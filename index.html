@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>mindwalker Analog</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
   :root { --teal:#2ea898; --text:#111; --muted:#555; --accent:#1e7fc4; }
@@ -232,7 +232,9 @@
     <button id="btnRec" title="Aufnahme (R)">●</button>
     <button id="btnSave" disabled title="Aufnahme speichern">💾</button>
     <span id="recInfo">Keine Datei geladen</span>
+    <span id="trInfo" style="font-size:12px"></span>
     <label style="margin-left:auto"><input type="checkbox" id="chkAudio" checked> Ton aufnehmen</label>
+    <label title="Nach dem Stopp wird deine Sprache auf diesem Rechner in Text umgewandelt – mit Uhrzeit und Tonarm je Aussage"><input type="checkbox" id="chkTrans" checked> Transkript</label>
     <input type="file" id="fileInput" accept=".mwjson,.json" hidden>
   </div>
 </main>
@@ -452,6 +454,13 @@
     <select id="setGraphSecs"><option>10</option><option selected>30</option><option>60</option><option>120</option><option>300</option></select></label>
   <label>Nadelfarbe <input type="color" id="setNeedleColor" value="#e00000"></label>
   <label><input type="checkbox" id="setGraphInvert"> Graph invertieren</label>
+  <label>Transkript-Qualität
+    <select id="setTrModel">
+      <option value="base">schnell (kleines Modell, ca. 80 MB)</option>
+      <option value="small">gut – empfohlen (ca. 250 MB)</option>
+      <option value="turbo">sehr gut (großes Modell, ca. 1 GB, braucht schnellen Mac)</option>
+    </select></label>
+  <p style="color:var(--muted);font-size:12px;margin:2px 0 8px">Das Sprachmodell wird einmalig von Hugging Face geladen und im Browser gespeichert. Die Umwandlung läuft auf diesem Rechner; der Ton wird nirgendwohin gesendet.</p>
   <p style="color:var(--muted);font-size:12px">Gerätedaten: <span id="devInfo">–</span></p>
   <div style="text-align:right"><button id="btnCloseSettings">Schließen</button></div>
 </dialog>
@@ -1110,9 +1119,9 @@ function frame(){
 const rec = { active:false, t0:0, samples:[], start:0, media:null, chunks:[], audioBlob:null, durMs:0, unsaved:false };
 async function startRecording(){
   if (rec.active) return;
-  if (st.mode !== "live" && st.mode !== "demo"){ alert("Bitte zuerst mit dem Meter verbinden (oder Demo-Modus starten)."); return; }
+  if (st.mode !== "live" && st.mode !== "demo" && st.mode !== "remote"){ alert("Bitte zuerst mit dem Meter verbinden oder einer Live-Sitzung zuschauen."); return; }
   if (rec.unsaved && !confirm("Vorherige Aufnahme ist nicht gespeichert. Trotzdem fortfahren?")) return;
-  rec.samples = []; rec.chunks = []; rec.audioBlob = null; rec.media = null;
+  rec.samples = []; rec.chunks = []; rec.audioBlob = null; rec.media = null; rec.transcript = null; $("trInfo").textContent = "";
   if ($("chkAudio").checked){
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:true } });
@@ -1136,6 +1145,7 @@ async function stopRecording(){
     rec.audioBlob = new Blob(rec.chunks, { type: rec.media.mimeType || "audio/webm" });
   }
   $("btnRec").disabled = false; $("btnStop").disabled = true; $("btnSave").disabled = false;
+  if (rec.audioBlob && $("chkTrans").checked) runTranscript(rec.audioBlob, rec.samples, rec.start);
 }
 const blobToB64 = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(",")[1]); fr.readAsDataURL(b); });
 async function saveRecording(){
@@ -1143,7 +1153,8 @@ async function saveRecording(){
   const name = `mw_${String(d.getFullYear()).slice(2)}-${pad(d.getMonth()+1)}-${pad(d.getDate())}__${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.mwjson`;
   const data = { format:"mindwalker-mac-1", start:rec.start, durationMs:Math.round(rec.durMs), model:st.model, dialType:S.dialType,
     fields:["ms","type","raw","sens","flags","ta10","centre"], samples:rec.samples,
-    audio: rec.audioBlob ? { mime: rec.audioBlob.type, base64: await blobToB64(rec.audioBlob) } : null };
+    audio: rec.audioBlob ? { mime: rec.audioBlob.type, base64: await blobToB64(rec.audioBlob) } : null,
+    transcript: rec.transcript || null };
   const blob = new Blob([JSON.stringify(data)], { type:"application/json" });
   if (window.showSaveFilePicker){
     try {
@@ -1153,6 +1164,129 @@ async function saveRecording(){
   }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   rec.unsaved = false;
+}
+
+// ---------- Transkript: Whisper läuft lokal im Browser (WebGPU, sonst WebAssembly) ----------
+// Only the program and the speech model are downloaded (once, then cached). The audio stays on this computer.
+const TR_LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+const TR_MODELS = { base:"onnx-community/whisper-base", small:"onnx-community/whisper-small", turbo:"onnx-community/whisper-large-v3-turbo" };
+const tr = { pipe:null, key:"", busy:false };
+async function getAsr(onProgress){
+  const key = TR_MODELS[S.trModel] ? S.trModel : "small";
+  if (tr.pipe && tr.key === key) return tr.pipe;
+  const T = await import(TR_LIB);
+  T.env.allowLocalModels = false;
+  let device = "wasm", dtype = "q8";
+  try {
+    const ad = navigator.gpu && await navigator.gpu.requestAdapter();
+    if (ad){ device = "webgpu"; dtype = { encoder_model: ad.features.has("shader-f16") ? "fp16" : "fp32", decoder_model_merged: "q4" }; }
+  } catch(_){}
+  const files = {};
+  const progress_callback = p => {
+    if (p.status === "progress" && p.total){ files[p.file] = [p.loaded, p.total];
+      const v = Object.values(files), l = v.reduce((a, x) => a + x[0], 0), t = v.reduce((a, x) => a + x[1], 0);
+      onProgress("Sprachmodell laden (einmalig): " + Math.round(100*l/t) + " % von " + Math.round(t/1e6) + " MB"); }
+  };
+  try { tr.pipe = await T.pipeline("automatic-speech-recognition", TR_MODELS[key], { device, dtype, progress_callback }); }
+  catch(e){ if (device !== "webgpu") throw e;   // WebGPU failed: fall back to WebAssembly
+    tr.pipe = await T.pipeline("automatic-speech-recognition", TR_MODELS[key], { device:"wasm", dtype:"q8", progress_callback }); }
+  tr.key = key; return tr.pipe;
+}
+async function decode16k(blob){
+  const ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate:16000 });
+  try {
+    const b = await ac.decodeAudioData(await blob.arrayBuffer());
+    if (b.numberOfChannels === 1) return b.getChannelData(0).slice();
+    const out = new Float32Array(b.length);
+    for (let c = 0; c < b.numberOfChannels; c++){ const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) out[i] += d[i] / b.numberOfChannels; }
+    return out;
+  } finally { ac.close(); }
+}
+// pieces of at most 28 s, cut in the quietest half second between 18 and 28 s (no words cut in half)
+function splitAudio(x, sr){
+  const parts = [], win = sr/2;
+  let i = 0;
+  while (i < x.length){
+    let end = Math.min(x.length, i + 28*sr);
+    if (end < x.length){
+      let best = end, bestE = Infinity;
+      for (let j = i + 18*sr; j + win <= end; j += win/4){ let e = 0; for (let k = j; k < j + win; k += 8) e += x[k]*x[k]; if (e < bestE){ bestE = e; best = j + win/2; } }
+      end = Math.round(best);
+    }
+    parts.push([i, end]); i = end;
+  }
+  return parts;
+}
+const rms = (x, a, b) => { let e = 0, n = 0; for (let k = a; k < b; k += 4){ e += x[k]*x[k]; n++; } return Math.sqrt(e / Math.max(1, n)); };
+// Whisper invents these on silence or noise
+const TR_JUNK = /^(untertitel|untertitelung|copyright|vielen dank fürs zuschauen|danke fürs zuschauen|bis zum nächsten mal|amara\.org|swr|zdf)/i;
+async function transcribeAudio(blob, onProgress){
+  const sr = 16000, x = await decode16k(blob);
+  const asr = await getAsr(onProgress);
+  const parts = splitAudio(x, sr), segs = [];
+  for (let p = 0; p < parts.length; p++){
+    const [a, b] = parts[p];
+    onProgress(`Transkript wird erstellt: ${Math.round(100*p/parts.length)} %`);
+    if (rms(x, a, b) < 0.004) continue;                          // silence: nothing to transcribe
+    const out = await asr(x.subarray(a, b), { language:"german", task:"transcribe", return_timestamps:true });
+    for (const c of (out.chunks || [{ timestamp:[0, (b-a)/sr], text: out.text }])){
+      const text = String(c.text || "").trim(); if (!text || TR_JUNK.test(text)) continue;
+      const s0 = a/sr + (c.timestamp?.[0] ?? 0), s1 = a/sr + (c.timestamp?.[1] ?? (b-a)/sr);
+      segs.push(...splitSentences(s0, Math.max(s0, Math.min(s1, b/sr)), text));
+    }
+  }
+  return segs;
+}
+// Whisper sometimes returns several sentences as one piece: split at sentence ends, share the time by length
+function splitSentences(s0, s1, text){
+  const parts = text.match(/[^.!?…]+[.!?…]+["»«“”']?|[^.!?…]+$/g)?.map(t => t.trim()).filter(Boolean) || [text];
+  if (parts.length < 2) return [{ start:+s0.toFixed(2), end:+s1.toFixed(2), text }];
+  const total = parts.reduce((n, t) => n + t.length, 0); let t = s0;
+  return parts.map(x => { const d = (s1 - s0)*x.length/total, r = { start:+t.toFixed(2), end:+(t + d).toFixed(2), text:x }; t += d; return r; });
+}
+// tone arm around each statement: from its start until 3 s after its end (reactions come a little later)
+function annotateTranscript(segs, samples){
+  const ms = samples.map(r => r[0]);
+  const idx = t => { let lo = 0, hi = ms.length - 1; while (lo < hi){ const m = (lo + hi) >> 1; if (ms[m] < t) lo = m + 1; else hi = m; } return lo; };
+  return segs.map((g, i) => {
+    if (!samples.length) return { ...g };
+    const t0 = g.start*1000, t1 = g.end*1000 + 3000;
+    const a = idx(t0), b = Math.max(a, Math.min(samples.length - 1, idx(t1)));
+    let lo = Infinity, hi = -Infinity;
+    for (let k = a; k <= b; k++){ const v = calcTA(samples[k][2]); if (v < lo) lo = v; if (v > hi) hi = v; }
+    const taStart = calcTA(samples[a][2]), taEnd = calcTA(samples[b][2]), r2 = v => Math.round(v*100)/100;
+    return { ...g, taStart:r2(taStart), taEnd:r2(taEnd), fall:r2(taStart - lo), rise:r2(hi - taStart), sens:samples[a][3] };
+  });
+}
+function transcriptFiles(rows, start){
+  const pad = n => String(n).padStart(2, "0"), d = new Date(start);
+  const base = `mw_${String(d.getFullYear()).slice(2)}-${pad(d.getMonth()+1)}-${pad(d.getDate())}__${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}`;
+  const clock = s => { const t = new Date(start + s*1000); return `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`; };
+  const rel = s => `${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(Math.floor(s)%60)}`;
+  const de = v => v === undefined ? "" : String(v.toFixed(2)).replace(".", ",");
+  const txt = [`mindwalker – Transkript vom ${d.toLocaleDateString("de-DE")}, Beginn ${clock(0)} Uhr`,
+    "Je Aussage: Zeit in der Aufnahme · Tonarm am Anfang → 3 s nach dem Ende · stärkster Abfall/Anstieg in dieser Zeit.",
+    "▼ = Abfall ab 0,05 · ▲ = Anstieg ab 0,05 (reine Messwerte, keine Deutung)", ""]
+    .concat(rows.map(r => `[${rel(r.start)}] ` + (r.taStart !== undefined ? `TA ${de(r.taStart)} → ${de(r.taEnd)}  Abfall ${de(r.fall)}${r.fall >= 0.05 ? " ▼" : ""}  Anstieg ${de(r.rise)}${r.rise >= 0.05 ? " ▲" : ""}` : "") + `\n    ${r.text}`)).join("\n");
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const csv = "\ufeff" + ["Beginn (Aufnahme);Ende;Uhrzeit;Text;TA Anfang;TA Ende;Abfall;Anstieg;Empfindlichkeit"]
+    .concat(rows.map(r => [rel(r.start), rel(r.end), clock(r.start), q(r.text), de(r.taStart), de(r.taEnd), de(r.fall), de(r.rise), r.sens !== undefined ? SENS_LABELS[r.sens] : ""].join(";"))).join("\r\n");
+  return { base, txt, csv };
+}
+function downloadText(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+async function runTranscript(blob, samples, start){
+  if (tr.busy) return; tr.busy = true;
+  const info = $("trInfo"), say = t => { info.textContent = t; };
+  try {
+    const segs = await transcribeAudio(blob, say);
+    const rows = annotateTranscript(segs, samples);
+    if (start === rec.start) rec.transcript = { model: tr.key, created: Date.now(), rows };
+    const f = transcriptFiles(rows, start);
+    downloadText(f.base + "_transkript.txt", f.txt, "text/plain;charset=utf-8");
+    info.innerHTML = `Transkript fertig (${rows.length} ${rows.length === 1 ? "Aussage" : "Aussagen"}) – <a href="#" id="trCsv">als Tabelle (CSV)</a>`;
+    $("trCsv").onclick = e => { e.preventDefault(); downloadText(f.base + "_transkript.csv", f.csv, "text/csv;charset=utf-8"); };
+  } catch(e){ say("Transkript nicht möglich: " + (e.message || e)); }
+  finally { tr.busy = false; }
 }
 
 // ---------- Playback ----------
@@ -1209,6 +1343,7 @@ function applyRecorded(r){
   }
   pushNeedle(st.pos);
   pushGraph(st.pos);
+  if (rec.active && st.mode === "remote") rec.samples.push([Math.round(performance.now() - rec.t0), t, n, sens, f, ta10, centre]);
   if (st.mode === "play") liveBroadcast(r);
 }
 function playbackTick(){
@@ -1244,6 +1379,8 @@ $("btnRev").onclick = () => seekTo(play.audioTime() - 10);
 $("btnFwd").onclick = () => seekTo(play.audioTime() + 10);
 $("progress").onclick = e => { if (!play.data) return; const r = e.currentTarget.getBoundingClientRect(); seekTo((e.clientX - r.left)/r.width * play.data.durationMs/1000); };
 $("chkAudio").checked = S.audio; $("chkAudio").onchange = e => { S.audio = e.target.checked; saveSettings(); };
+$("chkTrans").checked = S.transcribe !== false; $("chkTrans").onchange = e => { S.transcribe = e.target.checked; saveSettings(); };
+$("setTrModel").value = S.trModel || "small"; $("setTrModel").onchange = e => { S.trModel = e.target.value; saveSettings(); };
 meter.onclick = () => doSet();
 
 $("btnDiag").onclick = () => { const d = $("diag"); d.style.display = d.style.display === "none" ? "block" : "none"; diag.dirty = true; diagRender(); };
@@ -1750,7 +1887,7 @@ window.addEventListener("beforeunload", () => { if (live.role === "sender") stop
 // test resistors. Every meter line is stored exactly as received (corrupt lines escaped),
 // no smoothing, no conversion. Statistics and step analyses only read these raw values.
 // ====================================================================
-const APP_VERSION = "2026-12-18-r9";
+const APP_VERSION = "2026-12-18-r10";
 const MEAS_FORMAT = "mindwalker-measurement", MEAS_VERSION = 3;
 const SAMPLE_FIELDS = ["rx_index","t_ms","line","type","raw","ss_field","flags","bd_field"];
 const meas = { session:null, cap:null, queue:Promise.resolve(), errors:[], lastDmm:null, lockRelease:null };

@@ -76,3 +76,10 @@ Zum Vermessen des Original-Meters mit Testwiderständen (für einen Nachbau). An
 ## Noch nicht enthalten
 - Alte Windows-Aufnahmen (`.mwd` + `.wav`) öffnen.
 - Firmware-Updates des Meters.
+
+## Transkript (automatisch, nur auf diesem Rechner)
+- In der Aufnahmeleiste **„Ton aufnehmen“** und **„Transkript“** ankreuzen (Standard), dann ● Aufnahme. Das geht auch als Zuschauer/Supervisor: aufgenommen werden dann deine Stimme und die Nadel des Klienten.
+- Nach ■ Stopp wandelt die App deine Sprache in Text um und lädt **`…_transkript.txt`** herunter: je Aussage die Zeit, Tonarm am Anfang → 3 s nach dem Ende, stärkster **Abfall ▼** und **Anstieg ▲** (ab 0,05 markiert; reine Messwerte, keine Deutung). Daneben gibt es den Link **„als Tabelle (CSV)“** für Numbers/Excel.
+- Beim ersten Mal wird das Sprachmodell einmalig von Hugging Face geladen (Einstellung **„Transkript-Qualität“**: schnell ≈ 80 MB, gut ≈ 250 MB – Standard, sehr gut ≈ 1 GB). Danach bleibt es im Browser gespeichert. **Der Ton verlässt den Rechner nicht.**
+- Beim Speichern (💾) steht das Transkript zusätzlich in der Aufnahmedatei.
+
